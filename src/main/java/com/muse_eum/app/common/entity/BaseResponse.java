@@ -3,6 +3,8 @@ package com.muse_eum.app.common.entity;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 
+import static com.muse_eum.app.common.entity.BaseResponseStatus.SUCCESS;
+
 public record BaseResponse<T>(HttpStatusCode httpStatus, Boolean isSuccess, String message, int code, T result) {
 
     /**

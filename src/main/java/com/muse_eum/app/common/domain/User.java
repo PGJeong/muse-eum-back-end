@@ -13,14 +13,18 @@ import lombok.*;
 @Builder
 @Table(name = "users")
 public class User {
+
     @Id
-    @Column(length = 36)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(length = 36, nullable = false, unique = true)
     private String uuid;
 
     @Column(length = 10, nullable = false)
     private String name;
 
-    @Column(length = 255, nullable = false, unique = true)
+    @Column(length = 255, nullable = false)
     private String email;
 
     @Column(length = 255)

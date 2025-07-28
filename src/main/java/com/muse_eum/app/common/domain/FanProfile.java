@@ -15,7 +15,10 @@ import java.time.LocalDate;
 public class FanProfile {
 
     @Id
-    @Column(length = 36)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(length = 36, nullable = false, unique = true)
     private String uuid;
 
     @Column(length = 50)
