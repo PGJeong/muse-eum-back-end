@@ -9,6 +9,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import java.util.*;
 
 @RequiredArgsConstructor
 @RestController
@@ -29,30 +30,13 @@ public class PhotobookApiController {
     @GetMapping
     public BaseResponse<?> searchPhotobookList(@RequestParam(required = false) String keyword,
                                                @AuthenticationPrincipal UserDetails user) {
-        if (keyword != null) {
-            // 포토북
-        }
-        String photobookList = """
-                {
-                  "total_count": 3",
-                  "photobook_list": [
-                    {
-                      "photobook_id": 3,
-                      "event_id" : 1,
-                      "event_name": "블랙핑크 1집 팬사인회"
-                    }, {
-                      "photobook_id": 4,
-                      "event_id" : 2,
-                      "event_name": "에스파 1집 팬사인회"
-                    }, {
-                      "photobook_id": 5,
-                      "event_id" : 3,
-                      "event_name": "태희의 애착인형 1집 팬사인회"
-                    }
-                  ]
-                }
-                """;
-        return new BaseResponse<>(photobookList);
+
+        List<Map<String, Object>> photobooks = List.of(
+                Map.of("photobookId", 3, "eventId", 1, "eventName", "블랙핑크 1집 팬사인회"),
+                Map.of("photobookId", 4, "eventId", 2, "eventName", "에스파 1집 팬사인회"),
+                Map.of("photobookId", 5, "eventId", 3, "eventName", "태희의 애착인형 1집 팬사인회")
+        );
+        return new BaseResponse<>(Map.of("totalCount", 3, "photobookList", photobooks));
     }
 
     @Operation(summary = "실시간 기념촬영 목록 조회")
@@ -62,19 +46,10 @@ public class PhotobookApiController {
             @RequestParam String artist,
             @AuthenticationPrincipal UserDetails user
     ) {
-        String livePhotoList = """
-                {
-                	"total_count" : 3,
-                  "live_photo_list" : [
-                		 {
-                		  "artist_name" : "블랙핑크",
-                		  "image_url" : "live_photo_with_blackpink.url",
-                		  "type" :  "IMAGE"
-                		  }
-                	]
-                }
-                """;
-        return new BaseResponse<>(livePhotoList);
+        List<Map<String, Object>> livePhotos = List.of(
+                Map.of("artistName", "블랙핑크", "imageUrl", "live_photo_with_blackpink.url", "type", "IMAGE")
+        );
+        return new BaseResponse<>(Map.of("totalCount", 3, "livePhotoList", livePhotos));
     }
 
     @Operation(summary = "실시간 인생네컷 삭제")
@@ -84,7 +59,7 @@ public class PhotobookApiController {
             @PathVariable Long livePhotoId,
             @AuthenticationPrincipal UserDetails user
     ) {
-        return new BaseResponse<>();
+        return new BaseResponse<>("삭제 완료");
     }
 
     @Operation(summary = "웃음탐지 인생네컷 선택여부")
@@ -93,12 +68,7 @@ public class PhotobookApiController {
             @PathVariable Long photobookId,
             @AuthenticationPrincipal UserDetails user
     ) {
-        String livePhotoList = """
-                {
-                	"isSelected" : "true" 
-                }
-                """;
-        return new BaseResponse<>();
+        return new BaseResponse<>(Map.of("isSelected", true));
     }
 
     @Operation(summary = "웃음탐지 인생네컷 아티스트별 선택 전 조회 (8장)")
@@ -107,16 +77,11 @@ public class PhotobookApiController {
             @PathVariable Long photobookId,
             @AuthenticationPrincipal UserDetails user
     ) {
-        String smileCandidates = """
-                {
-                  "live_photo_list" : [
-                	  {
-                			  "image_url" : "string"
-                		}
-                  ]
-                }
-                """;
-        return new BaseResponse<>();
+        List<Map<String, String>> candidates = List.of(
+                Map.of("imageUrl", "string")
+        );
+        return new BaseResponse<>(Map.of("photobookId", 1, "artistUuId", "werqoweisa", "livePhotoList", candidates));
+
     }
 
     @Operation(summary = "웃음탐지 인생네컷 선택 후 저장 (1장)")
@@ -125,25 +90,21 @@ public class PhotobookApiController {
                                             @RequestPart String artistUuid,
                                             @RequestPart MultipartFile finalImage,
                                             @AuthenticationPrincipal UserDetails user) {
-        return new BaseResponse<>();
+        return new BaseResponse<>("저장 완료");
     }
 
-    @Operation(summary = "웃음탐지 네컷사진 선택 후 조회 (1장)")
+    @Operation(summary = "웃음탐지 네컷사진 선택 후 조회 (각 멤버 당 1장)")
     @GetMapping("/{photobook_id}/smile")
     public BaseResponse<?> searchSelectedSmilePhoto(
             @PathVariable Long photobookId,
             @RequestParam String view,
-            @RequestParam String artist,
+            @RequestParam(required = false)  String artist,
             @AuthenticationPrincipal UserDetails user
     ) {
-        String smilePhoto = """
-                {
-                    "finalImageUrl" : "string",
-                	"artistUuid" : "string",
-                	"artistName" : "string"
-                }
-                """;
-        return new BaseResponse<>(smilePhoto);
+        List<Map<String, String>> photos = List.of(
+                Map.of("finalImageUrl", "string", "artistUuid", "string", "artistName", "string")
+        );
+        return new BaseResponse<>(Map.of("smilePhotoList", photos));
     }
 
     @Operation(summary = "영상통화 녹화본 조회")
@@ -154,18 +115,10 @@ public class PhotobookApiController {
             @RequestParam String artist,
             @AuthenticationPrincipal UserDetails user
     ) {
-        String answer = """
-                {
-                  "videoList" : [
-                	  {
-                		  "videoRecordingId" : 1,
-                			"fileUrl" : "filessdjfakj.url",
-                			"runTime" : "1:30"
-                		}
-                	]
-                }
-                """;
-        return new BaseResponse<>();
+        List<Map<String, Object>> videoList = List.of(
+                Map.of("videoRecordingId", 1, "fileUrl", "filessdjfakj.url", "runTime", "1:30")
+        );
+        return new BaseResponse<>(Map.of("videoList", videoList));
     }
 
     @Operation(summary = "영상통화 녹화본 특정 구간 저장")
@@ -174,6 +127,6 @@ public class PhotobookApiController {
             @PathVariable Long videoRecordingId,
             @AuthenticationPrincipal UserDetails user
     ) {
-        return new BaseResponse<>();
+        return new BaseResponse<>("영상 클립 저장 완료");
     }
 }
