@@ -1,8 +1,0 @@
-# 개발용 도커파일
-FROM openjdk:17-alpine
-
-WORKDIR /app
-
-COPY . .
-
-CMD ["./gradlew", "bootRun"]
