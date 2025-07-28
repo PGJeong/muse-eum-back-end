@@ -18,13 +18,4 @@ import java.util.Map;
 @RequestMapping("/api/v1/managers")
 public class ManagerApiController {
 
-    @Operation(summary="아티스트 그룹 이미지 조회 (대기실)")
-    @GetMapping("/group-image")
-    public BaseResponse<?> searchGroupImage() {
-        // 그룹 사진 조회 로직
-        return new BaseResponse<>(Map.of("groupImg", "test_image.jpeg"));
-    }
-
-
-
 }
