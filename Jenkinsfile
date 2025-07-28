@@ -37,7 +37,7 @@ pipeline {
     stage('Build') {
       when { expression { env.ACTUAL_BRANCH in ['dev','main'] } }
       steps {
-        dir('backend-repo') {
+        dir('museeum_be_dev') {
           echo "🚀 Building on ${env.ACTUAL_BRANCH}"
           sh '''
             chmod +x ./gradlew
@@ -50,7 +50,7 @@ pipeline {
     stage('Test') {
       when { expression { env.ACTUAL_BRANCH == 'dev' } }
       steps {
-        dir('backend-repo') {
+        dir('museeum_be_dev') {
           echo "🧪 Running tests on develop-be"
           sh './gradlew --no-daemon test'
         }
