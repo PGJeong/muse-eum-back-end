@@ -18,13 +18,12 @@ pipeline {
   }
 
 
-  stages {
-    stage('Prepare') {
-        steps {
-           withCredentials([file(credentialsId: 'SECRETFILE', variable: 'APPLICATION_YML')]) {
-           writeFile file: 'src/main/resources/application.yml', text: APPLICATION_YML
-        }
-    }
+  stage('Prepare') {
+      steps {
+          withCredentials([file(credentialsId: 'SECRETFILE', variable: 'APPLICATION_YML')]) {
+              sh 'cp "$APPLICATION_YML" src/main/resources/application.yml'
+          }
+      }
   }
     stage('Determine Branch') {
       steps {
