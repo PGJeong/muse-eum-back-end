@@ -17,6 +17,42 @@ import java.util.*;
 @RequestMapping("/api/v1/photobooks")
 public class PhotobookApiController {
 
+    @Operation(summary = "실시간 동시 촬영본 저장")
+    @PostMapping(value = "/captures/live", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public BaseResponse<?> registLivePhoto (
+            @RequestPart Long photobookId,
+            @RequestPart String artistUuid,
+            @RequestPart MultipartFile image,
+            @AuthenticationPrincipal UserDetails user
+    ) {
+        return new BaseResponse<>("촬영본 저장 성공");
+    }
+
+    @Operation(summary = "웃음 탐지 촬영본 저장(8장)")
+    @PostMapping(value = "/captures/smile", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public BaseResponse<?> registSmilePhoto (
+            @RequestPart Long photobookId,
+            @RequestPart String artistUuid,
+            @RequestPart List<MultipartFile> images,
+            @AuthenticationPrincipal UserDetails user
+    ) {
+        return new BaseResponse<>("촬영본 저장 성공");
+    }
+
+    @Operation(summary = "영상통화 녹화 저장")
+    @PostMapping(value = "/{photobookId}/recording", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public BaseResponse<?> registVideoRecording(
+            @PathVariable Long photobookId,
+            @RequestPart String artistUuid,
+            @RequestPart MultipartFile video,
+            @RequestPart String type,
+            @AuthenticationPrincipal UserDetails user
+    ) {
+
+        return new BaseResponse<>("녹화본 저장 성공");
+    }
+
+
     @Operation(summary = "포토북 생성")
     @PostMapping("/events/{eventId}")
     public BaseResponse<?> registPhotobook(

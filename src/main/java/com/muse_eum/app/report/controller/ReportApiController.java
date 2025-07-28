@@ -15,6 +15,18 @@ import java.util.*;
 @Slf4j
 @RequestMapping("/api/v1/reports")
 public class ReportApiController {
+
+    @Operation(summary = "신고 생성")
+    @PostMapping("/fans/{fanUuId}")
+    public BaseResponse<?> registReport(
+            @PathVariable String fanUuId,
+            @RequestParam String keyword,
+            @AuthenticationPrincipal UserDetails user
+    ) {
+        return new BaseResponse<>("신고 생성 성공");
+
+    }
+
     @Operation(summary = "신고 유저 목록 조회")
     @GetMapping("/reported/users")
     public BaseResponse<?> searchReportedUsers(@RequestParam(required = false) String search,
