@@ -2,7 +2,7 @@ package com.muse_eum.app.event.controller;
 
 import com.muse_eum.app.common.entity.BaseResponse;
 import com.muse_eum.app.event.controller.dto.request.EventRegistRequest;
-import com.muse_eum.app.event.controller.dto.request.VerificationRequest;
+import com.muse_eum.app.event.dto.request.VerificationRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -166,6 +166,7 @@ public class EventApiController {
     @Operation(summary = "행사 정보 수정")
     @PutMapping("/{eventId}")
     public BaseResponse<?> updateEvent(@PathVariable Long eventId,
+                                       @RequestBody EventRegistRequest request,
                                        @AuthenticationPrincipal UserDetails user) {
 
         return new BaseResponse<>();

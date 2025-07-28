@@ -1,4 +1,4 @@
-package com.muse_eum.app.event.controller.dto.request;
+package com.muse_eum.app.event.dto.request;
 
 import lombok.*;
 
@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class EventRegistRequest {
+public class EventRegistOrUpdateRequest {
     private String name;
     private String imageUrl;
     private LocalDateTime startAt;

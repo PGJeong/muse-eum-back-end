@@ -1,4 +1,4 @@
-package com.muse_eum.app.event.controller.dto.request;
+package com.muse_eum.app.event.dto.request;
 
 import lombok.*;
 
