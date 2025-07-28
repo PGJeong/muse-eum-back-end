@@ -16,8 +16,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/test")
 public class TestController {
-
-
     @GetMapping("/hello")
     public ResponseEntity<Object> testApi() {
         String result = "API 통신에 성공하였습니다.";
