@@ -50,7 +50,7 @@ pipeline {
     stage('Test') {
       when { expression { env.ACTUAL_BRANCH == 'dev' } }
       steps {
-        dir('backend-repo') {
+        dir('museeum_be_dev') {
           echo "🧪 Running tests on develop-be"
           sh './gradlew --no-daemon test'
         }
