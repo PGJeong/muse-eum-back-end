@@ -14,9 +14,18 @@ pipeline {
     TEST_CONTAINER       = "museeum-BE-test"
     PROD_BLUE_CONTAINER  = "museeum-BE-prod-blue"
     PROD_GREEN_CONTAINER = "museeum-BE-prod-green"
+    APPLICATION_YML = credentials('SECRETFILE')
   }
 
+
   stages {
+    stage('Prepare') {
+        steps {
+            script {
+                writeFile file: 'src/main/resources/application.yml', text: APPLICATION_YML
+            }
+        }
+    }
     stage('Determine Branch') {
       steps {
         script {
