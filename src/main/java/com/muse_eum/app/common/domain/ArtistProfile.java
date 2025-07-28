@@ -13,7 +13,10 @@ import lombok.*;
 public class ArtistProfile {
 
     @Id
-    @Column(length = 36)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(length = 36, nullable = false, unique = true)
     private String uuid;
 
     @Column(name = "manager_uuid", length = 36, nullable = false)
