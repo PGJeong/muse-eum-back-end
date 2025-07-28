@@ -21,12 +21,11 @@ pipeline {
   stages {
     stage('Prepare') {
         steps {
-            // SECRETFILE 자격증명을 withCredentials로 사용하여 환경변수에 저장하고 application.yml에 기록
-                      withCredentials([file(credentialsId: 'secrefile에서 설정한 ID', variable: 'APPLICATION_YML')]) {
-                        writeFile file: 'src/main/resources/application.yml', text: APPLICATION_YML
-            }
+           withCredentials([file(credentialsId: 'SECRETFILE', variable: 'APPLICATION_YML')]) {
+           writeFile file: 'src/main/resources/application.yml', text: APPLICATION_YML
         }
     }
+  }
     stage('Determine Branch') {
       steps {
         script {
