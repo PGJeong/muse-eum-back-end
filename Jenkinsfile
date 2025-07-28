@@ -17,14 +17,15 @@ pipeline {
     PROD_GREEN_CONTAINER = "museeum-BE-prod-green"
   }
 
-
-  stage('Prepare') {
+  stages {
+    stage('Prepare') {
       steps {
-          withCredentials([file(credentialsId: 'SECRETFILE', variable: 'APPLICATION_YML')]) {
-              sh 'cp "$APPLICATION_YML" src/main/resources/application.yml'
-          }
+        withCredentials([file(credentialsId: 'SECRETFILE', variable: 'APPLICATION_YML')]) {
+          sh 'cp "$APPLICATION_YML" src/main/resources/application.yml'
+        }
       }
-  }
+    }
+
     stage('Determine Branch') {
       steps {
         script {
@@ -91,7 +92,7 @@ pipeline {
           def blueName = PROD_BLUE_CONTAINER
           def greenName= PROD_GREEN_CONTAINER
 
-          def active   = sh(
+          def active = sh(
             script: "docker ps -q --filter name=${blueName}",
             returnStdout: true
           ).trim() ? blueName : greenName
@@ -132,6 +133,7 @@ pipeline {
   post {
     always {
       echo "📦 Pipeline finished with status: ${currentBuild.currentResult}"
+      sh 'rm -f src/main/resources/application.yml || true'
     }
   }
 }
