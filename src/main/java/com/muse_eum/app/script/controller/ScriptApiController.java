@@ -2,12 +2,16 @@ package com.muse_eum.app.script.controller;
 
 import com.muse_eum.app.common.entity.BaseResponse;
 import com.muse_eum.app.common.entity.BaseResponseStatus;
+import com.muse_eum.app.script.dto.request.ScriptUpdateRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Map;
 
 
 @RequiredArgsConstructor
@@ -17,20 +21,19 @@ import org.springframework.web.bind.annotation.*;
 public class ScriptApiController {
 
     @Operation(summary = "대본 생성 ")
-    @GetMapping("/{scriptId}")
+    @PostMapping("/artists/{artistsId}")
     public BaseResponse<?> searchScriptList(
-            @PathVariable Long eventId
-            , @PathVariable Long scriptId
-            , @AuthenticationPrincipal UserDetails user) {
-        return new BaseResponse<>();
+            @PathVariable Long eventId,
+            @PathVariable String artistUuid,
+            @AuthenticationPrincipal UserDetails user) {
+        return new BaseResponse<>(BaseResponseStatus.CREATED);
     }
 
     @Operation(summary = "대본 수정")
-    @PutMapping("/{scriptId}")
+    @PutMapping("")
     public BaseResponse<?> updateScript(
             @PathVariable Long eventId,
-            @PathVariable Long scriptId,
-//            @RequestBody 수정할 대본 내용 dto 필요
+            @RequestBody ScriptUpdateRequest request,
             @AuthenticationPrincipal UserDetails user) {
         // 대본 수정 로직
         return new BaseResponse<>(BaseResponseStatus.CREATED);
@@ -42,30 +45,16 @@ public class ScriptApiController {
             @RequestParam String artists,
             @AuthenticationPrincipal UserDetails user) {
 
-        String scripts = """
-                {
-                	"eventName" : "태희의 애착 인형 미니1집 팬사인회",
-                	"scripts": [
-                		{
-                	   "artistUuid": "wkejhkdh",\s
-                	   "artistName": "태희"
-                	   "content" : "헤어지자고 너 누군데 "
-                		},\s
-                		{
-                	   "eventName" : "string",
-                	   "artistUuid": "wkejhkdh",\s
-                	   "artistName": "유진"
-                	   "content" : "헤어지자고 나 예쁜데"
-                		}, {
-                	   "eventName" : "string",
-                	   "artistUuid": "wkejhkdh",\s
-                	   "artistName": "가람"
-                	   "content" : "헤어지자고 난데"
-                		}
-                	]
-                }
-                """;
-        return new BaseResponse<>(scripts);
+        List<Map<String, Object>> scripts = List.of(
+                Map.of("artistUuid", "wkejhkdh", "artistName", "태희", "content", "헤어지자고 너 누군데"),
+                Map.of("artistUuid", "wkejhkdh", "artistName", "유진", "content", "헤어지자고 나 예쁜데"),
+                Map.of("artistUuid", "wkejhkdh", "artistName", "가람", "content", "헤어지자고 난데")
+        );
+
+        return new BaseResponse<>(Map.of(
+                "eventName", "태희의 애착 인형 미니1집 팬사인회",
+                "scripts", scripts
+        ));
     }
 
 
