@@ -100,7 +100,7 @@ pipeline {
           def inactive = (active == blueName) ? greenName : blueName
 
           echo "🐳 Building prod image ${tag}"
-          sh "docker build -t ${tag} backend-repo"
+          sh "docker build -t ${tag}"
 
           echo "🚀 Deploying PROD container (${inactive}) on port ${PROD_PORT}"
           sh """
