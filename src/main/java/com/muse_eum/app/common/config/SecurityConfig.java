@@ -46,6 +46,7 @@ public class SecurityConfig {
                                 "/webjars/**",
                                 "/favicon.ico",
                                 "/error",
+                                "/actuator/health",
                                 "/api/v1/auth/**"
                         ).permitAll()
                         .requestMatchers("/fan/**").hasRole("FAN")
