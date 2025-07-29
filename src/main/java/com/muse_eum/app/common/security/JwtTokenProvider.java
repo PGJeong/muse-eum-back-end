@@ -12,6 +12,7 @@ import java.security.Key;
 import java.util.Date;
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 
 import com.muse_eum.app.common.enums.UserType;
 
@@ -32,7 +33,7 @@ public class JwtTokenProvider {
     }
 
     // 액세스 토큰 생성
-    public String generateToken(String uuid, String role) {
+    public String generateToken(String uuid, UserType role) {
         Claims claims = Jwts.claims();
         claims.put("uuid", uuid);
         claims.put("role", role);
