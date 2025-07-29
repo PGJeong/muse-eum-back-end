@@ -46,9 +46,9 @@ public class SecurityConfig {
                                 "/webjars/**",
                                 "/favicon.ico",
                                 "/error",
-                                "/actuator/health"
+                                "/actuator/health",
+                                "/api/v1/auth/**"
                         ).permitAll()
-                        .requestMatchers("/api/auth/**").permitAll() // 로그인, 회원가입은 허용
                         .requestMatchers("/fan/**").hasRole("FAN")
                         .requestMatchers("/artist/**").hasRole("ARTIST")
                         .requestMatchers("/manager/**").hasRole("MANAGER")
