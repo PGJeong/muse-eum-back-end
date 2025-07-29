@@ -15,6 +15,7 @@ pipeline {
     TEST_CONTAINER       = "museeum-BE-test"
     PROD_BLUE_CONTAINER  = "museeum-BE-prod-blue"
     PROD_GREEN_CONTAINER = "museeum-BE-prod-green"
+    CERT_PATH        = "/etc/letsencrypt/live/i13e204.p.ssafy.io"
   }
 
   stages {
@@ -84,58 +85,32 @@ pipeline {
       }
     }
 
-    stage('Deploy (Blue/Green) to Prod') {
-      when { expression { env.ACTUAL_BRANCH == 'main' } }
+    stage('Deploy to Prod Env') {
+      when { expression { env.ACTUAL_BRANCH == 'main-fe' } }
       steps {
-        script {
-          def tag       = "${DOCKER_IMAGE_NAME}:prod-${BUILD_NUMBER}"
-          def blueName  = PROD_BLUE_CONTAINER
-          def greenName = PROD_GREEN_CONTAINER
+        dir('frontend-repo') {
+          script {
+            def tag = "${DOCKER_IMAGE_NAME}:prod-${BUILD_NUMBER}"
+            echo "🐳 Building PROD image ${tag}"
+            sh "docker build --build-arg ENV=prod -t ${tag} ."
 
-          // 기존 blue 컨테이너 존재 여부 체크 (실행 중이 아니더라도)
-          def activeContainerId = sh(
-            script: "docker ps -a -q --filter name=${blueName}",
-            returnStdout: true
-          ).trim()
-
-          def active   = activeContainerId ? blueName : greenName
-          def inactive = (active == blueName) ? greenName : blueName
-
-          echo "🐳 Building prod image ${tag}"
-          sh "docker build -t ${tag} ."
-
-          echo "🚀 Deploying to inactive container (${inactive}) on port ${PROD_PORT}"
-          sh """
-            docker stop ${inactive} || true
-            sleep 2
-            docker rm -f ${inactive} || true
-            docker run -d \\
-              --name ${inactive} \\
-              --network ${PROD_NETWORK} --network-alias backend \\
-              -p ${PROD_PORT}:8080 \\
-              ${tag}
-          """
-
-          echo "🔍 Health check on port ${PROD_PORT}"
-          sh """
-            for i in {1..10}; do
-              sleep 3
-              curl -f http://localhost:${PROD_PORT}/actuator/health && break
-              if [ \$i -eq 10 ]; then
-                echo '❌ Health check failed'; exit 1
-              fi
-            done
-          """
-
-          echo "🛑 Stopping old active container: ${active}"
-          sh "docker stop ${active} || true"
-
-          echo "✅ Production switched to ${inactive}"
+            echo "🚀 Running PROD container ${PROD_CONTAINER}"
+            sh """
+              docker rm -f ${PROD_CONTAINER} || true
+              docker run -d \\
+                --name ${PROD_CONTAINER} \\
+                --network ${PROD_NETWORK} \\
+                -p ${PROD_PORT}:80 \\
+                -p ${PROD_SSL_PORT}:443 \\
+                -v ${CERT_PATH}/fullchain.pem:/etc/nginx/certs/fullchain.pem:ro \\
+                -v ${CERT_PATH}/privkey.pem:/etc/nginx/certs/privkey.pem:ro \\
+                ${tag}
+            """
+          }
         }
       }
     }
   }
-
   post {
     always {
       echo "📦 Pipeline finished with status: ${currentBuild.currentResult}"
