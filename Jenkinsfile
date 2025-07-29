@@ -15,7 +15,6 @@ pipeline {
     TEST_CONTAINER       = "museeum-BE-test"
     PROD_BLUE_CONTAINER  = "museeum-BE-prod-blue"
     PROD_GREEN_CONTAINER = "museeum-BE-prod-green"
-    CERT_PATH        = "/etc/letsencrypt/live/i13e204.p.ssafy.io"
   }
 
   stages {
@@ -85,28 +84,48 @@ pipeline {
       }
     }
 
-    stage('Deploy to Prod Env') {
-      when { expression { env.ACTUAL_BRANCH == 'main-fe' } }
+    stage('Deploy (Blue/Green) to Prod') {
+      when { expression { env.ACTUAL_BRANCH == 'main' } }
       steps {
-        dir('frontend-repo') {
-          script {
-            def tag = "${DOCKER_IMAGE_NAME}:prod-${BUILD_NUMBER}"
-            echo "🐳 Building PROD image ${tag}"
-            sh "docker build --build-arg ENV=prod -t ${tag} ."
+        script {
+          def tag      = "${DOCKER_IMAGE_NAME}:prod-${BUILD_NUMBER}"
+          def blueName = PROD_BLUE_CONTAINER
+          def greenName= PROD_GREEN_CONTAINER
 
-            echo "🚀 Running PROD container ${PROD_CONTAINER}"
-            sh """
-              docker rm -f ${PROD_CONTAINER} || true
-              docker run -d \\
-                --name ${PROD_CONTAINER} \\
-                --network ${PROD_NETWORK} \\
-                -p ${PROD_PORT}:80 \\
-                -p ${PROD_SSL_PORT}:443 \\
-                -v ${CERT_PATH}/fullchain.pem:/etc/nginx/certs/fullchain.pem:ro \\
-                -v ${CERT_PATH}/privkey.pem:/etc/nginx/certs/privkey.pem:ro \\
-                ${tag}
-            """
-          }
+          // 현재 Active 측 검사 (blue first)
+          def active   = sh(
+            script: "docker ps -q --filter name=${blueName}",
+            returnStdout: true
+          ).trim() ? blueName : greenName
+          def inactive = (active == blueName) ? greenName : blueName
+
+          echo "🐳 Building prod image ${tag}"
+          sh "docker build -t ${tag} backend-repo"
+
+          echo "🚀 Deploying PROD container (${inactive}) on port ${PROD_PORT}"
+          sh """
+            docker rm -f ${inactive} || true
+            docker run -d \\
+              --name ${inactive} \\
+              --network ${PROD_NETWORK} --network-alias backend \\
+              -p ${PROD_PORT}:8080 \\
+              ${tag}
+          """
+
+          echo "🔍 Health check on port ${PROD_PORT}"
+          sh """
+            for i in {1..10}; do
+              sleep 3
+              curl -f http://localhost:${PROD_PORT}/actuator/health && break
+              if [ \$i -eq 10 ]; then
+                echo '❌ Health check failed'; exit 1
+              fi
+            done
+          """
+
+          echo "🛑 Stopping old active container: ${active}"
+          sh "docker stop ${active} || true"
+          echo "✅ Production switched to ${inactive}"
         }
       }
     }
