@@ -47,7 +47,7 @@ public class SecurityConfig {
                                 "/favicon.ico",
                                 "/error"
                         ).permitAll()
-                        .requestMatchers("/auth/**").permitAll() // 로그인, 회원가입은 허용
+                        .requestMatchers("/api/auth/**").permitAll() // 로그인, 회원가입은 허용
                         .requestMatchers("/fan/**").hasRole("FAN")
                         .requestMatchers("/artist/**").hasRole("ARTIST")
                         .requestMatchers("/manager/**").hasRole("MANAGER")

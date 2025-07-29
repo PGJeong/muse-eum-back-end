@@ -5,8 +5,6 @@ import com.muse_eum.app.common.enums.UserType;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.util.UUID;
-
 @Entity
 @Getter
 @Setter
@@ -21,7 +19,7 @@ public class User {
     private Long id;
 
     @Column(length = 36, nullable = false, unique = true)
-    private UUID uuid;
+    private String uuid;
 
     @Column(length = 10, nullable = false)
     private String name;

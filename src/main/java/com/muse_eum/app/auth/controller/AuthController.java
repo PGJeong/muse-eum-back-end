@@ -12,9 +12,6 @@ import org.springframework.web.bind.annotation.*;
 import com.muse_eum.app.auth.dto.FanSignupRequest;
 import com.muse_eum.app.common.entity.BaseResponse;
 
-import java.util.Map;
-import java.util.UUID;
-
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
