@@ -13,7 +13,7 @@ import com.muse_eum.app.auth.dto.FanSignupRequest;
 import com.muse_eum.app.common.entity.BaseResponse;
 
 @RestController
-@RequestMapping("/api/auth")
+@RequestMapping("/api/v1/auth")
 @RequiredArgsConstructor
 public class AuthController {
 
