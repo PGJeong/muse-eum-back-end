@@ -92,12 +92,26 @@ pipeline {
           def blueName = PROD_BLUE_CONTAINER
           def greenName= PROD_GREEN_CONTAINER
 
-          // 현재 Active 측 검사 (blue first)
-          def active   = sh(
-            script: "docker ps -q --filter name=${blueName}",
-            returnStdout: true
-          ).trim() ? blueName : greenName
-          def inactive = (active == blueName) ? greenName : blueName
+          // 실행 중인 컨테이너 판단
+          def blueRunning = sh("docker ps -q --filter name=${blueName}", returnStdout: true).trim()
+          def greenRunning = sh("docker ps -q --filter name=${greenName}", returnStdout: true).trim()
+
+          def active = ""
+          def inactive = ""
+
+          if (blueRunning && !greenRunning) {
+            active = blueName
+            inactive = greenName
+          } else if (!blueRunning && greenRunning) {
+            active = greenName
+            inactive = blueName
+          } else if (!blueRunning && !greenRunning) {
+            active = ""
+            inactive = blueName
+          } else {
+            active = blueName
+            inactive = greenName
+          }
 
           echo "🐳 Building prod image ${tag}"
           sh "docker build -t ${tag} ."
@@ -123,13 +137,19 @@ pipeline {
             done
           """
 
-          echo "🛑 Stopping old active container: ${active}"
-          sh "docker stop ${active} || true"
+          if (active != "") {
+            echo "🛑 Stopping old active container: ${active}"
+            sh "docker stop ${active} || true"
+          } else {
+            echo "🛑 No active container to stop"
+          }
+
           echo "✅ Production switched to ${inactive}"
         }
       }
     }
   }
+
   post {
     always {
       echo "📦 Pipeline finished with status: ${currentBuild.currentResult}"
