@@ -87,10 +87,12 @@ public class EventApiController {
         return new BaseResponse<>(response);
     }
 
-    @Operation(summary = "나의 행사 목록 조회 (JWT 기반 사용자 식별)")
+    @Operation(summary = "나의 행사 목록 조회 (JWT 기반 사용자 식별-팬, 매니저)")
     @GetMapping("/myevents")
     public BaseResponse<?> searchMyEvents(@AuthenticationPrincipal UserDetails user) {
 //        Long userId = user.getUserId();
+//        if(user.getType() == "MANAGER") {} //  매니저일 때 행사 목록 
+        // else {} // 팬일 때 행사 목록 
         List<Map<String, Object>> content = List.of(
                 Map.of("id", 11, "name", "태희의 팬사인회", "imageUrl", "https://image.ssafy.com/events/lth.jpg",
                         "startAt", "2025-08-01T15:00:00", "endAt", "2025-08-01T16:00:00", "status", "WAITING"),
@@ -146,22 +148,6 @@ public class EventApiController {
                                               @AuthenticationPrincipal UserDetails user) {
 
         return new BaseResponse<>("행사 참여 아티스트 등록 완료");
-    }
-
-    @Operation(summary = "매니저 행사 목록 조회")
-    @GetMapping
-    public BaseResponse<?> searchManagerEvents(
-            @RequestParam(value = "page", required = false) Integer page,
-            @RequestPart(value = "limit", required = false) Integer limit,
-            @AuthenticationPrincipal UserDetails user) {
-        List<Map<String, Object>> content = List.of(
-                Map.of("id", 12, "name", "2025 태진아 팬미팅", "imageUrl", "https://image.ssafy.com/events/tja.jpg",
-                        "startAt", "2025-09-01T18:00:00", "endAt", "2025-09-01T19:00:00", "status", "WAITING"),
-                Map.of("id", 11, "name", "이태희와 아이들 팬사인회", "imageUrl", "https://image.ssafy.com/events/lth.jpg",
-                        "startAt", "2025-08-15T14:00:00", "endAt", "2025-08-15T15:00:00", "status", "ENDED")
-        );
-        return new BaseResponse<>(Map.of("content", content, "nextCursor", 11, "hasNext", true, "pageSize", 10));
-
     }
 
     @Operation(summary = "행사 정보 수정")
