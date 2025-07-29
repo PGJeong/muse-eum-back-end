@@ -11,7 +11,7 @@ pipeline {
     TEST_NETWORK         = "test-net"
     PROD_NETWORK         = "prod-net"
     TEST_PORT            = "8444"
-    PROD_PORT            = "8443"
+    PROD_PORT            = "8451"
     TEST_CONTAINER       = "museeum-BE-test"
     PROD_BLUE_CONTAINER  = "museeum-BE-prod-blue"
     PROD_GREEN_CONTAINER = "museeum-BE-prod-green"
@@ -77,7 +77,7 @@ pipeline {
             docker run -d \\
               --name ${TEST_CONTAINER} \\
               --network ${TEST_NETWORK} --network-alias backend-test \\
-              -p ${TEST_PORT}:8081 \\
+              -p ${TEST_PORT}:8080 \\
               ${tag}
           """
         }
@@ -107,7 +107,7 @@ pipeline {
             docker run -d \\
               --name ${inactive} \\
               --network ${PROD_NETWORK} --network-alias backend \\
-              -p ${PROD_PORT}:8081 \\
+              -p ${PROD_PORT}:8080 \\
               ${tag}
           """
 
