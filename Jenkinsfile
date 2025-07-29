@@ -11,7 +11,7 @@ pipeline {
     TEST_NETWORK         = "test-net"
     PROD_NETWORK         = "prod-net"
     TEST_PORT            = "8444"
-    PROD_PORT            = "8451"
+    PROD_PORT            = "8443"
     TEST_CONTAINER       = "museeum-BE-test"
     PROD_BLUE_CONTAINER  = "museeum-BE-prod-blue"
     PROD_GREEN_CONTAINER = "museeum-BE-prod-green"
@@ -84,13 +84,13 @@ pipeline {
       }
     }
 
-    stage('Deploy (Blue/Green, Fixed Port) to Prod') {
+    stage('Deploy (Blue/Green) to Prod') {
       when { expression { env.ACTUAL_BRANCH == 'main' } }
       steps {
         script {
-          def tag = "${DOCKER_IMAGE_NAME}:prod-${BUILD_NUMBER}"
+          def tag      = "${DOCKER_IMAGE_NAME}:prod-${BUILD_NUMBER}"
           def blueName = PROD_BLUE_CONTAINER
-          def greenName = PROD_GREEN_CONTAINER
+          def greenName= PROD_GREEN_CONTAINER
 
           def active = sh(
             script: "docker ps -q --filter name=${blueName}",
@@ -101,7 +101,7 @@ pipeline {
           echo "🐳 Building prod image ${tag}"
           sh "docker build -t ${tag} ."
 
-          echo "🚀 Deploying new PROD container (${inactive}) on fixed port ${PROD_PORT}"
+          echo "🚀 Deploying PROD container (${inactive}) on port ${PROD_PORT}"
           sh """
             docker rm -f ${inactive} || true
             docker run -d \\
@@ -113,7 +113,7 @@ pipeline {
 
           echo "🔍 Health check on port ${PROD_PORT}"
           sh """
-            for i in \$(seq 1 10); do
+            for i in {1..10}; do
               sleep 3
               curl -f http://localhost:${PROD_PORT}/actuator/health && break
               if [ \$i -eq 10 ]; then
@@ -124,8 +124,7 @@ pipeline {
 
           echo "🛑 Stopping old active container: ${active}"
           sh "docker stop ${active} || true"
-
-          echo "✅ Production switched to ${inactive} (port ${PROD_PORT})"
+          echo "✅ Production switched to ${inactive}"
         }
       }
     }
