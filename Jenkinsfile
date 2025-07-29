@@ -93,8 +93,8 @@ pipeline {
           def greenName= PROD_GREEN_CONTAINER
 
           // 실행 중인 컨테이너 판단
-          def blueRunning = sh("docker ps -q --filter name=${blueName}", returnStdout: true).trim()
-          def greenRunning = sh("docker ps -q --filter name=${greenName}", returnStdout: true).trim()
+          def blueRunning = sh(script: "docker ps -q --filter name=${blueName}", returnStdout: true).trim()
+          def greenRunning = sh(script: "docker ps -q --filter name=${greenName}", returnStdout: true).trim()
 
           def active = ""
           def inactive = ""
