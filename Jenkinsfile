@@ -103,6 +103,7 @@ pipeline {
 
           echo "🚀 Deploying PROD container (${inactive}) on port ${PROD_PORT}"
           sh """
+            docker stop ${inactive} || true
             docker rm -f ${inactive} || true
             docker run -d \\
               --name ${inactive} \\
