@@ -102,7 +102,25 @@ pipeline {
           sh "docker build -t ${tag} ."
 
           echo "🚀 Deploying PROD container (${inactive}) on port ${PROD_PORT}"
-          sh """
+          sh "docker rm -f ${inactive} || true"
+
+          // 컨테이너 종료 대기 (최대 30초)
+          int maxWait = 30
+          int waited = 0
+          while (waited < maxWait) {
+            def running = sh(script: "docker ps -q -f name=${inactive}", returnStdout: true).trim()
+            if (running == '') {
+                echo "✅ 컨테이너 ${inactive} 종료 완료"
+                break
+                }
+                echo "⏳ 컨테이너 ${inactive} 아직 종료 중... 1초 대기"
+                sleep 1
+                waited++
+            }
+            if (waited >= maxWait) {
+                error "❌ 컨테이너 ${inactive} 종료 대기시간 초과"
+            }
+            sh """
             docker rm -f ${inactive} || true
             docker run -d \\
               --name ${inactive} \\
