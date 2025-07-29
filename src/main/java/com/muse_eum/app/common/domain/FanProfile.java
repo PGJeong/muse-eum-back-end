@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDate;
+import java.util.UUID;
 
 @Entity
 @Getter
@@ -19,7 +20,7 @@ public class FanProfile {
     private Long id;
 
     @Column(length = 36, nullable = false, unique = true)
-    private String uuid;
+    private UUID uuid;
 
     @Column(length = 50)
     private String nickname;

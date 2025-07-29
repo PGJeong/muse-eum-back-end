@@ -1,4 +1,4 @@
-package com.muse_eum.app.controller;
+package com.muse_eum.app.auth.controller;
 
 import com.muse_eum.app.auth.service.AuthService;
 import lombok.RequiredArgsConstructor;
