@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.parameters.P;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
@@ -22,7 +23,7 @@ public class ScriptApiController {
 
     @Operation(summary = "대본 생성 ")
     @PostMapping("/artists/{artistsId}")
-    public BaseResponse<?> searchScriptList(
+    public BaseResponse<?> registScript(
             @PathVariable Long eventId,
             @PathVariable String artistUuid,
             @AuthenticationPrincipal UserDetails user) {
@@ -42,6 +43,7 @@ public class ScriptApiController {
     @Operation(summary = "대본 목록 조회 요청 ")
     @GetMapping("")
     public BaseResponse<?> searchScriptList(
+            @PathVariable Long eventId,
             @RequestParam String artists,
             @AuthenticationPrincipal UserDetails user) {
 
@@ -55,6 +57,20 @@ public class ScriptApiController {
                 "eventName", "태희의 애착 인형 미니1집 팬사인회",
                 "scripts", scripts
         ));
+    }
+
+    @Operation(summary = "멤버별로 작성한 대본 조회")
+    @GetMapping("/artists/{artistUuid}")
+    public BaseResponse<?> searchScriptByArtistUuid(
+            @PathVariable Long eventId,
+            @PathVariable String artistUuid
+    ) {
+        Map<String, Object> script = Map.of(
+                "artistUuid", "qjerlk23j",
+                "artistName", "태희",
+                "content", "태희 너무 예뻐요~~ 헤어지자고? 나 오늘 완전 예쁜데 해주세요~~"
+        );
+        return new BaseResponse<>(Map.of("script", script));
     }
 
 

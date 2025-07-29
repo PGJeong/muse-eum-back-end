@@ -1,12 +1,7 @@
 package com.muse_eum.app.event.dto.request;
 
 import lombok.*;
-
-@Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
+@Data
 public class VerificationRequest {
     private String name;
     private String birthDay;

@@ -1,7 +1,8 @@
 package com.muse_eum.app.event.controller;
 
+import com.muse_eum.app.artist.dto.request.TranscriptionRequest;
 import com.muse_eum.app.common.entity.BaseResponse;
-import com.muse_eum.app.event.controller.dto.request.EventRegistRequest;
+import com.muse_eum.app.event.dto.request.EventRegistOrUpdateRequest;
 import com.muse_eum.app.event.dto.request.VerificationRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
@@ -39,7 +40,7 @@ public class EventApiController {
     @Operation(summary = "행사 생성 (매니저만 가능)")
     @PostMapping("")
     public BaseResponse<?> registEvent(
-            @RequestBody EventRegistRequest request,
+            @RequestBody EventRegistOrUpdateRequest request,
             @AuthenticationPrincipal UserDetails user
     ) {
         return new BaseResponse<>(Map.of("id", 1, "name", "태희의 팬사인회"));
@@ -166,7 +167,7 @@ public class EventApiController {
     @Operation(summary = "행사 정보 수정")
     @PutMapping("/{eventId}")
     public BaseResponse<?> updateEvent(@PathVariable Long eventId,
-                                       @RequestBody EventRegistRequest request,
+                                       @RequestBody EventRegistOrUpdateRequest request,
                                        @AuthenticationPrincipal UserDetails user) {
 
         return new BaseResponse<>();
@@ -192,6 +193,17 @@ public class EventApiController {
                                            @AuthenticationPrincipal UserDetails user) {
 
         return new BaseResponse<>("행사 참가 팬 등록 완료");
+    }
+
+    @Operation(summary = "전체 영상통화 대화 내용 전달")
+    @PostMapping("/{eventId}/artist/{artistUuid}/transcripts")
+    public BaseResponse<?> registTranscript(
+            @PathVariable Long eventId,
+            @PathVariable String artistUuid,
+            @RequestBody TranscriptionRequest request,
+            @AuthenticationPrincipal UserDetails user
+    ) {
+        return new BaseResponse<>("대화록 저장 성공");
     }
 
 
