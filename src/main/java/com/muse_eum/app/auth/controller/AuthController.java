@@ -1,5 +1,8 @@
 package com.muse_eum.app.auth.controller;
 
+import com.muse_eum.app.auth.dto.LoginRequest;
+import com.muse_eum.app.auth.dto.LoginResponse;
+import com.muse_eum.app.auth.dto.SignupResponse;
 import com.muse_eum.app.auth.service.AuthService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -13,16 +16,25 @@ import java.util.Map;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/auth/signup")
+@RequestMapping("/api/auth")
 @RequiredArgsConstructor
 public class AuthController {
 
     private final AuthService authService;
 
-    @PostMapping("/fan")
+    @PostMapping("login")
+    public ResponseEntity<BaseResponse> login(@RequestBody LoginRequest request) {
+        LoginResponse loginResponse = authService.login(request);
+
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(new BaseResponse(loginResponse));
+    }
+
+    @PostMapping("/signup/fan")
     public ResponseEntity<BaseResponse> fanSignup(@RequestBody FanSignupRequest request) {
-        UUID uuid = authService.fanSignup(request);
+        SignupResponse signupResponse = authService.fanSignup(request);
+
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(new BaseResponse(Map.of("uuid", uuid)));
+                .body(new BaseResponse(signupResponse));
     }
 }

@@ -1,12 +1,16 @@
 package com.muse_eum.app.auth.service;
 
 import com.muse_eum.app.auth.dto.FanSignupRequest;
+import com.muse_eum.app.auth.dto.LoginRequest;
+import com.muse_eum.app.auth.dto.LoginResponse;
+import com.muse_eum.app.auth.dto.SignupResponse;
 import com.muse_eum.app.auth.repository.FanProfileRepository;
 import com.muse_eum.app.auth.repository.UserRepository;
 import com.muse_eum.app.common.domain.FanProfile;
 import com.muse_eum.app.common.domain.User;
 import com.muse_eum.app.common.enums.Provider;
 import com.muse_eum.app.common.enums.UserType;
+import com.muse_eum.app.common.security.JwtTokenProvider;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -19,13 +23,32 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class AuthService {
 
+    private final JwtTokenProvider jwtTokenProvider;
     private final PasswordEncoder passwordEncoder;
     private final UserRepository userRepository;
     private final FanProfileRepository fanProfileRepository;
 
+    @Operation(summary = "통합 로그인")
+    public LoginResponse login(LoginRequest request) {
+        // 1. 사용자 이메일로 DB에서 조회
+        User user = userRepository.findByEmail(request.getEmail())
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
+
+        // 2. 비밀번호 검증
+        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            throw new IllegalArgumentException("비밀번호가 일치하지 않습니다.");
+        }
+
+        // 3. JWT 토큰 생성
+        String token = jwtTokenProvider.generateToken(user.getUuid(), user.getType());
+
+        // 4. LoginResponse 생성 후 반환
+        return LoginResponse.builder().accessToken(token).build();
+    }
+
     @Transactional
     @Operation(summary = "팬 회원가입")
-    public UUID fanSignup(FanSignupRequest request) {
+    public SignupResponse fanSignup(FanSignupRequest request) {
         if (userRepository.existsByEmail(request.getEmail())) {
             throw new IllegalArgumentException("이미 사용 중인 이메일입니다.");
         }
@@ -55,6 +78,6 @@ public class AuthService {
 
         fanProfileRepository.save(fanProfile);
 
-        return uuid;
+        return SignupResponse.builder().uuid(uuid).build();
     }
 }
