@@ -11,8 +11,7 @@ pipeline {
     TEST_NETWORK         = "test-net"
     PROD_NETWORK         = "prod-net"
     TEST_PORT            = "8444"
-    PROD_BLUE_PORT       = "8450"
-    PROD_GREEN_PORT      = "8451"
+    PROD_PORT            = "8443"
     TEST_CONTAINER       = "museeum-BE-test"
     PROD_BLUE_CONTAINER  = "museeum-BE-prod-blue"
     PROD_GREEN_CONTAINER = "museeum-BE-prod-green"
@@ -85,16 +84,13 @@ pipeline {
       }
     }
 
-    stage('Deploy (Blue/Green) to Prod') {
+    stage('Deploy (Blue/Green, Fixed Port) to Prod') {
       when { expression { env.ACTUAL_BRANCH == 'main' } }
       steps {
         script {
-          def tag      = "${DOCKER_IMAGE_NAME}:prod-${BUILD_NUMBER}"
+          def tag = "${DOCKER_IMAGE_NAME}:prod-${BUILD_NUMBER}"
           def blueName = PROD_BLUE_CONTAINER
-          def greenName= PROD_GREEN_CONTAINER
-
-          def bluePort = PROD_BLUE_PORT.toInteger()
-          def greenPort = PROD_GREEN_PORT.toInteger()
+          def greenName = PROD_GREEN_CONTAINER
 
           def active = sh(
             script: "docker ps -q --filter name=${blueName}",
@@ -102,46 +98,24 @@ pipeline {
           ).trim() ? blueName : greenName
           def inactive = (active == blueName) ? greenName : blueName
 
-          def activePort = (active == blueName) ? bluePort : greenPort
-          def inactivePort = (inactive == blueName) ? bluePort : greenPort
-
           echo "🐳 Building prod image ${tag}"
           sh "docker build -t ${tag} ."
 
-          echo "🛑 Stopping inactive container: ${inactive}"
-          sh "docker stop ${inactive} || true"
-
-          int maxWait = 30
-          int waited = 0
-          while (waited < maxWait) {
-            def running = sh(script: "docker ps -q -f name=${inactive}", returnStdout: true).trim()
-            if (running == '') {
-              echo "✅ 컨테이너 ${inactive} 종료 완료"
-              break
-            }
-            echo "⏳ 컨테이너 ${inactive} 아직 종료 중... 1초 대기"
-            sleep 1
-            waited++
-          }
-          if (waited >= maxWait) {
-            error "❌ 컨테이너 ${inactive} 종료 대기시간 초과"
-          }
-
-          echo "🚀 Deploying PROD container (${inactive}) on port ${inactivePort}"
+          echo "🚀 Deploying new PROD container (${inactive}) on fixed port ${PROD_PORT}"
           sh """
             docker rm -f ${inactive} || true
             docker run -d \\
               --name ${inactive} \\
               --network ${PROD_NETWORK} --network-alias backend \\
-              -p ${inactivePort}:8081 \\
+              -p ${PROD_PORT}:8081 \\
               ${tag}
           """
 
-          echo "🔍 Health check on port ${inactivePort}"
+          echo "🔍 Health check on port ${PROD_PORT}"
           sh """
-            for i in {1..10}; do
+            for i in \$(seq 1 10); do
               sleep 3
-              curl -f http://localhost:${inactivePort}/actuator/health && break
+              curl -f http://localhost:${PROD_PORT}/actuator/health && break
               if [ \$i -eq 10 ]; then
                 echo '❌ Health check failed'; exit 1
               fi
@@ -151,7 +125,7 @@ pipeline {
           echo "🛑 Stopping old active container: ${active}"
           sh "docker stop ${active} || true"
 
-          echo "✅ Production switched to ${inactive} (port ${inactivePort})"
+          echo "✅ Production switched to ${inactive} (port ${PROD_PORT})"
         }
       }
     }
