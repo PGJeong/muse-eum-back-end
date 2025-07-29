@@ -13,8 +13,7 @@ import java.time.LocalDate;
 public class FanSignupRequest {
     private String name;
     private String email;
-    private String password; // 평문 비밀번호 (나중에 해싱 필요)
-    private String nickname;
+    private String password;
     private String language;
     private String phone;
     @JsonFormat(pattern = "yyyy-MM-dd")

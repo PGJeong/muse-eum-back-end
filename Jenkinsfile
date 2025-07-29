@@ -11,8 +11,7 @@ pipeline {
     TEST_NETWORK         = "test-net"
     PROD_NETWORK         = "prod-net"
     TEST_PORT            = "8444"
-    PROD_BLUE_PORT       = "8450"
-    PROD_GREEN_PORT      = "8451"
+    PROD_PORT            = "8443"
     TEST_CONTAINER       = "museeum-BE-test"
     PROD_BLUE_CONTAINER  = "museeum-BE-prod-blue"
     PROD_GREEN_CONTAINER = "museeum-BE-prod-green"
@@ -37,7 +36,7 @@ pipeline {
     }
 
     stage('Build') {
-      when { expression { env.ACTUAL_BRANCH in ['dev','main'] } }
+      when { expression { env.ACTUAL_BRANCH in ['dev', 'main'] } }
       steps {
         echo "🚀 Building on ${env.ACTUAL_BRANCH}"
         sh '''
@@ -50,7 +49,7 @@ pipeline {
     stage('Test') {
       when { expression { env.ACTUAL_BRANCH == 'dev' } }
       steps {
-        echo "🧪 Running tests on develop-be"
+        echo "🧪 Running tests on dev"
         sh './gradlew --no-daemon test'
       }
     }
@@ -78,7 +77,7 @@ pipeline {
             docker run -d \\
               --name ${TEST_CONTAINER} \\
               --network ${TEST_NETWORK} --network-alias backend-test \\
-              -p ${TEST_PORT}:8081 \\
+              -p ${TEST_PORT}:8080 \\
               ${tag}
           """
         }
@@ -93,65 +92,59 @@ pipeline {
           def blueName = PROD_BLUE_CONTAINER
           def greenName= PROD_GREEN_CONTAINER
 
-          def bluePort = PROD_BLUE_PORT.toInteger()
-          def greenPort = PROD_GREEN_PORT.toInteger()
+          // 실행 중인 컨테이너 판단
+          def blueRunning = sh(script: "docker ps -q --filter name=${blueName}", returnStdout: true).trim()
+          def greenRunning = sh(script: "docker ps -q --filter name=${greenName}", returnStdout: true).trim()
 
-          def active = sh(
-            script: "docker ps -q --filter name=${blueName}",
-            returnStdout: true
-          ).trim() ? blueName : greenName
-          def inactive = (active == blueName) ? greenName : blueName
+          def active = ""
+          def inactive = ""
 
-          def activePort = (active == blueName) ? bluePort : greenPort
-          def inactivePort = (inactive == blueName) ? bluePort : greenPort
+          if (blueRunning && !greenRunning) {
+            active = blueName
+            inactive = greenName
+          } else if (!blueRunning && greenRunning) {
+            active = greenName
+            inactive = blueName
+          } else if (!blueRunning && !greenRunning) {
+            active = ""
+            inactive = blueName
+          } else {
+            active = blueName
+            inactive = greenName
+          }
 
           echo "🐳 Building prod image ${tag}"
           sh "docker build -t ${tag} ."
 
-          echo "🛑 Stopping inactive container: ${inactive}"
-          sh "docker stop ${inactive} || true"
-
-          int maxWait = 30
-          int waited = 0
-          while (waited < maxWait) {
-            def running = sh(script: "docker ps -q -f name=${inactive}", returnStdout: true).trim()
-            if (running == '') {
-              echo "✅ 컨테이너 ${inactive} 종료 완료"
-              break
-            }
-            echo "⏳ 컨테이너 ${inactive} 아직 종료 중... 1초 대기"
-            sleep 1
-            waited++
-          }
-          if (waited >= maxWait) {
-            error "❌ 컨테이너 ${inactive} 종료 대기시간 초과"
-          }
-
-          echo "🚀 Deploying PROD container (${inactive}) on port ${inactivePort}"
+          echo "🚀 Deploying PROD container (${inactive}) on port ${PROD_PORT}"
           sh """
             docker rm -f ${inactive} || true
             docker run -d \\
               --name ${inactive} \\
               --network ${PROD_NETWORK} --network-alias backend \\
-              -p ${inactivePort}:8081 \\
+              -p ${PROD_PORT}:8080 \\
               ${tag}
           """
 
-          echo "🔍 Health check on port ${inactivePort}"
+          echo "🔍 Health check on port ${PROD_PORT}"
           sh """
             for i in {1..10}; do
               sleep 3
-              curl -f http://localhost:${inactivePort}/actuator/health && break
+              curl -f http://localhost:${PROD_PORT}/actuator/health && break
               if [ \$i -eq 10 ]; then
                 echo '❌ Health check failed'; exit 1
               fi
             done
           """
 
-          echo "🛑 Stopping old active container: ${active}"
-          sh "docker stop ${active} || true"
+          if (active != "") {
+            echo "🛑 Stopping old active container: ${active}"
+            sh "docker stop ${active} || true"
+          } else {
+            echo "🛑 No active container to stop"
+          }
 
-          echo "✅ Production switched to ${inactive} (port ${inactivePort})"
+          echo "✅ Production switched to ${inactive}"
         }
       }
     }
