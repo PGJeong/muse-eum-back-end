@@ -78,7 +78,7 @@ pipeline {
             docker run -d \\
               --name ${TEST_CONTAINER} \\
               --network ${TEST_NETWORK} --network-alias backend-test \\
-              -p ${TEST_PORT}:8080 \\
+              -p ${TEST_PORT}:8081 \\
               ${tag}
           """
         }
@@ -96,7 +96,6 @@ pipeline {
           def bluePort = PROD_BLUE_PORT.toInteger()
           def greenPort = PROD_GREEN_PORT.toInteger()
 
-          // 현재 활성 컨테이너 판단 (blue 가 실행 중이면 blue, 아니면 green)
           def active = sh(
             script: "docker ps -q --filter name=${blueName}",
             returnStdout: true
@@ -112,7 +111,6 @@ pipeline {
           echo "🛑 Stopping inactive container: ${inactive}"
           sh "docker stop ${inactive} || true"
 
-          // inactive 컨테이너 종료 대기 (최대 30초)
           int maxWait = 30
           int waited = 0
           while (waited < maxWait) {
@@ -135,7 +133,7 @@ pipeline {
             docker run -d \\
               --name ${inactive} \\
               --network ${PROD_NETWORK} --network-alias backend \\
-              -p ${inactivePort}:8080 \\
+              -p ${inactivePort}:8081 \\
               ${tag}
           """
 
