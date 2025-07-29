@@ -76,7 +76,7 @@ public class PhotobookApiController {
     }
 
     @Operation(summary = "실시간 기념촬영 목록 조회")
-    @GetMapping("/{photobook_id}/live")
+    @GetMapping("/{photobookId}/live")
     public BaseResponse<?> searchLivePhotoList(
             @PathVariable Long photobookId,
             @RequestParam String artist,
@@ -89,7 +89,7 @@ public class PhotobookApiController {
     }
 
     @Operation(summary = "실시간 인생네컷 삭제")
-    @DeleteMapping("/{photobook_id}/live/{live_photo_id}")
+    @DeleteMapping("/{photobookId}/live/{livePhotoId}")
     public BaseResponse<?> deleteLivePhoto(
             @PathVariable Long photobookId,
             @PathVariable Long livePhotoId,
@@ -99,7 +99,7 @@ public class PhotobookApiController {
     }
 
     @Operation(summary = "웃음탐지 인생네컷 선택여부")
-    @GetMapping("/{photobook_id}/smile/view-mode")
+    @GetMapping("/{photobookId}/smile/view-mode")
     public BaseResponse<?> searchIsSmilePhotoSelected(
             @PathVariable Long photobookId,
             @AuthenticationPrincipal UserDetails user
@@ -108,7 +108,7 @@ public class PhotobookApiController {
     }
 
     @Operation(summary = "웃음탐지 인생네컷 아티스트별 선택 전 조회 (8장)")
-    @GetMapping("/{photobook_id}/smile/candidates")
+    @GetMapping("/{photobookId}/smile/candidates")
     public BaseResponse<?> searchSmileCandidates(
             @PathVariable Long photobookId,
             @AuthenticationPrincipal UserDetails user
@@ -121,7 +121,7 @@ public class PhotobookApiController {
     }
 
     @Operation(summary = "웃음탐지 인생네컷 선택 후 저장 (1장)")
-    @PostMapping(value = "/{photobook_id}/smile", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping(value = "/{photobookId}/smile", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public BaseResponse<?> registSmilePhoto(@PathVariable Long photobookId,
                                             @RequestPart String artistUuid,
                                             @RequestPart MultipartFile finalImage,
@@ -130,7 +130,7 @@ public class PhotobookApiController {
     }
 
     @Operation(summary = "웃음탐지 네컷사진 선택 후 조회 (각 멤버 당 1장)")
-    @GetMapping("/{photobook_id}/smile")
+    @GetMapping("/{photobookId}/smile")
     public BaseResponse<?> searchSelectedSmilePhoto(
             @PathVariable Long photobookId,
             @RequestParam String view,
@@ -143,8 +143,51 @@ public class PhotobookApiController {
         return new BaseResponse<>(Map.of("smilePhotoList", photos));
     }
 
+    @Operation(summary = "포토북 상세 조회")
+    @GetMapping("/{photobookId}")
+    public BaseResponse<?> searchPhotobookDetail(
+            @PathVariable Long photobookId,
+            @AuthenticationPrincipal UserDetails user
+            ) {
+        List<Map<String, Object>> livePhotoList = List.of(
+                Map.of("id", 1, "artistUuid", "djlefj_2314", "artistName", "태희", "imageUrl", "test_image1.jpeg", "type", "IMAGE"),
+                Map.of("id", 2, "artistUuid", "djlefj_1234", "artistName", "유진", "imageUrl", "test_image2.jpeg", "type", "IMAGE"),
+                Map.of("id", 3, "artistUuid", "djlefj_3142", "artistName", "가람", "imageUrl", "test_image3.jpeg", "type", "IMAGE"),
+                Map.of("id", 4, "artistUuid", "djlefj_2314", "artistName", "태희", "imageUrl", "test_image1.gif", "type", "GIF"),
+                Map.of("id", 5, "artistUuid", "djlefj_1234", "artistName", "유진", "imageUrl", "test_image2.gif", "type", "GIF"),
+                Map.of("id", 6, "artistUuid", "djlefj_3142", "artistName", "가람", "imageUrl", "test_image3.gif", "type", "GIF")
+        );
+
+        List<Map<String, Object>> smilePhotoList = List.of(
+                Map.of("id", 1, "artistUuid", "djlefj_2314", "artistName", "태희", "imageUrl", "test_image1.jpeg", "type", "IMAGE"),
+                Map.of("id", 2, "artistUuid", "djlefj_1234", "artistName", "유진", "imageUrl", "test_image2.jpeg", "type", "IMAGE"),
+                Map.of("id", 3, "artistUuid", "djlefj_3142", "artistName", "가람", "imageUrl", "test_image3.jpeg", "type", "IMAGE")
+        );
+
+        Map<String, Object> videoRecordings = Map.of(
+                "id", 3,
+                "artistUuid", "uuidString",
+                "fileUrl", "video_recording.url",
+                "userType", "ARTIST",
+                "duration", "01:30",
+                "size", "1MB"
+        );
+
+        Map<String, Object> data = Map.of(
+                "id", 3,
+                "fanUuid", "string",
+                "eventId", 3,
+                "createdAt", "2025-03-30T12:00:00",
+                "livePhotoList", livePhotoList,
+                "smilePhotoList", smilePhotoList,
+                "videoRecordings", videoRecordings
+        );
+
+        return new BaseResponse<>(data);
+    }
+
     @Operation(summary = "영상통화 녹화본 조회")
-    @GetMapping("/{photobook_id}/video")
+    @GetMapping("/{photobookId}/video")
     public BaseResponse<?> searchVideoRecording(
             @PathVariable Long photobookId,
             @RequestParam String view,
@@ -158,7 +201,7 @@ public class PhotobookApiController {
     }
 
     @Operation(summary = "영상통화 녹화본 특정 구간 저장")
-    @PostMapping(value = "/{photobookId}/videos/{video_recording_id}/clips", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping(value = "/{photobookId}/videos/{videoRecordingId}/clips", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public BaseResponse<?> registVideoClips(
             @PathVariable Long videoRecordingId,
             @AuthenticationPrincipal UserDetails user
