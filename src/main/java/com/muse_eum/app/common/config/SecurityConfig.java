@@ -45,9 +45,10 @@ public class SecurityConfig {
                                 "/swagger-ui.html",
                                 "/webjars/**",
                                 "/favicon.ico",
-                                "/error"
+                                "/error",
+                                "/actuator/health",
+                                "/api/v1/auth/**"
                         ).permitAll()
-                        .requestMatchers("/api/auth/**").permitAll() // 로그인, 회원가입은 허용
                         .requestMatchers("/fan/**").hasRole("FAN")
                         .requestMatchers("/artist/**").hasRole("ARTIST")
                         .requestMatchers("/manager/**").hasRole("MANAGER")
