@@ -2,29 +2,30 @@ pipeline {
   agent any
 
   parameters {
-    // Webhook으로부터 refs/heads/<branch> 를 전달받습니다.
     string(name: 'GIT_REF', defaultValue: '', description: 'refs/heads/<branch>')
+    string(name: 'jenkins-generic-webhook-trigger-plugin_uuid', defaultValue: '', description: 'jenkins-generic-webhook-trigger-plugin_uuid')
   }
 
   environment {
-    // 공통 이미지 이름
     DOCKER_IMAGE_NAME    = "museeum/backend-app"
-
-    // 네트워크 분리
     TEST_NETWORK         = "test-net"
     PROD_NETWORK         = "prod-net"
-
-    // 호스트 포트
     TEST_PORT            = "8444"
     PROD_PORT            = "8443"
-
-    // 컨테이너 이름
     TEST_CONTAINER       = "museeum-BE-test"
-    PROD_BLUE_CONTAINER  = "museeum-BE-prod-blue" //무중단 배포-기존 버전
-    PROD_GREEN_CONTAINER = "museeum-BE-prod-green" //무중단 배포-배포될 버전
+    PROD_BLUE_CONTAINER  = "museeum-BE-prod-blue"
+    PROD_GREEN_CONTAINER = "museeum-BE-prod-green"
   }
 
   stages {
+    stage('Prepare') {
+      steps {
+        withCredentials([file(credentialsId: 'SECRETFILE', variable: 'APPLICATION_YML')]) {
+          sh 'cp "$APPLICATION_YML" src/main/resources/application.yml'
+        }
+      }
+    }
+
     stage('Determine Branch') {
       steps {
         script {
@@ -37,29 +38,24 @@ pipeline {
     stage('Build') {
       when { expression { env.ACTUAL_BRANCH in ['dev','main'] } }
       steps {
-        dir('backend-repo') {
-          echo "🚀 Building on ${env.ACTUAL_BRANCH}"
-          sh '''
-            chmod +x ./gradlew
-            ./gradlew --no-daemon build -x test
-          '''
-        }
+        echo "🚀 Building on ${env.ACTUAL_BRANCH}"
+        sh '''
+          chmod +x ./gradlew
+          ./gradlew --no-daemon build -x test
+        '''
       }
     }
 
     stage('Test') {
       when { expression { env.ACTUAL_BRANCH == 'dev' } }
       steps {
-        dir('backend-repo') {
-          echo "🧪 Running tests on develop-be"
-          sh './gradlew --no-daemon test'
-        }
+        echo "🧪 Running tests on develop-be"
+        sh './gradlew --no-daemon test'
       }
     }
 
     stage('Prepare Networks') {
       steps {
-        // 없으면 생성
         sh """
           docker network create ${TEST_NETWORK} || true
           docker network create ${PROD_NETWORK} || true
@@ -73,7 +69,7 @@ pipeline {
         script {
           def tag = "${DOCKER_IMAGE_NAME}:dev-${BUILD_NUMBER}"
           echo "🐳 Building test image ${tag}"
-          sh "docker build -t ${tag} backend-repo"
+          sh "docker build -t ${tag} ."
 
           echo "🚀 Deploying TEST container (${TEST_CONTAINER}) on port ${TEST_PORT}"
           sh """
@@ -96,15 +92,14 @@ pipeline {
           def blueName = PROD_BLUE_CONTAINER
           def greenName= PROD_GREEN_CONTAINER
 
-          // 현재 Active 측 검사 (blue first)
-          def active   = sh(
+          def active = sh(
             script: "docker ps -q --filter name=${blueName}",
             returnStdout: true
           ).trim() ? blueName : greenName
           def inactive = (active == blueName) ? greenName : blueName
 
           echo "🐳 Building prod image ${tag}"
-          sh "docker build -t ${tag} backend-repo"
+          sh "docker build -t ${tag} ."
 
           echo "🚀 Deploying PROD container (${inactive}) on port ${PROD_PORT}"
           sh """
@@ -138,6 +133,7 @@ pipeline {
   post {
     always {
       echo "📦 Pipeline finished with status: ${currentBuild.currentResult}"
+      sh 'rm -f src/main/resources/application.yml || true'
     }
   }
 }
