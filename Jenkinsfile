@@ -11,7 +11,7 @@ pipeline {
     TEST_NETWORK         = "test-net"
     PROD_NETWORK         = "prod-net"
     TEST_PORT            = "8444"
-    PROD_PORT            = "8443"
+    PROD_PORT            = "8446"
     TEST_CONTAINER       = "museeum-BE-test"
     PROD_BLUE_CONTAINER  = "museeum-BE-prod-blue"
     PROD_GREEN_CONTAINER = "museeum-BE-prod-green"
