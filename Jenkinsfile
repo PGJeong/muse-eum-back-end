@@ -36,7 +36,7 @@ pipeline {
     }
 
     stage('Build') {
-      when { expression { env.ACTUAL_BRANCH in ['dev','main'] } }
+      when { expression { env.ACTUAL_BRANCH in ['dev', 'main'] } }
       steps {
         echo "🚀 Building on ${env.ACTUAL_BRANCH}"
         sh '''
@@ -49,7 +49,7 @@ pipeline {
     stage('Test') {
       when { expression { env.ACTUAL_BRANCH == 'dev' } }
       steps {
-        echo "🧪 Running tests on develop-be"
+        echo "🧪 Running tests on dev"
         sh './gradlew --no-daemon test'
       }
     }
@@ -88,23 +88,26 @@ pipeline {
       when { expression { env.ACTUAL_BRANCH == 'main' } }
       steps {
         script {
-          def tag      = "${DOCKER_IMAGE_NAME}:prod-${BUILD_NUMBER}"
-          def blueName = PROD_BLUE_CONTAINER
-          def greenName= PROD_GREEN_CONTAINER
+          def tag       = "${DOCKER_IMAGE_NAME}:prod-${BUILD_NUMBER}"
+          def blueName  = PROD_BLUE_CONTAINER
+          def greenName = PROD_GREEN_CONTAINER
 
-          def active = sh(
-            script: "docker ps -q --filter name=${blueName}",
+          // 기존 blue 컨테이너 존재 여부 체크 (실행 중이 아니더라도)
+          def activeContainerId = sh(
+            script: "docker ps -a -q --filter name=${blueName}",
             returnStdout: true
-          ).trim() ? blueName : greenName
+          ).trim()
+
+          def active   = activeContainerId ? blueName : greenName
           def inactive = (active == blueName) ? greenName : blueName
 
           echo "🐳 Building prod image ${tag}"
           sh "docker build -t ${tag} ."
 
-          echo "🚀 Deploying PROD container (${inactive}) on port ${PROD_PORT}"
+          echo "🚀 Deploying to inactive container (${inactive}) on port ${PROD_PORT}"
           sh """
             docker stop ${inactive} || true
-            sleep 3
+            sleep 2
             docker rm -f ${inactive} || true
             docker run -d \\
               --name ${inactive} \\
@@ -126,6 +129,7 @@ pipeline {
 
           echo "🛑 Stopping old active container: ${active}"
           sh "docker stop ${active} || true"
+
           echo "✅ Production switched to ${inactive}"
         }
       }
