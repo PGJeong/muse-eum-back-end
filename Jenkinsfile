@@ -120,19 +120,21 @@ pipeline {
               ${tag}
           """
 
-          // Health check
           echo "🔍 Performing health check on http://localhost:${port}/actuator/health"
           def healthCheckCmd = """
-            for i in {1..10}; do
-              sleep 3
-              STATUS=\$(curl -sf http://localhost:${port}/actuator/health | grep 'UP')
-              if [ ! -z "\$STATUS" ]; then
-                echo '✅ Health check passed'
-                exit 0
-              fi
-            done
+          for i in {1..10}; do
+            sleep 3
+            STATUS=\$(curl -sf http://localhost:${port}/actuator/health | grep 'UP' || true)
+            if [ ! -z "\$STATUS" ]; then
+              echo '✅ Health check passed'
+              break
+            fi
+          done
+
+          if [ -z "\$STATUS" ]; then
             echo '❌ Health check failed'
             exit 1
+          fi
           """
           sh healthCheckCmd
 
