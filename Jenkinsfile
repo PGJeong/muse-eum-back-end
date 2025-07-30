@@ -92,33 +92,19 @@ pipeline {
           def blueName = PROD_BLUE_CONTAINER
           def greenName= PROD_GREEN_CONTAINER
 
-          // 실행 중인 컨테이너 판단
-          def blueRunning = sh(script: "docker ps -q --filter name=${blueName}", returnStdout: true).trim()
-          def greenRunning = sh(script: "docker ps -q --filter name=${greenName}", returnStdout: true).trim()
-
-          def active = ""
-          def inactive = ""
-
-          if (blueRunning && !greenRunning) {
-            active = blueName
-            inactive = greenName
-          } else if (!blueRunning && greenRunning) {
-            active = greenName
-            inactive = blueName
-          } else if (!blueRunning && !greenRunning) {
-            active = ""
-            inactive = blueName
-          } else {
-            active = blueName
-            inactive = greenName
-          }
+          // 현재 Active 측 검사 (blue first)
+          def active   = sh(
+            script: "docker ps -q --filter name=${blueName}",
+            returnStdout: true
+          ).trim() ? blueName : greenName
+          def inactive = (active == blueName) ? greenName : blueName
 
           echo "🐳 Building prod image ${tag}"
           sh "docker build -t ${tag} ."
 
           echo "🚀 Deploying PROD container (${inactive}) on port ${PROD_PORT}"
           sh """
-            docker rm -f ${inactive} || true
+            docker rm -f ${active} || true
             docker run -d \\
               --name ${inactive} \\
               --network ${PROD_NETWORK} --network-alias backend \\
@@ -137,18 +123,13 @@ pipeline {
             done
           """
 
-          if (active != "") {
-            echo "🛑 Stopping old active container: ${active}"
-            sh "docker stop ${active} || true"
-          } else {
-            echo "🛑 No active container to stop"
-          }
-
+          echo "🛑 Stopping old active container: ${active}"
           echo "✅ Production switched to ${inactive}"
         }
       }
     }
   }
+
 
   post {
     always {
