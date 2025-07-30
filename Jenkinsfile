@@ -120,23 +120,16 @@ pipeline {
               ${tag}
           """
 
-          echo "🔍 Performing health check on http://localhost:${port}/actuator/health"
-          def healthCheckCmd = """
-          for i in {1..10}; do
-            sleep 3
-            STATUS=\$(curl -sf http://localhost:${port}/actuator/health | grep 'UP' || true)
-            if [ ! -z "\$STATUS" ]; then
-              echo '✅ Health check passed'
-              break
-            fi
-          done
-
-          if [ -z "\$STATUS" ]; then
-            echo '❌ Health check failed'
-            exit 1
-          fi
+          echo "🔍 Health check on port ${PROD_PORT}"
+          sh """
+            for i in {1..10}; do
+              sleep 3
+              curl -f http://localhost:${PROD_PORT}/actuator/health && break
+              if [ \$i -eq 10 ]; then
+                echo '❌ Health check failed'; exit 1
+              fi
+            done
           """
-          sh healthCheckCmd
 
           // 기존 active 컨테이너 제거
           sh "docker rm -f ${active} || true"
