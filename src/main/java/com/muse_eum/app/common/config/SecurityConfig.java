@@ -1,7 +1,7 @@
 package com.muse_eum.app.common.config;
 
-import com.muse_eum.app.common.security.JwtTokenProvider;
-import com.muse_eum.app.common.security.JwtVerificationFilter;
+import com.muse_eum.app.auth.jwt.JwtTokenProvider;
+import com.muse_eum.app.auth.jwt.JwtVerificationFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
