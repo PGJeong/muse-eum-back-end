@@ -4,8 +4,15 @@ import com.muse_eum.app.auth.dto.LoginRequest;
 import com.muse_eum.app.auth.dto.LoginResponse;
 import com.muse_eum.app.auth.dto.SignupResponse;
 import com.muse_eum.app.auth.service.AuthService;
+import com.muse_eum.app.auth.service.RefreshTokenService;
+import com.muse_eum.app.common.entity.BaseResponseStatus;
+import com.muse_eum.app.common.exception.BaseException;
+import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -17,17 +24,56 @@ import com.muse_eum.app.common.entity.BaseResponse;
 @RequiredArgsConstructor
 public class AuthController {
 
-    private final AuthService authService;
+    @Value("${jwt.refresh-expire-time}")
+    private long refreshTokenValidityInMilliseconds;
 
-    @PostMapping("login")
+    private final AuthService authService;
+    private final RefreshTokenService refreshTokenService;
+
+    @PostMapping("/login")
+    @Operation(summary = "통합 로그인")
     public ResponseEntity<BaseResponse> login(@RequestBody LoginRequest request) {
         LoginResponse loginResponse = authService.login(request);
 
+        // refreshToken을 HttpOnly 쿠키로 설정
+        ResponseCookie refreshTokenCookie =
+                ResponseCookie.from("refreshToken", loginResponse.getRefreshToken()) // name, value
+                        .httpOnly(true) // JavaScript에서 접근 불가, XSS 공격 방어
+                        .secure(true) // HTTPS 환경에서만
+                        .path("/") // 쿠키가 전송(클라이언트 -> 서버)되는 요청 경로 범위, "/"면 모든 경로
+                        .maxAge(refreshTokenValidityInMilliseconds / 1000) // 쿠키 유효 기간
+                        .build();
+
         return ResponseEntity.status(HttpStatus.OK)
+                .header(HttpHeaders.SET_COOKIE, refreshTokenCookie.toString())
+                .body(new BaseResponse(loginResponse));
+    }
+
+    @PostMapping("/refresh")
+    @Operation(summary = "access token 재발급")
+    public ResponseEntity<BaseResponse> refresh(@CookieValue(value = "refreshToken") String refreshToken) {
+        if (refreshToken == null) {
+            throw new BaseException(BaseResponseStatus.TOKEN_NOT_VALID);
+        }
+
+        LoginResponse loginResponse = authService.refresh(refreshToken);
+
+        // 재발급 한 refreshToken을 HttpOnly 쿠키로 설정(갱신)
+        ResponseCookie newRefreshTokenCookie =
+                ResponseCookie.from("refreshToken", loginResponse.getRefreshToken()) // name, value
+                        .httpOnly(true) // JavaScript에서 접근 불가, XSS 공격 방어
+                        .secure(true) // HTTPS 환경에서만
+                        .path("/") // 쿠키가 전송되는 요청 경로 범위, "/"면 모든 경로
+                        .maxAge(refreshTokenValidityInMilliseconds / 1000) // 쿠키 유효 기간
+                        .build();
+
+        return ResponseEntity.status(HttpStatus.OK)
+                .header(HttpHeaders.SET_COOKIE, newRefreshTokenCookie.toString())
                 .body(new BaseResponse(loginResponse));
     }
 
     @PostMapping("/signup/fan")
+    @Operation(summary = "팬 회원가입")
     public ResponseEntity<BaseResponse> fanSignup(@RequestBody FanSignupRequest request) {
         SignupResponse signupResponse = authService.fanSignup(request);
 
