@@ -49,6 +49,29 @@ public class AuthController {
                 .body(new BaseResponse(loginResponse));
     }
 
+    @PostMapping("/logout")
+    @Operation(summary = "통합 로그아웃")
+    public ResponseEntity<BaseResponse> logout(@CookieValue(value = "refreshToken") String refreshToken) {
+        if (refreshToken == null) {
+            throw new BaseException(BaseResponseStatus.TOKEN_NOT_VALID);
+        }
+
+        authService.logout(refreshToken);
+        
+        // 쿠키 무효화
+        ResponseCookie invalidCookie =
+                ResponseCookie.from("refreshToken", "")
+                        .httpOnly(true)
+                        .secure(true)
+                        .path("/")
+                        .maxAge(0) // 삭제
+                        .build();
+
+        return ResponseEntity.status(HttpStatus.OK)
+                .header(HttpHeaders.SET_COOKIE, invalidCookie.toString())
+                .body(new BaseResponse());
+    }
+
     @PostMapping("/refresh")
     @Operation(summary = "access token 재발급")
     public ResponseEntity<BaseResponse> refresh(@CookieValue(value = "refreshToken") String refreshToken) {
