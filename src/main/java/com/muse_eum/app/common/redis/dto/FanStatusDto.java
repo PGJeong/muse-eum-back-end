@@ -11,7 +11,7 @@ import java.util.*;
 @Setter
 @Builder
 public class FanStatusDto {
-    private String currentStatus; // WAITING_ROOM, IN_SESSION, MOVED_TO_NEXT_QUEUE, COMPLETED, DISCONNECTED, REJOINING
+    private FanStatus currentStatus; // WAITING_ROOM, IN_SESSION, MOVED_TO_NEXT_QUEUE, COMPLETED, DISCONNECTED, REJOINING
     private String currentMeetingSession;
     private String currentArtistUuid;
     private String currentArtistName;
@@ -32,4 +32,13 @@ public class FanStatusDto {
         map.put("remaining_fans", remainingFans);
         return map;
     }
+}
+
+enum FanStatus {
+    WAITING_ROOM,
+    IN_SESSION,
+    MOVED_TO_NEXT_QUEUE,
+    COMPLETED,
+    DISCONNECTED,
+    REJOINING
 }
