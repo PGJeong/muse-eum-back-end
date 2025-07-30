@@ -1,5 +1,6 @@
 package com.muse_eum.app.common.redis.dto;
 
+import com.muse_eum.app.common.enums.SessionStatus;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -12,7 +13,7 @@ public class VideoSessionDto {
     private String eventId;
     private String artistUuid;
     private String fanUuid;
-    private String status; // "active" / "ended"
+    private SessionStatus status;
     private LocalDateTime createdAt;
 
     // Map으로 변환
