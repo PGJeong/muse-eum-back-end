@@ -2,8 +2,6 @@ package com.muse_eum.app.common.redis;
 
 public class RedisKeyGenerator {
     private RedisKeyGenerator() {}
-    public RedisKeyGenerator keyGenerator = new RedisKeyGenerator();
-
     private static final String CHAT_SESSION_PREFIX = "chat_session";
     private static final String VIDEO_SESSION_PREFIX = "video_session";
     private static final String AUTH_VERIFIED_PREFIX = "auth_verified";
@@ -14,7 +12,7 @@ public class RedisKeyGenerator {
 
     // 채팅 세션 관리를 위한 Redis 키 생성. (Hash)
     // 패턴: chat_session:{eventId}:{roomId}
-    public static String generateChatSessionKey(String eventId, String roomId) {
+    public static String generateChatSessionKey(Long eventId, Long roomId) {
         return new StringBuilder(CHAT_SESSION_PREFIX)
                 .append(":").append(eventId)
                 .append(":").append(roomId)
@@ -23,7 +21,7 @@ public class RedisKeyGenerator {
 
     // 영상 통화 세션 관리를 위한 Redis 키를 생성합니다. (Hash)
     // 패턴: video_session:{eventId}:{artistUuid}:{fanUuid}
-    public static String generateVideoSessionKey(String eventId, String artistUuid, String fanUuid) {
+    public static String generateVideoSessionKey(Long eventId, String artistUuid, String fanUuid) {
         return new StringBuilder(VIDEO_SESSION_PREFIX)
                 .append(":").append(eventId)
                 .append(":").append(artistUuid)
@@ -33,7 +31,7 @@ public class RedisKeyGenerator {
 
     // 행사 본인 인증 결과 관리를 위한 Redis 키를 생성합니다. (Boolean)
     // 패턴: auth_verified:{eventId}:{fanUuid}
-    public static String generateAuthVerifiedKey(String eventId, String fanUuid) {
+    public static String generateAuthVerifiedKey(Long eventId, String fanUuid) {
         return new StringBuilder(AUTH_VERIFIED_PREFIX)
                 .append(":").append(eventId)
                 .append(":").append(fanUuid)
@@ -43,7 +41,7 @@ public class RedisKeyGenerator {
 
     // 영상 통화 입장 전 대기실 큐 관리를 위한 Redis 키를 생성합니다. (SortedSet)
     // 패턴: waiting_room_queue:{eventId}
-    public static String generateWaitingRoomQueueKey(String eventId) {
+    public static String generateWaitingRoomQueueKey(Long eventId) {
         return new StringBuilder(WAITINGROOM_QUEUE_PREFIX)
                 .append(":").append(eventId)
                 .toString();
@@ -51,7 +49,7 @@ public class RedisKeyGenerator {
 
     // 아티스트 세션 입장 대기 큐를 위한 Redis 키를 생성합니다. (List)
     // 패턴: meeting_room_queue:{eventId}:{artistUuid}
-    public static String generateMeetingRoomQueueKey(String eventId, String artistUuid) {
+    public static String generateMeetingRoomQueueKey(Long eventId, String artistUuid) {
         return new StringBuilder(MEETINGROOM_QUEUE_PREFIX)
                 .append(":").append(eventId)
                 .append(":").append(artistUuid)
@@ -60,7 +58,7 @@ public class RedisKeyGenerator {
 
     // 아티스트 세션에 입장 중인 팬 관리를 위한 Redis 키를 생성합니다. (Hash)
     // 패턴: meeting_room_entered_fan:{eventId}:{artistUuid}
-    public static String generateMeetingRoomEnteredFanKey(String eventId, String artistUuid) {
+    public static String generateMeetingRoomEnteredFanKey(Long eventId, String artistUuid) {
         return new StringBuilder(MEETINGROOM_ENTERED_FAN_PREFIX)
                 .append(":").append(eventId)
                 .append(":").append(artistUuid)

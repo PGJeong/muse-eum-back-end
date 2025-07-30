@@ -45,6 +45,17 @@ public class RedisHandler {
     public List<Object> getListRange(String key, long start, long end) {
         return redisTemplate.opsForList().range(key, start, end);
     }
+    /**
+     *
+     * Redis List에서 특정 값 제거
+     * @param key 리스트 키
+     * @param count 제거할 요소의 개수 (0: 모든 일치하는 요소 제거, 양수: 앞에서부터 제거, 음수: 뒤에서부터 제거)
+     * @param value 제거할 값
+     * @return 제거된 요소의 개수
+     */
+    public Long removeListElement(String key, long count, Object value) {
+        return redisTemplate.opsForList().remove(key, count, value);
+    }
 
     // list 첫 번째 요소만 반환
     public Object getListFirstElement(String key) {
@@ -70,6 +81,16 @@ public class RedisHandler {
     public Object getZSetFirstElement(String key) {
         Set<Object> elements = redisTemplate.opsForZSet().range(key, 0, 0);
         return (elements != null && !elements.isEmpty()) ? elements.iterator().next() : null;
+    }
+
+    /**
+     * Redis Sorted Set에서 특정 멤버를 제거합니다.
+     * @param key Sorted Set의 키
+     * @param values 제거할 멤버들
+     * @return 제거된 멤버의 개수
+     */
+    public Long removeZSetElement(String key, Object... values) {
+        return redisTemplate.opsForZSet().remove(key, values);
     }
 
     // Key operations

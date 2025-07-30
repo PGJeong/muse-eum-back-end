@@ -25,5 +25,5 @@ public interface WaitingRoomQueueService {
      * 대기실 큐를 삭제합
      * @return 삭제 성공 여부
      */
-    Boolean deleteWaitingRoomQueue(String eventId);
+    Boolean deleteWaitingRoomQueue(Long eventId);
 }

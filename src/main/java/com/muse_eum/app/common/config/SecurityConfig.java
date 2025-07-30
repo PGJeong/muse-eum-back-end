@@ -47,7 +47,8 @@ public class SecurityConfig {
                                 "/favicon.ico",
                                 "/error",
                                 "/actuator/health",
-                                "/api/v1/auth/**"
+                                "/api/v1/auth/**",
+                                "/api/v1/test/**"
                         ).permitAll()
                         .requestMatchers("/fan/**").hasRole("FAN")
                         .requestMatchers("/artist/**").hasRole("ARTIST")

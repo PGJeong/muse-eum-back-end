@@ -7,7 +7,7 @@ import java.util.Map;
 public interface FanStatusService {
     void updateFanStatus(String fanUuid, FanStatusDto fanStatusDto);
     Map<Object, Object> getFanStatus(String fanUuid);
-    void updateFanCurrentStatus(String fanUuid, String newStatus);
+    void updateFanOnlyStatus(String fanUuid, String newStatus);
     Boolean deleteFanStatus(String fanUuid);
 
 
