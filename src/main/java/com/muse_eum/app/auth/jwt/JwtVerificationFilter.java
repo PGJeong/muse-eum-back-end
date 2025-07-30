@@ -1,4 +1,4 @@
-package com.muse_eum.app.common.security;
+package com.muse_eum.app.auth.jwt;
 
 import com.muse_eum.app.common.enums.UserType;
 import io.jsonwebtoken.Claims;
