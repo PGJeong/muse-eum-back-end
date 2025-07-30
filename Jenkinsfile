@@ -91,38 +91,32 @@ pipeline {
           def tag      = "${DOCKER_IMAGE_NAME}:prod-${BUILD_NUMBER}"
           def blueName = PROD_BLUE_CONTAINER
           def greenName= PROD_GREEN_CONTAINER
+          def port     = PROD_PORT
 
-          // 실행 중인 컨테이너 판단
-          def blueRunning = sh(script: "docker ps -q --filter name=${blueName}", returnStdout: true).trim()
-          def greenRunning = sh(script: "docker ps -q --filter name=${greenName}", returnStdout: true).trim()
+          // 현재 실행 중인 컨테이너 확인
+          def active = sh(
+            script: "docker ps -q --filter name=${blueName}",
+            returnStdout: true
+          ).trim() ? blueName : greenName
+          def inactive = (active == blueName) ? greenName : blueName
 
-          def active = ""
-          def inactive = ""
-
-          if (blueRunning && !greenRunning) {
-            active = blueName
-            inactive = greenName
-          } else if (!blueRunning && greenRunning) {
-            active = greenName
-            inactive = blueName
-          } else if (!blueRunning && !greenRunning) {
-            active = ""
-            inactive = blueName
-          } else {
-            active = blueName
-            inactive = greenName
-          }
-
-          echo "🐳 Building prod image ${tag}"
+          echo "🟢 Active container: ${active}"
+          echo "🛠️ Deploying to inactive container: ${inactive} on port ${port}"
+          echo "🐳 Building Docker image: ${tag}"
           sh "docker build -t ${tag} ."
 
-          echo "🚀 Deploying PROD container (${inactive}) on port ${PROD_PORT}"
+          // 기존 inactive 컨테이너가 존재할 경우 삭제
+          sh "docker rm -f ${inactive} || true"
+
+          // 현재 active 컨테이너 먼저 중지 (포트 충돌 방지)
+          sh "docker stop ${active} || true"
+
+          // 새로운 inactive 컨테이너 실행
           sh """
-            docker rm -f ${inactive} || true
             docker run -d \\
               --name ${inactive} \\
               --network ${PROD_NETWORK} --network-alias backend \\
-              -p ${PROD_PORT}:8080 \\
+              -p ${port}:8080 \\
               ${tag}
           """
 
@@ -137,18 +131,15 @@ pipeline {
             done
           """
 
-          if (active != "") {
-            echo "🛑 Stopping old active container: ${active}"
-            sh "docker stop ${active} || true"
-          } else {
-            echo "🛑 No active container to stop"
-          }
+          // 기존 active 컨테이너 제거
+          sh "docker rm -f ${active} || true"
 
-          echo "✅ Production switched to ${inactive}"
+          echo "✅ Switched production from ${active} to ${inactive} on port ${port}"
         }
       }
     }
   }
+
 
   post {
     always {
