@@ -1,0 +1,29 @@
+package com.muse_eum.app.common.redis.dto;
+
+import lombok.Getter;
+import lombok.Setter;
+
+import java.time.LocalDateTime;
+import java.util.*;
+@Getter
+@Setter
+public class VideoSessionDto {
+    private String roomId;
+    private String eventId;
+    private String artistUuid;
+    private String fanUuid;
+    private String status; // "active" / "ended"
+    private LocalDateTime createdAt;
+
+    // Map으로 변환
+    public Map<String, Object> toMap() {
+        Map<String, Object> map = new HashMap<>();
+        map.put("room_id", roomId);
+        map.put("event_id", eventId);
+        map.put("artist_uuid", artistUuid);
+        map.put("fan_uuid", fanUuid);
+        map.put("status", status);
+        map.put("created_at", createdAt != null ? createdAt.toString() : null);
+        return map;
+    }
+}
