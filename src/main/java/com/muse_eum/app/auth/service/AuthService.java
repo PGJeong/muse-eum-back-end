@@ -66,6 +66,20 @@ public class AuthService {
                 .build();
     }
 
+    // 통합 로그아웃
+    public void logout(String refreshToken) {
+        // 1. token 유효성 검사
+        if (!jwtTokenProvider.validateToken(refreshToken)) {
+            throw new BaseException(BaseResponseStatus.TOKEN_NOT_VALID);
+        }
+
+        // 2. UUID 추출
+        String userUuid = jwtTokenProvider.getClaims(refreshToken).get("uuid", String.class);
+
+        // 3. 저장된 refresh token 삭제
+        refreshTokenService.deleteByUserUuid(userUuid);
+    }
+
     // access token 재발급
     public LoginResponse refresh(String refreshToken) {
         // 1. token 유효성 검사
