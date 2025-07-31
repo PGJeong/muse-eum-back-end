@@ -21,6 +21,7 @@ import java.util.Map;
 @RequestMapping("/api/v1/test")
 public class TestController {
     private final FanStatusService fanStatusService;
+
     @GetMapping("/hello")
     public ResponseEntity<Object> testApi() {
         String result = "API 통신에 성공하였습니다.";

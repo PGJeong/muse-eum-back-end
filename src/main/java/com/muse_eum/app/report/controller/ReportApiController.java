@@ -66,7 +66,8 @@ public class ReportApiController {
 
     @Operation(summary = "신고 유저 차단 상태 변경")
     @PutMapping("/report/users/{user_uuid}/block")
-    public BaseResponse<?> updateUserBlockStatus(@PathVariable("user_uuid") String userUuid, @AuthenticationPrincipal UserDetails user) {
+    public BaseResponse<?> updateUserBlockStatus(@PathVariable("user_uuid") String userUuid,
+                                                 @AuthenticationPrincipal UserDetails user) {
         return new BaseResponse<>(Map.of("isBlocked", true));
     }
 }

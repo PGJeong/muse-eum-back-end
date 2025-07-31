@@ -1,0 +1,23 @@
+package com.muse_eum.app.smtp.dto;
+
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+@Getter
+@Setter
+@NoArgsConstructor
+public class EmailSendRequest {
+
+    @Email(message = "이메일 형식이 올바르지 않습니다.")
+    @NotBlank(message = "이메일 주소는 필수 입력값 입니다.")
+    private String to;
+
+    @NotBlank(message = "제목은 필수 입력값 입니다.")
+    private String subject;
+
+    @NotBlank(message = "내용은 필수 입력값 입니다.")
+    private String content;
+}

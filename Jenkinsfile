@@ -122,12 +122,12 @@ pipeline {
 
           echo "🔍 Health check on port ${PROD_PORT}"
           sh """
-            for i in {1..10}; do
-              sleep 3
-              curl -f http://localhost:${PROD_PORT}/actuator/health && break
-              if [ \$i -eq 10 ]; then
+          for i in {1..10}; do
+            sleep 3
+            curl -f http://localhost:${PROD_PORT}/actuator/health && break
+            if [ \$i -eq 10 ]; then
                 echo '❌ Health check failed'; exit 1
-              fi
+            fi
             done
           """
 

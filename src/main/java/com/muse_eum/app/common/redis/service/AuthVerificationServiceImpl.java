@@ -25,7 +25,8 @@ public class AuthVerificationServiceImpl implements AuthVerificationService {
         Object retrievedValue = redisHandler.getString(key);
 
         if (retrievedValue == null) {
-            log.info("Auth verification not found for event {}, fan {}. Returning false.", eventId, fanUuid); // Slf4j 로그로 변경
+            log.info("Auth verification not found for event {}, fan {}. Returning false.", eventId,
+                    fanUuid); // Slf4j 로그로 변경
             return false; // 정보가 없으면 false 반환
         }
         // 조회된 String 값을 Boolean으로 변환. "true" 문자열만 true로 파싱됩니다.

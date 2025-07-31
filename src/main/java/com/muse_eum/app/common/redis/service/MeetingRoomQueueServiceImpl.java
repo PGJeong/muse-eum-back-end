@@ -13,6 +13,7 @@ import java.util.Objects;
 @Slf4j
 public class MeetingRoomQueueServiceImpl implements MeetingRoomQueueService {
     private final RedisHandler redisHandler;
+
     @Override
     public void addFanToArtistQueue(Long eventId, String artistUuid, String fanUuid) {
         String key = RedisKeyGenerator.generateMeetingRoomQueueKey(eventId, artistUuid);
@@ -34,7 +35,8 @@ public class MeetingRoomQueueServiceImpl implements MeetingRoomQueueService {
     public Long removeFanFromArtistQueue(Long eventId, String artistUuid, Object fanUuid) {
         String key = RedisKeyGenerator.generateMeetingRoomQueueKey(eventId, artistUuid);
         Long removedCount = redisHandler.removeListElement(key, 1, Objects.toString(fanUuid));
-        log.info("Fan {} removed from artist queue for event {}, artist {}. Removed count: {}", fanUuid, eventId, artistUuid, removedCount);
+        log.info("Fan {} removed from artist queue for event {}, artist {}. Removed count: {}", fanUuid, eventId,
+                artistUuid, removedCount);
         return removedCount;
     }
 
