@@ -1,6 +1,7 @@
 package com.muse_eum.app.common.redis.dto;
 
 import com.muse_eum.app.common.enums.SessionStatus;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -9,9 +10,10 @@ import java.util.*;
 
 @Getter
 @Setter
+@Builder
 public class VideoSessionDto {
     private String roomId;
-    private String eventId;
+    private Long eventId;
     private String artistUuid;
     private String fanUuid;
     private SessionStatus status;

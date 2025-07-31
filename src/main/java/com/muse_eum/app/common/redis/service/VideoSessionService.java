@@ -1,11 +1,18 @@
 package com.muse_eum.app.common.redis.service;
 
 import com.muse_eum.app.common.redis.dto.VideoSessionDto;
-import java.util.*;
+import java.util.Map;
 
 public interface VideoSessionService {
     /**
-     * 특정 영상 통화 세션의 메타 정보를 업데이트/생성
+     * 특정 영상 통화 세션의 메타 정보를 생성
+     *
+     * @param sessionDto 세션 정보 DTO
+     */
+    void createVideoSession(Long eventId, String artistUuid, VideoSessionDto sessionDto);
+
+    /**
+     * /** 특정 영상 통화 세션의 메타 정보를 업데이트
      *
      * @param sessionDto 세션 정보 DTO
      */

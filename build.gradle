@@ -65,6 +65,9 @@ dependencies {
 
 	// redis
 	implementation 'org.springframework.boot:spring-boot-starter-data-redis'
+
+	// openvidu
+	implementation 'io.openvidu:openvidu-java-client:2.31.0'
 }
 
 bootJar {
