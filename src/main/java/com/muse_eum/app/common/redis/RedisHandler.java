@@ -11,6 +11,7 @@ import java.util.concurrent.TimeUnit;
 @RequiredArgsConstructor
 public class RedisHandler {
     private final RedisTemplate<String, Object> redisTemplate;
+
     // String operations
     public void setString(String key, Object value) {
         redisTemplate.opsForValue().set(key, value);
@@ -45,10 +46,11 @@ public class RedisHandler {
     public List<Object> getListRange(String key, long start, long end) {
         return redisTemplate.opsForList().range(key, start, end);
     }
+
     /**
-     *
      * Redis List에서 특정 값 제거
-     * @param key 리스트 키
+     *
+     * @param key   리스트 키
      * @param count 제거할 요소의 개수 (0: 모든 일치하는 요소 제거, 양수: 앞에서부터 제거, 음수: 뒤에서부터 제거)
      * @param value 제거할 값
      * @return 제거된 요소의 개수
@@ -73,8 +75,8 @@ public class RedisHandler {
     }
 
     /**
-     * Sorted Set에서 가장 스코어가 낮은 (첫 번째) 요소 반환
-     * Set이 비어있거나 요소가 없는 경우 null 반환
+     * Sorted Set에서 가장 스코어가 낮은 (첫 번째) 요소 반환 Set이 비어있거나 요소가 없는 경우 null 반환
+     *
      * @param key Sorted Set의 키
      * @return 첫 번째 요소 (없으면 null)
      */
@@ -85,7 +87,8 @@ public class RedisHandler {
 
     /**
      * Redis Sorted Set에서 특정 멤버를 제거합니다.
-     * @param key Sorted Set의 키
+     *
+     * @param key    Sorted Set의 키
      * @param values 제거할 멤버들
      * @return 제거된 멤버의 개수
      */

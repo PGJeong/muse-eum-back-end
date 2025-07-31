@@ -165,9 +165,11 @@ public class EventApiController {
                                            @AuthenticationPrincipal UserDetails user) {
         List<Map<String, Object>> data = List.of(
                 Map.of("uuid", "f120db3a-****-****-****-9dfb6cf85f18", "name", "정필교", "email", "pilkyo2000@naver.com",
-                        "nickname", "루피", "language", "ko", "phone", "01012345678", "birthDay", "2000-01-01", "order", 1),
+                        "nickname", "루피", "language", "ko", "phone", "01012345678", "birthDay", "2000-01-01", "order",
+                        1),
                 Map.of("uuid", "c3141b27-****-****-****-f8ebdd04e879", "name", "리승건", "email", "sglee1998@naver.com",
-                        "nickname", "라이언", "language", "en", "phone", "01088887777", "birthDay", "1995-05-05", "order", 2)
+                        "nickname", "라이언", "language", "en", "phone", "01088887777", "birthDay", "1995-05-05", "order",
+                        2)
         );
         return new BaseResponse<>(data);
     }
@@ -191,7 +193,6 @@ public class EventApiController {
     ) {
         return new BaseResponse<>("대화록 저장 성공");
     }
-
 
 //    @Operation(summary = "본인인증 오류 대응")
 //    @PostMapping("/{eventId}/waiting-room")

@@ -57,7 +57,7 @@ public class AuthController {
         }
 
         authService.logout(refreshToken);
-        
+
         // 쿠키 무효화
         ResponseCookie invalidCookie =
                 ResponseCookie.from("refreshToken", "")

@@ -55,7 +55,7 @@ public class AuthService {
 
         // 4. Refresh Token 발급
         String refreshToken = jwtTokenProvider.generateRefreshToken(user.getUuid());
-        
+
         // 5. Refresh Token DB에 저장
         refreshTokenService.save(user.getUuid(), refreshToken);
 

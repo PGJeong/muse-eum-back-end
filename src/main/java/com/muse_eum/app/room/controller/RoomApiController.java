@@ -21,6 +21,7 @@ public class RoomApiController {
             @PathVariable Long eventId,
             @AuthenticationPrincipal UserDetails user
     ) {
+
         List<Map<String, Object>> rooms = List.of(
                 Map.of(
                         "roomId", "video_session:13:f47ac10b-58cc-4372-a567-0e02b2c3d479",

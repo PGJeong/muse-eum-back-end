@@ -1,4 +1,5 @@
 package com.muse_eum.app.common.domain;
+
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -6,7 +7,8 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "scripts")
-@Getter @Setter
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder

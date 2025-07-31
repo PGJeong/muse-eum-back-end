@@ -1,7 +1,9 @@
 package com.muse_eum.app.common.redis;
 
 public class RedisKeyGenerator {
-    private RedisKeyGenerator() {}
+    private RedisKeyGenerator() {
+    }
+
     private static final String CHAT_SESSION_PREFIX = "chat_session";
     private static final String VIDEO_SESSION_PREFIX = "video_session";
     private static final String AUTH_VERIFIED_PREFIX = "auth_verified";
@@ -21,11 +23,10 @@ public class RedisKeyGenerator {
 
     // 영상 통화 세션 관리를 위한 Redis 키를 생성합니다. (Hash)
     // 패턴: video_session:{eventId}:{artistUuid}:{fanUuid}
-    public static String generateVideoSessionKey(Long eventId, String artistUuid, String fanUuid) {
+    public static String generateVideoSessionKey(Long eventId, String artistUuid) {
         return new StringBuilder(VIDEO_SESSION_PREFIX)
                 .append(":").append(eventId)
                 .append(":").append(artistUuid)
-                .append(":").append(fanUuid)
                 .toString();
     }
 

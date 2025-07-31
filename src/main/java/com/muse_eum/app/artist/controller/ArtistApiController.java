@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import java.util.*;
 
- @RequiredArgsConstructor
+@RequiredArgsConstructor
 @RestController
 @Slf4j
 @RequestMapping("/api/v1/artists")
@@ -72,18 +72,18 @@ public class ArtistApiController {
         return new BaseResponse<>("수정 완료");
     }
 
-    @Operation(summary="아티스트 그룹 이미지 조회 (대기실)")
+    @Operation(summary = "아티스트 그룹 이미지 조회 (대기실)")
     @GetMapping("/group-image")
     public BaseResponse<?> searchGroupImage() {
         // 그룹 사진 조회 로직
         return new BaseResponse<>(Map.of("groupImg", "test_image.jpeg"));
     }
 
-     @Operation(summary="다음 순서 팬 정보 조회(아티스트)")
-     @GetMapping("/fans/{fanUuid}")
-     public BaseResponse<?> searchNextFanInformation(
-             @PathVariable String fanUuid,
-             @AuthenticationPrincipal UserDetails user
+    @Operation(summary = "다음 순서 팬 정보 조회(아티스트)")
+    @GetMapping("/fans/{fanUuid}")
+    public BaseResponse<?> searchNextFanInformation(
+            @PathVariable String fanUuid,
+            @AuthenticationPrincipal UserDetails user
     ) {
         Map<String, Object> fanInfo = Map.of(
                 "uuid", "ajoewij:2ewer:32rser",
