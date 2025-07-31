@@ -54,8 +54,9 @@ public class SecurityConfig {
                         .requestMatchers("/artist/**").hasRole("ARTIST")
                         .requestMatchers("/manager/**").hasRole("MANAGER")
                         .anyRequest().authenticated()) // 그 외 인증 필요
-                .addFilterBefore(new JwtVerificationFilter(jwtTokenProvider), UsernamePasswordAuthenticationFilter.class); // JWT 필터 추가
-                // JwtVerificationFilter에서 이미 인증객체를 저장했으므로 JwtVerificationFilter는 그냥 통과됨
+                .addFilterBefore(new JwtVerificationFilter(jwtTokenProvider),
+                        UsernamePasswordAuthenticationFilter.class); // JWT 필터 추가
+        // JwtVerificationFilter에서 이미 인증객체를 저장했으므로 JwtVerificationFilter는 그냥 통과됨
 
         return http.build();
     }

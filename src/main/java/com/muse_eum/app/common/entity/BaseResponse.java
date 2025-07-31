@@ -16,6 +16,7 @@ public record BaseResponse<T>(HttpStatusCode httpStatus, Boolean isSuccess, Stri
 
     /**
      * 1. Return 객체가 필요한 경우 -> 성공
+     *
      * @param result
      */
     public BaseResponse(T result) {
@@ -32,6 +33,7 @@ public record BaseResponse<T>(HttpStatusCode httpStatus, Boolean isSuccess, Stri
 
     /**
      * 3. 요청에 실패한 경우
+     *
      * @param status
      */
     public BaseResponse(BaseResponseStatus status) {
