@@ -1,7 +1,9 @@
 package com.muse_eum.app.common.redis;
 
 public class RedisKeyGenerator {
-    private RedisKeyGenerator() {}
+    private RedisKeyGenerator() {
+    }
+
     private static final String CHAT_SESSION_PREFIX = "chat_session";
     private static final String VIDEO_SESSION_PREFIX = "video_session";
     private static final String AUTH_VERIFIED_PREFIX = "auth_verified";

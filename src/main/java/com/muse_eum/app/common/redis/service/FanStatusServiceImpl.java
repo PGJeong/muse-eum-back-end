@@ -14,6 +14,7 @@ import java.util.Map;
 @Slf4j
 public class FanStatusServiceImpl implements FanStatusService {
     private final RedisHandler redisHandler;
+
     @Override
     public void updateFanStatus(String fanUuid, FanStatusDto fanStatusDto) {
         String key = RedisKeyGenerator.generateFanStatusKey(fanUuid);

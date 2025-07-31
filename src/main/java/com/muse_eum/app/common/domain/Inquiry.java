@@ -1,4 +1,5 @@
 package com.muse_eum.app.common.domain;
+
 import jakarta.persistence.*;
 import lombok.*;
 

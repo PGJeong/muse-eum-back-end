@@ -10,13 +10,14 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class WaitingRoomQueueServiceImpl implements WaitingRoomQueueService{
+public class WaitingRoomQueueServiceImpl implements WaitingRoomQueueService {
     private final RedisHandler redisHandler;
+
     /**
-     * 대기실 큐에 팬을 추가 (스코어를 사용하여 순서 정렬. 스코어는 영상통화 순서 오름차순)
-     * FanInQueueDto 객체를 JSON 문자열로 직렬화하여 Sorted Set의 멤버로 저장하고,
-     * dto의 order 값을 스코어로 사용
-     * @param eventId 이벤트 ID
+     * 대기실 큐에 팬을 추가 (스코어를 사용하여 순서 정렬. 스코어는 영상통화 순서 오름차순) FanInQueueDto 객체를 JSON 문자열로 직렬화하여 Sorted Set의 멤버로 저장하고, dto의
+     * order 값을 스코어로 사용
+     *
+     * @param eventId       이벤트 ID
      * @param fanInQueueDto 대기열에 추가할 팬 정보
      * @return 추가 성공 여부
      */
@@ -47,7 +48,8 @@ public class WaitingRoomQueueServiceImpl implements WaitingRoomQueueService{
         fanToRemove.setFanUuid(fanUuid);
 
         Long removedCount = redisHandler.removeZSetElement(key, fanToRemove); // Object... values에 FanInQueueDto 객체 전달
-        log.info("Fan {} removed from waiting room queue for event {}. Removed count: {}", fanUuid, eventId, removedCount);
+        log.info("Fan {} removed from waiting room queue for event {}. Removed count: {}", fanUuid, eventId,
+                removedCount);
         return removedCount != null && removedCount > 0; // 제거된 개수가 1 이상이면 true
     }
 
