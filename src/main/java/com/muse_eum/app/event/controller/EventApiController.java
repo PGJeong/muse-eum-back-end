@@ -40,7 +40,8 @@ public class EventApiController {
     @Operation(summary = "행사 생성 (매니저만 가능)")
     @PostMapping("")
     public BaseResponse<?> registEvent(
-            @RequestBody EventRegistOrUpdateRequest request,
+            @RequestPart EventRegistOrUpdateRequest eventInfo,
+            @RequestPart MultipartFile fanList,
             @AuthenticationPrincipal UserDetails user
     ) {
         return new BaseResponse<>(Map.of("id", 1, "name", "태희의 팬사인회"));
