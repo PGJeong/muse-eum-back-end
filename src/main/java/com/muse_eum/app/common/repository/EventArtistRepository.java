@@ -6,5 +6,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 
 public interface EventArtistRepository extends JpaRepository<EventArtist, Long> {
-    List<EventArtist> findByEventIdOrderByOrderAsc(Long eventId);
+    List<EventArtist> findByEventIdOrderByArtistOrderAsc(Long eventId);
 }
