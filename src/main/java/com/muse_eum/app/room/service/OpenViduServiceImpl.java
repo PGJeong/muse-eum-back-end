@@ -14,10 +14,10 @@ import org.springframework.stereotype.Service;
 @Service
 @Slf4j
 public class OpenViduServiceImpl implements OpenViduService {
-    @Value("${OPENVIDU_URL}")
+    @Value("${openvidu.url}")
     private String OPENVIDU_URL;
 
-    @Value("${OPENVIDU_SECRET}")
+    @Value("${openvidu.secret}")
     private String OPENVIDU_SECRET;
     private OpenVidu openvidu;
 
