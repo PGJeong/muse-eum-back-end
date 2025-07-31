@@ -124,7 +124,7 @@ pipeline {
           sh """
             for i in \$(seq 1 10); do
               sleep 3
-              curl -f http://localhost:${PROD_PORT}/actuator/health && break
+              curl -kf https://localhost:${PROD_PORT}/actuator/health && break
               if [ \$i -eq 10 ]; then
                 echo '❌ Health check failed'; exit 1
               fi
