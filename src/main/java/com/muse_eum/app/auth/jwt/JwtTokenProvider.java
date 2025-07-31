@@ -1,4 +1,4 @@
-package com.muse_eum.app.common.security;
+package com.muse_eum.app.auth.jwt;
 
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
@@ -12,7 +12,6 @@ import java.security.Key;
 import java.util.Date;
 import java.util.Collections;
 import java.util.List;
-import java.util.UUID;
 
 import com.muse_eum.app.common.enums.UserType;
 
@@ -25,6 +24,9 @@ public class JwtTokenProvider {
     @Value("${jwt.access-expire-time}")
     private long accessTokenValidityInMilliseconds;
 
+    @Value("${jwt.refresh-expire-time}")
+    private long refreshTokenValidityInMilliseconds;
+
     private Key secretKey;
 
     @PostConstruct
@@ -33,7 +35,7 @@ public class JwtTokenProvider {
     }
 
     // 액세스 토큰 생성
-    public String generateToken(String uuid, UserType role) {
+    public String generateAccessToken(String uuid, UserType role) {
         Claims claims = Jwts.claims();
         claims.put("uuid", uuid);
         claims.put("role", role);
@@ -43,6 +45,20 @@ public class JwtTokenProvider {
 
         return Jwts.builder()
                 .setClaims(claims)
+                .setIssuedAt(now)
+                .setExpiration(expiry)
+                .signWith(secretKey, SignatureAlgorithm.HS256)
+                .compact();
+    }
+
+    // 리프레시 토큰 생성
+    public String generateRefreshToken(String userUuid) {
+        Date now = new Date();
+        Date expiry = new Date(now.getTime() + refreshTokenValidityInMilliseconds);
+
+        return Jwts.builder()
+                .setSubject("refreshToken")
+                .claim("uuid", userUuid)
                 .setIssuedAt(now)
                 .setExpiration(expiry)
                 .signWith(secretKey, SignatureAlgorithm.HS256)
@@ -62,6 +78,11 @@ public class JwtTokenProvider {
     public boolean validateToken(String token) {
         try {
             Jwts.parserBuilder().setSigningKey(secretKey).build().parseClaimsJws(token);
+            /*
+            parseClaimsJws()는 아래 내용을 자동으로 수행
+            - JWT 서명 검증
+            - exp(만료시간) 검사 -> 만료 시 ExpiredJwtException 발생
+             */
             return true;
         } catch (SecurityException | MalformedJwtException | ExpiredJwtException |
                  UnsupportedJwtException | IllegalArgumentException e) {

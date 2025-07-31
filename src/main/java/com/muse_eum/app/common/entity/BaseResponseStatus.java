@@ -28,6 +28,7 @@ public enum BaseResponseStatus {
      */
     INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, false, 900, "Internal server error"),
     SSE_SEND_FAIL(HttpStatus.INTERNAL_SERVER_ERROR, false, 901, "알림 전송에 실패하였습니다."),
+    MAIL_SEND_FAIL(HttpStatus.INTERNAL_SERVER_ERROR, false, 902, "메일 전송에 실패하였습니다."),
 
     /**
      * 2000: users service error
@@ -36,11 +37,11 @@ public enum BaseResponseStatus {
     TOKEN_NOT_VALID(HttpStatus.UNAUTHORIZED, false, 2001, "토큰이 유효하지 않습니다."),
 
     // Users
-    DUPLICATED_USER(HttpStatus.CONFLICT, false, 2101, "이미 가입된 멤버입니다."),
+    DUPLICATED_USER(HttpStatus.CONFLICT, false, 2101, "이미 가입된 사용자입니다."),
     FAILED_TO_LOGIN(HttpStatus.UNAUTHORIZED, false, 2102, "아이디 또는 패스워드를 다시 확인하세요."),
     DUPLICATED_SOCIAL_USER(HttpStatus.CONFLICT, false, 2103, "이미 소셜 연동된 계정입니다."),
     DUPLICATED_SOCIAL_PROVIDER_USER(HttpStatus.CONFLICT, false, 2104, "계정에 동일한 플랫폼이 이미 연동되어있습니다"),
-    NO_EXIST_USER(HttpStatus.NOT_FOUND, false, 2105, "존재하지 않는 멤버 정보입니다."),
+    NO_EXIST_USER(HttpStatus.NOT_FOUND, false, 2105, "존재하지 않는 사용자 정보입니다."),
     PASSWORD_SAME_FAILED(HttpStatus.BAD_REQUEST, false, 2106, "현재 사용중인 비밀번호 입니다."),
     PASSWORD_CONTAIN_NUM_FAILED(HttpStatus.BAD_REQUEST, false, 2107, "휴대폰 번호를 포함한 비밀번호 입니다."),
     PASSWORD_MATCH_FAILED(HttpStatus.BAD_REQUEST, false, 2108, "패스워드를 다시 확인해주세요."),
@@ -54,10 +55,14 @@ public enum BaseResponseStatus {
     // Pet
     NO_EXIST_CATEGORY(HttpStatus.NOT_FOUND, false, 2401, "존재하지 않는 카테고리입니다."),
     DUPLICATED_CATEGORY(HttpStatus.CONFLICT, false, 3006, "이미 등록된 카테고리입니다"),
-    DUPLICATED_CATEGORY_ORDER(HttpStatus.CONFLICT, false, 3008, "이미 등록된 순서입니다"),
-    // Interest
+    //    DUPLICATED_CATEGORY_ORDER(HttpStatus.CONFLICT, false, 3008, "이미 등록된 순서입니다"),
+//    // Interest
     NO_EXIST_INTEREST(HttpStatus.NOT_FOUND, false, 2501, "존재하지 않는 관심사입니다."),
 
+    // Event
+    NO_EXIST_EVENT(HttpStatus.NOT_FOUND, false, 2601, "존재하지 않는 이벤트입니다."),
+    FORBIDDEN_EVENT(HttpStatus.FORBIDDEN, false, 2602, "해당 이벤트에 접근 권한이 없습니다."),
+    NO_EXIST_SESSION(HttpStatus.NOT_FOUND, false, 2603, "존재하지 않는 세션입니다."),
     /**
      * 3000: product service error
      */
@@ -93,11 +98,13 @@ public enum BaseResponseStatus {
     CANNOT_SHARE(HttpStatus.BAD_REQUEST, false, 5004, "공유할 수 없는 유저입니다."),
 
     /**
-     * 6000: gpt-api error
+     * 6000: api error
      */
     // Gpt
     GPT_API_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, false, 6001, "GPT API 호출에 실패했습니다."),
 
+    // OpenVidu
+    OPENVIDU_API_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, false, 6000, "OpenVidu Exception."),
     /**
      * 7000: review service error
      */
@@ -114,5 +121,5 @@ public enum BaseResponseStatus {
     private final boolean isSuccess;
     private final int code;
     private final String message;
-    
+
 }

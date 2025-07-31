@@ -19,7 +19,7 @@ public class PhotobookApiController {
 
     @Operation(summary = "실시간 동시 촬영본 저장")
     @PostMapping(value = "/captures/live", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public BaseResponse<?> registLivePhoto (
+    public BaseResponse<?> registLivePhoto(
             @RequestPart Long photobookId,
             @RequestPart String artistUuid,
             @RequestPart MultipartFile image,
@@ -30,7 +30,7 @@ public class PhotobookApiController {
 
     @Operation(summary = "웃음 탐지 촬영본 저장(8장)")
     @PostMapping(value = "/captures/smile", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public BaseResponse<?> registSmilePhoto (
+    public BaseResponse<?> registSmilePhoto(
             @RequestPart Long photobookId,
             @RequestPart String artistUuid,
             @RequestPart List<MultipartFile> images,
@@ -134,7 +134,7 @@ public class PhotobookApiController {
     public BaseResponse<?> searchSelectedSmilePhoto(
             @PathVariable Long photobookId,
             @RequestParam String view,
-            @RequestParam(required = false)  String artist,
+            @RequestParam(required = false) String artist,
             @AuthenticationPrincipal UserDetails user
     ) {
         List<Map<String, String>> photos = List.of(
@@ -148,20 +148,29 @@ public class PhotobookApiController {
     public BaseResponse<?> searchPhotobookDetail(
             @PathVariable Long photobookId,
             @AuthenticationPrincipal UserDetails user
-            ) {
+    ) {
         List<Map<String, Object>> livePhotoList = List.of(
-                Map.of("id", 1, "artistUuid", "djlefj_2314", "artistName", "태희", "imageUrl", "test_image1.jpeg", "type", "IMAGE"),
-                Map.of("id", 2, "artistUuid", "djlefj_1234", "artistName", "유진", "imageUrl", "test_image2.jpeg", "type", "IMAGE"),
-                Map.of("id", 3, "artistUuid", "djlefj_3142", "artistName", "가람", "imageUrl", "test_image3.jpeg", "type", "IMAGE"),
-                Map.of("id", 4, "artistUuid", "djlefj_2314", "artistName", "태희", "imageUrl", "test_image1.gif", "type", "GIF"),
-                Map.of("id", 5, "artistUuid", "djlefj_1234", "artistName", "유진", "imageUrl", "test_image2.gif", "type", "GIF"),
-                Map.of("id", 6, "artistUuid", "djlefj_3142", "artistName", "가람", "imageUrl", "test_image3.gif", "type", "GIF")
+                Map.of("id", 1, "artistUuid", "djlefj_2314", "artistName", "태희", "imageUrl", "test_image1.jpeg", "type",
+                        "IMAGE"),
+                Map.of("id", 2, "artistUuid", "djlefj_1234", "artistName", "유진", "imageUrl", "test_image2.jpeg", "type",
+                        "IMAGE"),
+                Map.of("id", 3, "artistUuid", "djlefj_3142", "artistName", "가람", "imageUrl", "test_image3.jpeg", "type",
+                        "IMAGE"),
+                Map.of("id", 4, "artistUuid", "djlefj_2314", "artistName", "태희", "imageUrl", "test_image1.gif", "type",
+                        "GIF"),
+                Map.of("id", 5, "artistUuid", "djlefj_1234", "artistName", "유진", "imageUrl", "test_image2.gif", "type",
+                        "GIF"),
+                Map.of("id", 6, "artistUuid", "djlefj_3142", "artistName", "가람", "imageUrl", "test_image3.gif", "type",
+                        "GIF")
         );
 
         List<Map<String, Object>> smilePhotoList = List.of(
-                Map.of("id", 1, "artistUuid", "djlefj_2314", "artistName", "태희", "imageUrl", "test_image1.jpeg", "type", "IMAGE"),
-                Map.of("id", 2, "artistUuid", "djlefj_1234", "artistName", "유진", "imageUrl", "test_image2.jpeg", "type", "IMAGE"),
-                Map.of("id", 3, "artistUuid", "djlefj_3142", "artistName", "가람", "imageUrl", "test_image3.jpeg", "type", "IMAGE")
+                Map.of("id", 1, "artistUuid", "djlefj_2314", "artistName", "태희", "imageUrl", "test_image1.jpeg", "type",
+                        "IMAGE"),
+                Map.of("id", 2, "artistUuid", "djlefj_1234", "artistName", "유진", "imageUrl", "test_image2.jpeg", "type",
+                        "IMAGE"),
+                Map.of("id", 3, "artistUuid", "djlefj_3142", "artistName", "가람", "imageUrl", "test_image3.jpeg", "type",
+                        "IMAGE")
         );
 
         Map<String, Object> videoRecordings = Map.of(

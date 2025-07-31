@@ -1,4 +1,5 @@
 package com.muse_eum.app.common.domain;
+
 import com.muse_eum.app.common.enums.NotificationType;
 import jakarta.persistence.*;
 import lombok.*;

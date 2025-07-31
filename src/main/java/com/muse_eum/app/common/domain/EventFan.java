@@ -5,7 +5,8 @@ import lombok.*;
 
 @Entity
 @Table(name = "event_fans")
-@Getter @Setter
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder

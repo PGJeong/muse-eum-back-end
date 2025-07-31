@@ -1,7 +1,7 @@
 package com.muse_eum.app.common.config;
 
-import com.muse_eum.app.common.security.JwtTokenProvider;
-import com.muse_eum.app.common.security.JwtVerificationFilter;
+import com.muse_eum.app.auth.jwt.JwtTokenProvider;
+import com.muse_eum.app.auth.jwt.JwtVerificationFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -47,14 +47,16 @@ public class SecurityConfig {
                                 "/favicon.ico",
                                 "/error",
                                 "/actuator/health",
-                                "/api/v1/auth/**"
+                                "/api/v1/auth/**",
+                                "/api/v1/test/**"
                         ).permitAll()
                         .requestMatchers("/fan/**").hasRole("FAN")
                         .requestMatchers("/artist/**").hasRole("ARTIST")
                         .requestMatchers("/manager/**").hasRole("MANAGER")
                         .anyRequest().authenticated()) // 그 외 인증 필요
-                .addFilterBefore(new JwtVerificationFilter(jwtTokenProvider), UsernamePasswordAuthenticationFilter.class); // JWT 필터 추가
-                // JwtVerificationFilter에서 이미 인증객체를 저장했으므로 JwtVerificationFilter는 그냥 통과됨
+                .addFilterBefore(new JwtVerificationFilter(jwtTokenProvider),
+                        UsernamePasswordAuthenticationFilter.class); // JWT 필터 추가
+        // JwtVerificationFilter에서 이미 인증객체를 저장했으므로 JwtVerificationFilter는 그냥 통과됨
 
         return http.build();
     }

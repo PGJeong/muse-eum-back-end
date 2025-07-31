@@ -9,7 +9,7 @@ import java.util.List;
 
 @Getter
 @NoArgsConstructor
-public class CursorPage<T>{
+public class CursorPage<T> {
 
     private List<T> content;
     private Long nextCursor;

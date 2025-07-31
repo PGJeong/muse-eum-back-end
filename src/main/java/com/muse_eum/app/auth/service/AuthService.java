@@ -4,6 +4,7 @@ import com.muse_eum.app.auth.dto.FanSignupRequest;
 import com.muse_eum.app.auth.dto.LoginRequest;
 import com.muse_eum.app.auth.dto.LoginResponse;
 import com.muse_eum.app.auth.dto.SignupResponse;
+import com.muse_eum.app.auth.entity.RefreshToken;
 import com.muse_eum.app.auth.repository.FanProfileRepository;
 import com.muse_eum.app.auth.repository.UserRepository;
 import com.muse_eum.app.common.domain.FanProfile;
@@ -12,8 +13,7 @@ import com.muse_eum.app.common.entity.BaseResponseStatus;
 import com.muse_eum.app.common.enums.Provider;
 import com.muse_eum.app.common.enums.UserType;
 import com.muse_eum.app.common.exception.BaseException;
-import com.muse_eum.app.common.security.JwtTokenProvider;
-import io.swagger.v3.oas.annotations.Operation;
+import com.muse_eum.app.auth.jwt.JwtTokenProvider;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +29,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final UserRepository userRepository;
     private final FanProfileRepository fanProfileRepository;
+    private final RefreshTokenService refreshTokenService;
 
     private static final String[] ADJECTIVES = {
             "행복한", "아름다운", "빠른", "귀여운", "용감한", "상냥한", "기발한", "조용한", "지혜로운", "화려한"
@@ -38,7 +39,7 @@ public class AuthService {
             "고양이", "호랑이", "펭귄", "사자", "토끼", "곰", "고래", "햄스터", "여우", "수달"
     };
 
-    @Operation(summary = "통합 로그인")
+    // 통합 로그인
     public LoginResponse login(LoginRequest request) {
         // 1. 사용자 이메일로 DB에서 조회
         User user = userRepository.findByEmail(request.getEmail())
@@ -49,15 +50,75 @@ public class AuthService {
             throw new BaseException(BaseResponseStatus.FAILED_TO_LOGIN);
         }
 
-        // 3. JWT 토큰 생성
-        String token = jwtTokenProvider.generateToken(user.getUuid(), user.getType());
+        // 3. Access Token 발급
+        String accessToken = jwtTokenProvider.generateAccessToken(user.getUuid(), user.getType());
 
-        // 4. LoginResponse 생성 후 반환
-        return LoginResponse.builder().accessToken(token).build();
+        // 4. Refresh Token 발급
+        String refreshToken = jwtTokenProvider.generateRefreshToken(user.getUuid());
+
+        // 5. Refresh Token DB에 저장
+        refreshTokenService.save(user.getUuid(), refreshToken);
+
+        // 6. LoginResponse 생성 후 반환
+        return LoginResponse.builder()
+                .accessToken(accessToken)
+                .refreshToken(refreshToken)
+                .build();
     }
 
+    // 통합 로그아웃
+    public void logout(String refreshToken) {
+        // 1. token 유효성 검사
+        if (!jwtTokenProvider.validateToken(refreshToken)) {
+            throw new BaseException(BaseResponseStatus.TOKEN_NOT_VALID);
+        }
+
+        // 2. UUID 추출
+        String userUuid = jwtTokenProvider.getClaims(refreshToken).get("uuid", String.class);
+
+        // 3. 저장된 refresh token 삭제
+        refreshTokenService.deleteByUserUuid(userUuid);
+    }
+
+    // access token 재발급
+    public LoginResponse refresh(String refreshToken) {
+        // 1. token 유효성 검사
+        if (!jwtTokenProvider.validateToken(refreshToken)) {
+            throw new BaseException(BaseResponseStatus.TOKEN_NOT_VALID);
+        }
+
+        // 2. UUID 추출
+        String userUuid = jwtTokenProvider.getClaims(refreshToken).get("uuid", String.class);
+
+        // 3. 저장된 refresh token 조회 및 비교
+        RefreshToken stored = refreshTokenService.getByUserUuid(userUuid);
+
+        if (!stored.getToken().equals(refreshToken)) {
+            throw new BaseException(BaseResponseStatus.TOKEN_NOT_VALID);
+        }
+
+        // 4. 사용자 조회
+        User user = userRepository.findByUuid(userUuid)
+                .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_USER));
+
+        // 5. access token 재발급
+        String newAccessToken = jwtTokenProvider.generateAccessToken(user.getUuid(), user.getType());
+
+        // 6. refresh token 재발급
+        String newRefreshToken = jwtTokenProvider.generateRefreshToken(user.getUuid());
+
+        // 7. refresh token DB 갱신
+        refreshTokenService.save(user.getUuid(), newRefreshToken);
+
+        // 8. LoginResponse 생성 후 반환
+        return LoginResponse.builder()
+                .accessToken(newAccessToken)
+                .refreshToken(newRefreshToken)
+                .build();
+    }
+
+    // 팬 회원가입
     @Transactional
-    @Operation(summary = "팬 회원가입")
     public SignupResponse fanSignup(FanSignupRequest request) {
         if (userRepository.existsByEmail(request.getEmail())) {
             throw new BaseException(BaseResponseStatus.DISABLED_USER);
