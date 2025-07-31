@@ -42,7 +42,7 @@ public class EventServiceImpl implements EventService {
             throw new BaseException(BaseResponseStatus.FORBIDDEN_EVENT);
         }
         // 행사 참여 아티스트 목록 조회
-        List<EventArtist> artists = eventArtistRepository.findByEventIdOrderByOrderAsc(eventId);
+        List<EventArtist> artists = eventArtistRepository.findByEventIdOrderByArtistOrderAsc(eventId);
         List<EventSessionDto> rooms = new ArrayList<>();
 
         // 각 아티스트에 대한 세션 생성 및 Redis 저장
