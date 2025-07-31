@@ -15,7 +15,6 @@ pipeline {
     TEST_CONTAINER       = "museeum-BE-test"
     PROD_BLUE_CONTAINER  = "museeum-BE-prod-blue"
     PROD_GREEN_CONTAINER = "museeum-BE-prod-green"
-    DOCKER_HOST_IP = credentials('DOCKER_HOST_IP')
   }
 
   stages {
@@ -123,12 +122,12 @@ pipeline {
 
           echo "🔍 Health check on port ${PROD_PORT}"
           sh """
-            for i in \$(seq 1 10); do
-              sleep 5
-              curl -f http://${DOCKER_HOST_IP}:${PROD_PORT}/actuator/health && break
-              if [ \$i -eq 10 ]; then
+          for i in {1..10}; do
+            sleep 3
+            curl -f http://localhost:${PROD_PORT}/actuator/health && break
+            if [ \$i -eq 10 ]; then
                 echo '❌ Health check failed'; exit 1
-              fi
+            fi
             done
           """
 
