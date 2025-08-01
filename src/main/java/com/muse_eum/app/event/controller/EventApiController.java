@@ -41,6 +41,7 @@ public class EventApiController {
     @PostMapping(value = "", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public BaseResponse<?> registEvent(
             @RequestPart EventRegistOrUpdateRequestDto eventInfo,
+            @RequestPart MultipartFile image,
             @RequestPart MultipartFile fanList,
             @AuthenticationPrincipal UserDetails user
     ) {
@@ -60,6 +61,7 @@ public class EventApiController {
                 "breaktime", 10,
                 "calltime", 90,
                 "notice", "공지사항 내용이 여기 쭈우우우우우우우우욱 들어갈거에요~~~",
+                "description", "이벤트 설명~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
                 "status", "WAITING"
         );
         return new BaseResponse<>(Map.of("event", event));
