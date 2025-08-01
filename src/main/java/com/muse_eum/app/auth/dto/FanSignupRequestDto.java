@@ -1,16 +1,15 @@
 package com.muse_eum.app.auth.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import java.time.LocalDate;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.time.LocalDate;
-
 @Getter
 @Setter
 @NoArgsConstructor
-public class FanSignupRequest {
+public class FanSignupRequestDto {
     private String name;
     private String email;
     private String password;
