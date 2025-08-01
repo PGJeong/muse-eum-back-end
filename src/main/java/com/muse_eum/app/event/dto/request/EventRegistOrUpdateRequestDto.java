@@ -5,7 +5,7 @@ import lombok.*;
 import java.time.LocalDateTime;
 
 @Data
-public class EventRegistOrUpdateRequest {
+public class EventRegistOrUpdateRequestDto {
     private String name;
     private String imageUrl;
     private LocalDateTime startAt;
