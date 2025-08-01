@@ -175,7 +175,6 @@ public class EventApiController {
                         2)
         );
         return new BaseResponse<>(data);
-
     }
 
     @Operation(summary = "행사 참가 팬 목록 등록")
