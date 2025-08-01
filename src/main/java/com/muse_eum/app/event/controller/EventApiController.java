@@ -38,7 +38,7 @@ public class EventApiController {
     }
 
     @Operation(summary = "행사 생성 (매니저만 가능)")
-    @PostMapping("")
+    @PostMapping(value = "", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public BaseResponse<?> registEvent(
             @RequestPart EventRegistOrUpdateRequestDto eventInfo,
             @RequestPart MultipartFile fanList,
