@@ -1,10 +1,11 @@
 package com.muse_eum.app.auth.service;
 
-import com.muse_eum.app.auth.dto.FanSignupRequest;
-import com.muse_eum.app.auth.dto.LoginRequest;
-import com.muse_eum.app.auth.dto.LoginResponse;
-import com.muse_eum.app.auth.dto.SignupResponse;
+import com.muse_eum.app.auth.dto.FanSignupRequestDto;
+import com.muse_eum.app.auth.dto.LoginRequestDto;
+import com.muse_eum.app.auth.dto.LoginResponseDto;
+import com.muse_eum.app.auth.dto.SignupResponseDto;
 import com.muse_eum.app.auth.entity.RefreshToken;
+import com.muse_eum.app.auth.jwt.JwtTokenProvider;
 import com.muse_eum.app.auth.repository.FanProfileRepository;
 import com.muse_eum.app.auth.repository.UserRepository;
 import com.muse_eum.app.common.domain.FanProfile;
@@ -13,13 +14,11 @@ import com.muse_eum.app.common.entity.BaseResponseStatus;
 import com.muse_eum.app.common.enums.Provider;
 import com.muse_eum.app.common.enums.UserType;
 import com.muse_eum.app.common.exception.BaseException;
-import com.muse_eum.app.auth.jwt.JwtTokenProvider;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
-
-import java.util.UUID;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -40,7 +39,7 @@ public class AuthService {
     };
 
     // 통합 로그인
-    public LoginResponse login(LoginRequest request) {
+    public LoginResponseDto login(LoginRequestDto request) {
         // 1. 사용자 이메일로 DB에서 조회
         User user = userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new BaseException(BaseResponseStatus.FAILED_TO_LOGIN));
@@ -60,7 +59,7 @@ public class AuthService {
         refreshTokenService.save(user.getUuid(), refreshToken);
 
         // 6. LoginResponse 생성 후 반환
-        return LoginResponse.builder()
+        return LoginResponseDto.builder()
                 .accessToken(accessToken)
                 .refreshToken(refreshToken)
                 .build();
@@ -81,7 +80,7 @@ public class AuthService {
     }
 
     // access token 재발급
-    public LoginResponse refresh(String refreshToken) {
+    public LoginResponseDto refresh(String refreshToken) {
         // 1. token 유효성 검사
         if (!jwtTokenProvider.validateToken(refreshToken)) {
             throw new BaseException(BaseResponseStatus.TOKEN_NOT_VALID);
@@ -111,7 +110,7 @@ public class AuthService {
         refreshTokenService.save(user.getUuid(), newRefreshToken);
 
         // 8. LoginResponse 생성 후 반환
-        return LoginResponse.builder()
+        return LoginResponseDto.builder()
                 .accessToken(newAccessToken)
                 .refreshToken(newRefreshToken)
                 .build();
@@ -119,7 +118,7 @@ public class AuthService {
 
     // 팬 회원가입
     @Transactional
-    public SignupResponse fanSignup(FanSignupRequest request) {
+    public SignupResponseDto fanSignup(FanSignupRequestDto request) {
         if (userRepository.existsByEmail(request.getEmail())) {
             throw new BaseException(BaseResponseStatus.DISABLED_USER);
         }
@@ -149,7 +148,7 @@ public class AuthService {
 
         fanProfileRepository.save(fanProfile);
 
-        return SignupResponse.builder().uuid(uuid).build();
+        return SignupResponseDto.builder().uuid(uuid).build();
     }
 
     private String generateUniqueNickname() {
