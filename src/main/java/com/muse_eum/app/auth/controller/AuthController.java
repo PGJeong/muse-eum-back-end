@@ -35,7 +35,7 @@ public class AuthController {
 
     @PostMapping("/login")
     @Operation(summary = "통합 로그인")
-    public ResponseEntity<BaseResponse> login(@RequestBody LoginRequestDto request) {
+    public ResponseEntity<BaseResponse<LoginResponseDto>> login(@RequestBody LoginRequestDto request) {
         LoginResponseDto loginResponse = authService.login(request);
 
         // refreshToken을 HttpOnly 쿠키로 설정
@@ -49,12 +49,12 @@ public class AuthController {
 
         return ResponseEntity.status(HttpStatus.OK)
                 .header(HttpHeaders.SET_COOKIE, refreshTokenCookie.toString())
-                .body(new BaseResponse(loginResponse));
+                .body(new BaseResponse<>(loginResponse));
     }
 
     @PostMapping("/logout")
     @Operation(summary = "통합 로그아웃")
-    public ResponseEntity<BaseResponse> logout(@CookieValue(value = "refreshToken") String refreshToken) {
+    public ResponseEntity<BaseResponse<Void>> logout(@CookieValue(value = "refreshToken") String refreshToken) {
         if (refreshToken == null) {
             throw new BaseException(BaseResponseStatus.TOKEN_NOT_VALID);
         }
@@ -72,12 +72,13 @@ public class AuthController {
 
         return ResponseEntity.status(HttpStatus.OK)
                 .header(HttpHeaders.SET_COOKIE, invalidCookie.toString())
-                .body(new BaseResponse());
+                .body(new BaseResponse<>());
     }
 
     @PostMapping("/refresh")
     @Operation(summary = "access token 재발급")
-    public ResponseEntity<BaseResponse> refresh(@CookieValue(value = "refreshToken") String refreshToken) {
+    public ResponseEntity<BaseResponse<LoginResponseDto>> refresh(
+            @CookieValue(value = "refreshToken") String refreshToken) {
         if (refreshToken == null) {
             throw new BaseException(BaseResponseStatus.TOKEN_NOT_VALID);
         }
@@ -95,15 +96,14 @@ public class AuthController {
 
         return ResponseEntity.status(HttpStatus.OK)
                 .header(HttpHeaders.SET_COOKIE, newRefreshTokenCookie.toString())
-                .body(new BaseResponse(loginResponse));
+                .body(new BaseResponse<>(loginResponse));
     }
 
     @PostMapping("/signup/fan")
     @Operation(summary = "팬 회원가입")
-    public ResponseEntity<BaseResponse> fanSignup(@RequestBody FanSignupRequestDto request) {
+    public ResponseEntity<BaseResponse<SignupResponseDto>> fanSignup(@RequestBody FanSignupRequestDto request) {
         SignupResponseDto signupResponse = authService.fanSignup(request);
-
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(new BaseResponse(signupResponse));
+                .body(new BaseResponse<>(signupResponse));
     }
 }
