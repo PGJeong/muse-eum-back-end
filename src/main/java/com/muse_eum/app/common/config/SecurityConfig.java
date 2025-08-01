@@ -2,6 +2,7 @@ package com.muse_eum.app.common.config;
 
 import com.muse_eum.app.auth.jwt.JwtTokenProvider;
 import com.muse_eum.app.auth.jwt.JwtVerificationFilter;
+import com.muse_eum.app.auth.service.CustomUserDetailsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -19,6 +20,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class SecurityConfig {
 
     private final JwtTokenProvider jwtTokenProvider;
+    private final CustomUserDetailsService customUserDetailsService;
 
     @Bean
     public PasswordEncoder passwordEncoder() { // 비밀번호 암호화(BCrypt 해시)
@@ -54,7 +56,7 @@ public class SecurityConfig {
                         .requestMatchers("/artist/**").hasRole("ARTIST")
                         .requestMatchers("/manager/**").hasRole("MANAGER")
                         .anyRequest().authenticated()) // 그 외 인증 필요
-                .addFilterBefore(new JwtVerificationFilter(jwtTokenProvider),
+                .addFilterBefore(new JwtVerificationFilter(jwtTokenProvider, customUserDetailsService),
                         UsernamePasswordAuthenticationFilter.class); // JWT 필터 추가
         // JwtVerificationFilter에서 이미 인증객체를 저장했으므로 JwtVerificationFilter는 그냥 통과됨
 
