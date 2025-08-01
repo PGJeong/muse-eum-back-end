@@ -3,6 +3,7 @@ package com.muse_eum.app.auth.controller;
 import com.muse_eum.app.auth.dto.FanSignupRequestDto;
 import com.muse_eum.app.auth.dto.LoginRequestDto;
 import com.muse_eum.app.auth.dto.LoginResponseDto;
+import com.muse_eum.app.auth.dto.ManagerSignupRequestDto;
 import com.muse_eum.app.auth.dto.SignupResponseDto;
 import com.muse_eum.app.auth.service.AuthService;
 import com.muse_eum.app.auth.service.RefreshTokenService;
@@ -101,9 +102,17 @@ public class AuthController {
 
     @PostMapping("/signup/fan")
     @Operation(summary = "팬 회원가입")
-    public ResponseEntity<BaseResponse<SignupResponseDto>> fanSignup(@RequestBody FanSignupRequestDto request) {
+    public BaseResponse<SignupResponseDto> fanSignup(@RequestBody FanSignupRequestDto request) {
         SignupResponseDto signupResponse = authService.fanSignup(request);
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(new BaseResponse<>(signupResponse));
+
+        return new BaseResponse<>(signupResponse);
+    }
+
+    @PostMapping("/signup/manager")
+    @Operation(summary = "매니저 회원가입")
+    public BaseResponse<SignupResponseDto> fanSignup(@RequestBody ManagerSignupRequestDto request) {
+        SignupResponseDto signupResponse = authService.managerSignup(request);
+
+        return new BaseResponse<>(signupResponse);
     }
 }
