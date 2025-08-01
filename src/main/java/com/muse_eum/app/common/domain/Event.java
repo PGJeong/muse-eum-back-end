@@ -44,6 +44,9 @@ public class Event {
     @Column()
     private String notice;
 
+    @Column()
+    private String description;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private EventStatus status;
