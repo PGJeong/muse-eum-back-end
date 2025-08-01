@@ -9,7 +9,7 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
-public class EmailSendRequest {
+public class EmailSendRequestDto {
 
     @Email(message = "이메일 형식이 올바르지 않습니다.")
     @NotBlank(message = "이메일 주소는 필수 입력값 입니다.")

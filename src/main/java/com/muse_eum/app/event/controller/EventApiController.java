@@ -2,8 +2,8 @@ package com.muse_eum.app.event.controller;
 
 import com.muse_eum.app.artist.dto.request.TranscriptionRequest;
 import com.muse_eum.app.common.entity.BaseResponse;
-import com.muse_eum.app.event.dto.request.EventRegistOrUpdateRequest;
-import com.muse_eum.app.event.dto.request.VerificationRequest;
+import com.muse_eum.app.event.dto.request.EventRegistOrUpdateRequestDto;
+import com.muse_eum.app.event.dto.request.VerificationRequestDto;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,7 +30,7 @@ public class EventApiController {
     @Operation(summary = "신분증과 회원정보 일치 여부 조회")
     @GetMapping("/verify-identification")
     public BaseResponse<?> searchVerifyIdentification(
-            @RequestBody VerificationRequest request,
+            @RequestBody VerificationRequestDto request,
             @AuthenticationPrincipal UserDetails user
     ) {
 
@@ -38,9 +38,9 @@ public class EventApiController {
     }
 
     @Operation(summary = "행사 생성 (매니저만 가능)")
-    @PostMapping("")
+    @PostMapping(value = "", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public BaseResponse<?> registEvent(
-            @RequestPart EventRegistOrUpdateRequest eventInfo,
+            @RequestPart EventRegistOrUpdateRequestDto eventInfo,
             @RequestPart MultipartFile fanList,
             @AuthenticationPrincipal UserDetails user
     ) {
@@ -154,7 +154,7 @@ public class EventApiController {
     @Operation(summary = "행사 정보 수정")
     @PutMapping("/{eventId}")
     public BaseResponse<?> updateEvent(@PathVariable Long eventId,
-                                       @RequestBody EventRegistOrUpdateRequest request,
+                                       @RequestBody EventRegistOrUpdateRequestDto request,
                                        @AuthenticationPrincipal UserDetails user) {
 
         return new BaseResponse<>();

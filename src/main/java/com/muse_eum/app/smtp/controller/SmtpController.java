@@ -1,7 +1,7 @@
 package com.muse_eum.app.smtp.controller;
 
 import com.muse_eum.app.common.entity.BaseResponse;
-import com.muse_eum.app.smtp.dto.EmailSendRequest;
+import com.muse_eum.app.smtp.dto.EmailSendRequestDto;
 import com.muse_eum.app.smtp.service.SmtpService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -20,7 +20,7 @@ public class SmtpController {
     private final SmtpService smtpService;
 
     @PostMapping("/send")
-    public ResponseEntity<BaseResponse> sendEmail(@Valid @RequestBody EmailSendRequest request) {
+    public ResponseEntity<BaseResponse> sendEmail(@Valid @RequestBody EmailSendRequestDto request) {
         smtpService.sendEmail(request);
 
         return ResponseEntity.status(HttpStatus.OK)

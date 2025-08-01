@@ -2,12 +2,11 @@ package com.muse_eum.app.script.controller;
 
 import com.muse_eum.app.common.entity.BaseResponse;
 import com.muse_eum.app.common.entity.BaseResponseStatus;
-import com.muse_eum.app.script.dto.request.ScriptUpdateRequest;
+import com.muse_eum.app.script.dto.request.ScriptUpdateRequestDto;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.parameters.P;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
@@ -34,7 +33,7 @@ public class ScriptApiController {
     @PutMapping("")
     public BaseResponse<?> updateScript(
             @PathVariable Long eventId,
-            @RequestBody ScriptUpdateRequest request,
+            @RequestBody ScriptUpdateRequestDto request,
             @AuthenticationPrincipal UserDetails user) {
         // 대본 수정 로직
         return new BaseResponse<>(BaseResponseStatus.CREATED);

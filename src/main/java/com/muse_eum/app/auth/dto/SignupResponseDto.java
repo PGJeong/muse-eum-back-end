@@ -7,6 +7,6 @@ import lombok.Getter;
 @Getter
 @AllArgsConstructor
 @Builder
-public class SignupResponse {
+public class SignupResponseDto {
     private String uuid;
 }
