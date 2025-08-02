@@ -19,6 +19,7 @@ import com.muse_eum.app.common.enums.UserType;
 import com.muse_eum.app.common.exception.BaseException;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class AuthService {
 
+    private final RedisTemplate<String, Object> redisTemplate;
     private final JwtTokenProvider jwtTokenProvider;
     private final PasswordEncoder passwordEncoder;
     private final UserRepository userRepository;
@@ -124,9 +126,17 @@ public class AuthService {
     @Transactional
     public SignupResponseDto fanSignup(FanSignupRequestDto request) {
         if (userRepository.existsByEmail(request.getEmail())) {
-            throw new BaseException(BaseResponseStatus.DISABLED_USER);
+            throw new BaseException(BaseResponseStatus.DUPLICATED_USER);
         }
 
+        // 계정 등록 전 이메일 인증여부 검증
+        String verified = (String) redisTemplate.opsForValue().get("email_verified:" + request.getEmail());
+
+        if (!"true".equals(verified)) {
+            throw new BaseException(BaseResponseStatus.EMAIL_NOT_VERIFIED);
+        }
+
+        // UUID 생성
         String uuid = UUID.randomUUID().toString();
 
         // User Entity 생성 및 저장
@@ -152,6 +162,9 @@ public class AuthService {
 
         fanProfileRepository.save(fanProfile);
 
+        // 회원가입 후 인증상태 삭제
+        redisTemplate.delete("email_verified:" + request.getEmail());
+
         return SignupResponseDto.builder().uuid(uuid).build();
     }
 
@@ -172,9 +185,17 @@ public class AuthService {
     @Transactional
     public SignupResponseDto managerSignup(ManagerSignupRequestDto request) {
         if (userRepository.existsByEmail(request.getEmail())) {
-            throw new BaseException(BaseResponseStatus.DISABLED_USER);
+            throw new BaseException(BaseResponseStatus.DUPLICATED_USER);
         }
 
+        // 계정 등록 전 이메일 인증여부 검증
+        String verified = (String) redisTemplate.opsForValue().get("email_verified:" + request.getEmail());
+
+        if (!"true".equals(verified)) {
+            throw new BaseException(BaseResponseStatus.EMAIL_NOT_VERIFIED);
+        }
+
+        // UUID 생성
         String uuid = UUID.randomUUID().toString();
 
         // User Entity 생성 및 저장
@@ -199,6 +220,14 @@ public class AuthService {
 
         managerProfileRepository.save(managerProfile);
 
+        // 회원가입 후 인증상태 삭제
+        redisTemplate.delete("email_verified:" + request.getEmail());
+
         return SignupResponseDto.builder().uuid(uuid).build();
+    }
+
+    // 이메일 중복확인
+    public boolean checkEmailDuplicate(String email) {
+        return userRepository.existsByEmail(email);
     }
 }

@@ -1,12 +1,14 @@
 package com.muse_eum.app.auth.controller;
 
+import com.muse_eum.app.auth.dto.EmailRequestDto;
+import com.muse_eum.app.auth.dto.EmailVerificationRequestDto;
 import com.muse_eum.app.auth.dto.FanSignupRequestDto;
 import com.muse_eum.app.auth.dto.LoginRequestDto;
 import com.muse_eum.app.auth.dto.LoginResponseDto;
 import com.muse_eum.app.auth.dto.ManagerSignupRequestDto;
 import com.muse_eum.app.auth.dto.SignupResponseDto;
 import com.muse_eum.app.auth.service.AuthService;
-import com.muse_eum.app.auth.service.RefreshTokenService;
+import com.muse_eum.app.auth.service.EmailVerificationService;
 import com.muse_eum.app.common.entity.BaseResponse;
 import com.muse_eum.app.common.entity.BaseResponseStatus;
 import com.muse_eum.app.common.exception.BaseException;
@@ -32,7 +34,8 @@ public class AuthController {
     private long refreshTokenValidityInMilliseconds;
 
     private final AuthService authService;
-    private final RefreshTokenService refreshTokenService;
+    private final EmailVerificationService emailVerificationService;
+
 
     @PostMapping("/login")
     @Operation(summary = "통합 로그인")
@@ -98,6 +101,32 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.OK)
                 .header(HttpHeaders.SET_COOKIE, newRefreshTokenCookie.toString())
                 .body(new BaseResponse<>(loginResponse));
+    }
+
+    @PostMapping("/verify/email/check_duplicate")
+    @Operation(summary = "이메일 중복확인")
+    public BaseResponse<Void> checkEmailDuplicate(@RequestBody EmailRequestDto request) {
+        if (authService.checkEmailDuplicate(request.getEmail())) {
+            throw new BaseException(BaseResponseStatus.DUPLICATED_USER);
+        }
+
+        return new BaseResponse<>();
+    }
+
+    @PostMapping("/verify/email/send_code")
+    @Operation(summary = "이메일 인증코드 발송")
+    public BaseResponse<Void> sendVerificationCode(@RequestBody EmailRequestDto request) {
+        emailVerificationService.sendVerificationCode(request.getEmail());
+
+        return new BaseResponse<>();
+    }
+
+    @PostMapping("/verify/email/check_code")
+    @Operation(summary = "이메일 인증코드 검증")
+    public BaseResponse<Void> verifyCode(@RequestBody EmailVerificationRequestDto request) {
+        emailVerificationService.verifyCode(request.getEmail(), request.getCode());
+
+        return new BaseResponse<>();
     }
 
     @PostMapping("/signup/fan")
