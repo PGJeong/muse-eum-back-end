@@ -1,15 +1,13 @@
-package com.muse_eum.app.common.WebClient;
+package com.muse_eum.app.common.config;
 
 import io.netty.handler.ssl.SslContext;
 import io.netty.handler.ssl.SslContextBuilder;
 import io.netty.handler.ssl.util.InsecureTrustManagerFactory;
-import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.client.reactive.ReactorClientHttpConnector;
-import org.springframework.web.reactive.function.client.ExchangeStrategies;
 import org.springframework.web.reactive.function.client.WebClient;
 
 import reactor.netty.http.client.HttpClient;
@@ -18,17 +16,15 @@ import javax.net.ssl.SSLException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 
-@RequiredArgsConstructor
+
 @Configuration
 public class WebClientConfig {
 
     @Value("${openvidu.url}")
-    private final String openviduUrl;
+    private String openviduUrl;
 
-    @Value("${openvidu.secret")
-    private final String openviduSecret;
-
-    private final String baseUrl = openviduUrl + "/openvidu/api";
+    @Value("${openvidu.secret}")
+    private String openviduSecret;
 
     @Bean
     public WebClient openviduWebClient(HttpClient httpClient  ) {
@@ -45,7 +41,7 @@ public class WebClientConfig {
 
 
         return WebClient.builder()
-                .baseUrl(baseUrl)
+                .baseUrl(openviduUrl + "/openvidu/api")
                 .defaultHeaders(header ->
                         header.setBasicAuth("OPENVIDUAPP", openviduSecret, StandardCharsets.UTF_8))
                 .clientConnector(new ReactorClientHttpConnector(httpClient))
