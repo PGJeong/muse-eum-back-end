@@ -36,7 +36,6 @@ public class AuthService {
     private final FanProfileRepository fanProfileRepository;
     private final ManagerProfileRepository managerProfileRepository;
     private final RefreshTokenService refreshTokenService;
-    private final NicknameGenerator nicknameGenerator;
 
     // 통합 로그인
     public LoginResponseDto login(LoginRequestDto request) {
@@ -133,6 +132,13 @@ public class AuthService {
         // UUID 생성
         String uuid = UUID.randomUUID().toString();
 
+        // 닉네임 생성
+        String nickname = NicknameGenerator.generateUniqueNickname();
+
+        while (fanProfileRepository.existsByNickname(nickname)) {
+            nickname = NicknameGenerator.generateUniqueNickname();
+        }
+
         // User Entity 생성 및 저장
         User user = User.builder()
                 .uuid(uuid)
@@ -148,7 +154,7 @@ public class AuthService {
         // FanProfile Entity 생성 및 저장
         FanProfile fanProfile = FanProfile.builder()
                 .uuid(uuid)
-                .nickname(nicknameGenerator.generateUniqueNickname())
+                .nickname(nickname)
                 .language(request.getLanguage())
                 .phone(request.getPhone())
                 .birthDate(request.getBirthDate())
@@ -191,7 +197,7 @@ public class AuthService {
 
         userRepository.save(user);
 
-        // FanProfile Entity 생성 및 저장
+        // ManagerProfile Entity 생성 및 저장
         ManagerProfile managerProfile = ManagerProfile.builder()
                 .uuid(uuid)
                 .agencyName(request.getAgencyName())
