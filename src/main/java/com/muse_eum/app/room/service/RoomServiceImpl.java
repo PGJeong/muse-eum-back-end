@@ -1,6 +1,7 @@
 package com.muse_eum.app.room.service;
 
 import com.muse_eum.app.common.WebClient.openvidu.OpenViduClient;
+import com.muse_eum.app.common.WebClient.openvidu.dto.ConnectionObjectDto;
 import com.muse_eum.app.common.WebClient.openvidu.dto.SessionObjectDto;
 import com.muse_eum.app.common.domain.Event;
 import com.muse_eum.app.common.domain.EventArtist;
@@ -15,8 +16,7 @@ import com.muse_eum.app.common.repository.EventRepository;
 import com.muse_eum.app.room.dto.SessionDto;
 import com.muse_eum.app.room.dto.SessionResponseDto;
 import jakarta.transaction.Transactional;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -29,6 +29,9 @@ public class RoomServiceImpl implements RoomService {
     private final EventArtistRepository eventArtistRepository;
     private final VideoSessionService videoSessionService;
     private final OpenViduClient openViduClient;
+
+    private final String ROLE_PUBLISHER = "PUBLISHER";
+    private final String ROLE_SUBSCRIBER = "SUBSCRIBER";
 
     @Override
     @Transactional
@@ -48,6 +51,26 @@ public class RoomServiceImpl implements RoomService {
                 rooms.add(createAndStoreSession(eventId, artist));
             }
         return new SessionResponseDto(event, rooms);
+    }
+
+    @Override
+    public String createArtistConnectionToken(Long eventId, String artistUuid) {
+        VideoSessionDto sessionDto = videoSessionService
+                .getVideoSession(eventId, artistUuid)
+                .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_SESSION));
+
+        ConnectionObjectDto connection = openViduClient.createConnection(sessionDto.getRoomId(),ROLE_PUBLISHER, artistUuid);
+        String token = connection.getToken();
+
+        // Redis 상태 업데이트
+        // 세션 상태 변경과 아티스트 입장 후 활성화 시간은 webhook으로 실제 세션에 입장했을 때 변경한다.
+//        sessionDto.setStatus(SessionStatus.ACTIVE);
+        sessionDto.setConnectionId(connection.getConnectionId());  // 필요 시 저장
+        sessionDto.setCreatedAt(connection.getCreateAt());
+        videoSessionService.updateVideoSession(eventId, artistUuid, sessionDto);
+
+        log.info("Artist {} joined session {} (event {})", artistUuid, sessionDto.getRoomId(), eventId);
+        return token;
     }
 
     private SessionDto createAndStoreSession(Long eventId, EventArtist artist) {

@@ -1,6 +1,7 @@
 package com.muse_eum.app.common.redis.service;
 
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.muse_eum.app.common.redis.RedisHandler;
 import com.muse_eum.app.common.redis.RedisKeyGenerator;
 import com.muse_eum.app.common.redis.dto.VideoSessionDto;
@@ -9,12 +10,14 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class VideoSessionServiceImpl implements VideoSessionService {
     private final RedisHandler redisHandler;
+    private final ObjectMapper objectMapper;
 
     @Override
     public void createVideoSession(Long eventId, String artistUuid, VideoSessionDto sessionDto) {
@@ -24,18 +27,22 @@ public class VideoSessionServiceImpl implements VideoSessionService {
     }
 
     @Override
-    public void updateVideoSession(Long eventId, String artistUuid, String fanUuid, VideoSessionDto sessionDto) {
+    public void updateVideoSession(Long eventId, String artistUuid, VideoSessionDto sessionDto) {
         String key = RedisKeyGenerator.generateVideoSessionKey(eventId, artistUuid);
         redisHandler.putHash(key, sessionDto.toMap());
-        log.info("Video session updated for event {}, artist {}, fan {}: {}", eventId, artistUuid, fanUuid, sessionDto);
+        log.info("Video session updated for event {}, artist {}, session : {}", eventId, artistUuid, sessionDto);
     }
 
     @Override
-    public Map<Object, Object> getVideoSession(Long eventId, String artistUuid, String fanUuid) {
+    public Optional<VideoSessionDto> getVideoSession(Long eventId, String artistUuid) {
         String key = RedisKeyGenerator.generateVideoSessionKey(eventId, artistUuid);
         Map<Object, Object> sessionData = redisHandler.getHash(key);
-        log.info("Video session retrieved for event {}, artist {}, fan {}: {}", eventId, artistUuid, fanUuid, sessionData);
-        return sessionData;
+
+        if(sessionData == null || sessionData.isEmpty()) {
+            return Optional.empty();
+        }
+        VideoSessionDto dto = objectMapper.convertValue(sessionData, VideoSessionDto.class);
+        return Optional.of(dto);
     }
 
     @Override

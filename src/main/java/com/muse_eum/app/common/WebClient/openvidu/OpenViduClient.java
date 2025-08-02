@@ -2,6 +2,7 @@ package com.muse_eum.app.common.WebClient.openvidu;
 
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.muse_eum.app.common.WebClient.openvidu.dto.ConnectionObjectDto;
 import com.muse_eum.app.common.WebClient.openvidu.dto.SessionObjectDto;
 import com.muse_eum.app.common.entity.BaseResponseStatus;
 import com.muse_eum.app.common.exception.BaseException;
@@ -50,6 +51,31 @@ public class OpenViduClient {
                     .block();
         } catch(WebClientResponseException.NotFound e) {
             throw new BaseException(BaseResponseStatus.NO_EXIST_SESSION);
+        }
+    }
+
+    public ConnectionObjectDto createConnection(String sessionId, String role, String data) {
+        try {
+            Map<String, Object> body = Map.of(
+                    "role", role,
+                    "data", "userUuid" + data);
+            return openViduWebClient.post()
+                    .uri("/sessions/{id}/connection", sessionId)
+                    .bodyValue(body)
+                    .retrieve()
+                    .bodyToMono(ConnectionObjectDto.class)
+                    .block();
+        } catch (WebClientResponseException.NotFound e) {           // 404 → 세션 없음
+            log.warn("OpenVidu session {} not found (404)", sessionId);
+            throw new BaseException(BaseResponseStatus.NO_EXIST_SESSION);
+
+        } catch (WebClientResponseException.Forbidden e) {          // 403 → 세션 닫힘
+            log.warn("OpenVidu 403 when creating connection: {}", e.getMessage());
+            throw new BaseException(BaseResponseStatus.FORBIDDEN_SESSION);
+
+        } catch (WebClientResponseException e) {                    // 그 밖의 4xx / 5xx
+            log.error("OpenVidu REST error: {}", e.getMessage());
+            throw new BaseException(BaseResponseStatus.OPENVIDU_API_ERROR);
         }
     }
 

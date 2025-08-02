@@ -33,16 +33,21 @@ public class RoomApiController {
 
     }
 
-    @Operation(summary = "영상통화 세션 조회 (아티스트)")
+    @Operation(summary = "영상통화 세션 connection 토큰 발급 (아티스트)")
     @GetMapping("/events/{eventId}")
-    public BaseResponse<?> getRoomByEventId(@PathVariable Long eventId) {
-        Map<String, Object> room = Map.of(
-                "roomId", "video_session:13:f47ac10b-58cc-4372-a567-0e02b2c3d478",
-                "artist_uuid", "w789iruadk-jli-aeu-lierl",
-                "artist_name", "유진",
-                "order", 2
-        );
-        return new BaseResponse<>(Map.of("room", room));
+    public BaseResponse<String> getRoomByEventId(
+            @PathVariable Long eventId,
+            @AuthenticationPrincipal CustomUserDetails user
+    ) {
+        String artistUuid = user.getUuid();
+        String token = roomService.createArtistConnectionToken(eventId, artistUuid);
+//        Map<String, Object> room = Map.of(
+//                "roomId", "video_session:13:f47ac10b-58cc-4372-a567-0e02b2c3d478",
+//                "artist_uuid", "w789iruadk-jli-aeu-lierl",
+//                "artist_name", "유진",
+//                "order", 2
+//        );
+        return new BaseResponse<>(token);
     }
 
 
