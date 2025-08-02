@@ -103,7 +103,7 @@ public class AuthController {
                 .body(new BaseResponse<>(loginResponse));
     }
 
-    @PostMapping("/verify/send_code")
+    @PostMapping("/verify/email/check_duplicate")
     @Operation(summary = "이메일 중복확인")
     public BaseResponse<Void> checkEmailDuplicate(@RequestBody EmailRequestDto request) {
         if (authService.checkEmailDuplicate(request.getEmail())) {
@@ -113,7 +113,7 @@ public class AuthController {
         return new BaseResponse<>();
     }
 
-    @PostMapping("/verify/send_code")
+    @PostMapping("/verify/email/send_code")
     @Operation(summary = "이메일 인증코드 발송")
     public BaseResponse<Void> sendVerificationCode(@RequestBody EmailRequestDto request) {
         emailVerificationService.sendVerificationCode(request.getEmail());
@@ -121,7 +121,7 @@ public class AuthController {
         return new BaseResponse<>();
     }
 
-    @PostMapping("/verify/check_code")
+    @PostMapping("/verify/email/check_code")
     @Operation(summary = "이메일 인증코드 검증")
     public BaseResponse<Void> verifyCode(@RequestBody EmailVerificationRequestDto request) {
         emailVerificationService.verifyCode(request.getEmail(), request.getCode());
