@@ -1,25 +1,27 @@
 package com.muse_eum.app.auth.service;
 
-import com.muse_eum.app.auth.dto.FanSignupRequest;
-import com.muse_eum.app.auth.dto.LoginRequest;
-import com.muse_eum.app.auth.dto.LoginResponse;
-import com.muse_eum.app.auth.dto.SignupResponse;
+import com.muse_eum.app.auth.dto.FanSignupRequestDto;
+import com.muse_eum.app.auth.dto.LoginRequestDto;
+import com.muse_eum.app.auth.dto.LoginResponseDto;
+import com.muse_eum.app.auth.dto.ManagerSignupRequestDto;
+import com.muse_eum.app.auth.dto.SignupResponseDto;
 import com.muse_eum.app.auth.entity.RefreshToken;
+import com.muse_eum.app.auth.jwt.JwtTokenProvider;
 import com.muse_eum.app.auth.repository.FanProfileRepository;
+import com.muse_eum.app.auth.repository.ManagerProfileRepository;
 import com.muse_eum.app.auth.repository.UserRepository;
 import com.muse_eum.app.common.domain.FanProfile;
+import com.muse_eum.app.common.domain.ManagerProfile;
 import com.muse_eum.app.common.domain.User;
 import com.muse_eum.app.common.entity.BaseResponseStatus;
 import com.muse_eum.app.common.enums.Provider;
 import com.muse_eum.app.common.enums.UserType;
 import com.muse_eum.app.common.exception.BaseException;
-import com.muse_eum.app.auth.jwt.JwtTokenProvider;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
-
-import java.util.UUID;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -29,6 +31,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final UserRepository userRepository;
     private final FanProfileRepository fanProfileRepository;
+    private final ManagerProfileRepository managerProfileRepository;
     private final RefreshTokenService refreshTokenService;
 
     private static final String[] ADJECTIVES = {
@@ -40,7 +43,7 @@ public class AuthService {
     };
 
     // 통합 로그인
-    public LoginResponse login(LoginRequest request) {
+    public LoginResponseDto login(LoginRequestDto request) {
         // 1. 사용자 이메일로 DB에서 조회
         User user = userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new BaseException(BaseResponseStatus.FAILED_TO_LOGIN));
@@ -60,7 +63,7 @@ public class AuthService {
         refreshTokenService.save(user.getUuid(), refreshToken);
 
         // 6. LoginResponse 생성 후 반환
-        return LoginResponse.builder()
+        return LoginResponseDto.builder()
                 .accessToken(accessToken)
                 .refreshToken(refreshToken)
                 .build();
@@ -81,7 +84,7 @@ public class AuthService {
     }
 
     // access token 재발급
-    public LoginResponse refresh(String refreshToken) {
+    public LoginResponseDto refresh(String refreshToken) {
         // 1. token 유효성 검사
         if (!jwtTokenProvider.validateToken(refreshToken)) {
             throw new BaseException(BaseResponseStatus.TOKEN_NOT_VALID);
@@ -111,7 +114,7 @@ public class AuthService {
         refreshTokenService.save(user.getUuid(), newRefreshToken);
 
         // 8. LoginResponse 생성 후 반환
-        return LoginResponse.builder()
+        return LoginResponseDto.builder()
                 .accessToken(newAccessToken)
                 .refreshToken(newRefreshToken)
                 .build();
@@ -119,7 +122,7 @@ public class AuthService {
 
     // 팬 회원가입
     @Transactional
-    public SignupResponse fanSignup(FanSignupRequest request) {
+    public SignupResponseDto fanSignup(FanSignupRequestDto request) {
         if (userRepository.existsByEmail(request.getEmail())) {
             throw new BaseException(BaseResponseStatus.DISABLED_USER);
         }
@@ -149,7 +152,7 @@ public class AuthService {
 
         fanProfileRepository.save(fanProfile);
 
-        return SignupResponse.builder().uuid(uuid).build();
+        return SignupResponseDto.builder().uuid(uuid).build();
     }
 
     private String generateUniqueNickname() {
@@ -163,5 +166,39 @@ public class AuthService {
                 return nickname;
             }
         }
+    }
+
+    // 매니저 회원가입
+    @Transactional
+    public SignupResponseDto managerSignup(ManagerSignupRequestDto request) {
+        if (userRepository.existsByEmail(request.getEmail())) {
+            throw new BaseException(BaseResponseStatus.DISABLED_USER);
+        }
+
+        String uuid = UUID.randomUUID().toString();
+
+        // User Entity 생성 및 저장
+        User user = User.builder()
+                .uuid(uuid)
+                .name(request.getName())
+                .email(request.getEmail())
+                .password(passwordEncoder.encode(request.getPassword()))
+                .type(UserType.MANAGER)
+                .provider(Provider.NONE)
+                .build();
+
+        userRepository.save(user);
+
+        // FanProfile Entity 생성 및 저장
+        ManagerProfile managerProfile = ManagerProfile.builder()
+                .uuid(uuid)
+                .agencyName(request.getAgencyName())
+                .groupName(request.getGroupName())
+                .profileImg(request.getProfileImg())
+                .build();
+
+        managerProfileRepository.save(managerProfile);
+
+        return SignupResponseDto.builder().uuid(uuid).build();
     }
 }

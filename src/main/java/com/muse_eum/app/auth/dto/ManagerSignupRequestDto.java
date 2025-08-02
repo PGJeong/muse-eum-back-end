@@ -7,7 +7,11 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
-public class LoginRequest {
+public class ManagerSignupRequestDto {
+    private String name;
     private String email;
     private String password;
+    private String agencyName;
+    private String groupName;
+    private String profileImg;
 }

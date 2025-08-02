@@ -6,14 +6,13 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 @Getter
 @Setter
 @Builder
 @AllArgsConstructor
-public class EventSessionResponseDto {
+public class SessionResponseDto {
     private Event event;
-    private List<EventSessionDto> rooms;
+    private List<SessionDto> rooms;
 }

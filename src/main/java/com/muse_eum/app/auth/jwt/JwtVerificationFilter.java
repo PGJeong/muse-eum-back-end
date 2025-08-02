@@ -1,24 +1,26 @@
 package com.muse_eum.app.auth.jwt;
 
+import com.muse_eum.app.auth.service.CustomUserDetailsService;
 import com.muse_eum.app.common.enums.UserType;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
-
-import java.io.IOException;
 
 @RequiredArgsConstructor
 public class JwtVerificationFilter extends OncePerRequestFilter {
 
     private final JwtTokenProvider jwtTokenProvider;
+    private final CustomUserDetailsService customUserDetailsService;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -50,8 +52,12 @@ public class JwtVerificationFilter extends OncePerRequestFilter {
                 - credentials :	비밀번호 (우리는 필요X)
                 - authorities :	권한 목록 (예: [ROLE_FAN])
                  */
+
+                UserDetails userDetails = customUserDetailsService.loadUserByUuid(uuid); // CustomUserDetails
+
                 UsernamePasswordAuthenticationToken authentication =
-                        new UsernamePasswordAuthenticationToken(uuid, null, jwtTokenProvider.getAuthorities(userType));
+                        new UsernamePasswordAuthenticationToken(userDetails, null,
+                                jwtTokenProvider.getAuthorities(userType));
 
                 authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 

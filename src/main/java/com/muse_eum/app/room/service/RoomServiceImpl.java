@@ -10,8 +10,8 @@ import com.muse_eum.app.common.redis.dto.VideoSessionDto;
 import com.muse_eum.app.common.redis.service.VideoSessionService;
 import com.muse_eum.app.common.repository.EventArtistRepository;
 import com.muse_eum.app.common.repository.EventRepository;
-import com.muse_eum.app.room.dto.EventSessionDto;
-import com.muse_eum.app.room.dto.EventSessionResponseDto;
+import com.muse_eum.app.room.dto.SessionDto;
+import com.muse_eum.app.room.dto.SessionResponseDto;
 import io.openvidu.java.client.OpenViduHttpException;
 import io.openvidu.java.client.OpenViduJavaClientException;
 import jakarta.transaction.Transactional;
@@ -26,7 +26,7 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class EventServiceImpl implements EventService {
+public class RoomServiceImpl implements RoomService {
     private final EventRepository eventRepository;
     private final EventArtistRepository eventArtistRepository;
     private final VideoSessionService videoSessionService;
@@ -34,7 +34,7 @@ public class EventServiceImpl implements EventService {
 
     @Override
     @Transactional
-    public EventSessionResponseDto createEventSession(Long eventId, String managerUuId) {
+    public SessionResponseDto createEventSession(Long eventId, String managerUuId) {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_EVENT));
 
@@ -43,22 +43,22 @@ public class EventServiceImpl implements EventService {
         }
         // 행사 참여 아티스트 목록 조회
         List<EventArtist> artists = eventArtistRepository.findByEventIdOrderByArtistOrderAsc(eventId);
-        List<EventSessionDto> rooms = new ArrayList<>();
+        List<SessionDto> rooms = new ArrayList<>();
 
         // 각 아티스트에 대한 세션 생성 및 Redis 저장
         try {
             for (EventArtist artist : artists) {
-                EventSessionDto sessionInfo = createAndStoreSession(eventId, artist);
+                SessionDto sessionInfo = createAndStoreSession(eventId, artist);
                 rooms.add(sessionInfo);
             }
         } catch (OpenViduJavaClientException | OpenViduHttpException e) {
             log.error("OpenVidu Exception while initialize session: {}", e.getMessage());
             throw new BaseException(BaseResponseStatus.OPENVIDU_API_ERROR);
         }
-        return new EventSessionResponseDto(event, rooms);
+        return new SessionResponseDto(event, rooms);
     }
 
-    private EventSessionDto createAndStoreSession(Long eventId, EventArtist artist)
+    private SessionDto createAndStoreSession(Long eventId, EventArtist artist)
             throws OpenViduJavaClientException, OpenViduHttpException {
         // 세션 ID 생성
         String key = RedisKeyGenerator.generateVideoSessionKey(eventId, artist.getArtistUuid());
@@ -77,7 +77,7 @@ public class EventServiceImpl implements EventService {
         videoSessionService.createVideoSession(eventId, artist.getArtistUuid(), sessionDto);
 
         // 리턴할 dto 값 생성
-        return EventSessionDto.builder()
+        return SessionDto.builder()
                 .roomId(key)
                 .artistUuid(artist.getArtistUuid())
                 .order(artist.getArtistOrder())

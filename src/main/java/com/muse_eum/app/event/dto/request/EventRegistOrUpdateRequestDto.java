@@ -5,12 +5,12 @@ import lombok.*;
 import java.time.LocalDateTime;
 
 @Data
-public class EventRegistOrUpdateRequest {
+public class EventRegistOrUpdateRequestDto {
     private String name;
-    private String imageUrl;
     private LocalDateTime startAt;
     private LocalDateTime endAt;
     private Integer breaktime;
     private Integer calltime;
     private String notice;
+    private String description;
 }
