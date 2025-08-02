@@ -17,7 +17,8 @@ public class VideoSessionDto {
     private String artistUuid;
     private String fanUuid;
     private SessionStatus status;
-    private LocalDateTime createdAt;
+    private Long createdAt;
+    private Boolean recording;
 
     // Map으로 변환
     public Map<String, Object> toMap() {

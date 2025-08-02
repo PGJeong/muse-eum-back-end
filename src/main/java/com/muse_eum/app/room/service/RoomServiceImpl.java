@@ -1,5 +1,7 @@
 package com.muse_eum.app.room.service;
 
+import com.muse_eum.app.common.WebClient.openvidu.OpenViduClient;
+import com.muse_eum.app.common.WebClient.openvidu.dto.SessionObjectDto;
 import com.muse_eum.app.common.domain.Event;
 import com.muse_eum.app.common.domain.EventArtist;
 import com.muse_eum.app.common.entity.BaseResponseStatus;
@@ -30,7 +32,7 @@ public class RoomServiceImpl implements RoomService {
     private final EventRepository eventRepository;
     private final EventArtistRepository eventArtistRepository;
     private final VideoSessionService videoSessionService;
-    private final OpenViduService openViduService;
+    private final OpenViduClient openViduClient;
 
     @Override
     @Transactional
@@ -46,39 +48,33 @@ public class RoomServiceImpl implements RoomService {
         List<SessionDto> rooms = new ArrayList<>();
 
         // 각 아티스트에 대한 세션 생성 및 Redis 저장
-        try {
             for (EventArtist artist : artists) {
-                SessionDto sessionInfo = createAndStoreSession(eventId, artist);
-                rooms.add(sessionInfo);
+                rooms.add(createAndStoreSession(eventId, artist));
             }
-        } catch (OpenViduJavaClientException | OpenViduHttpException e) {
-            log.error("OpenVidu Exception while initialize session: {}", e.getMessage());
-            throw new BaseException(BaseResponseStatus.OPENVIDU_API_ERROR);
-        }
         return new SessionResponseDto(event, rooms);
     }
 
-    private SessionDto createAndStoreSession(Long eventId, EventArtist artist)
-            throws OpenViduJavaClientException, OpenViduHttpException {
+    private SessionDto createAndStoreSession(Long eventId, EventArtist artist) {
         // 세션 ID 생성
-        String key = RedisKeyGenerator.generateVideoSessionKey(eventId, artist.getArtistUuid());
+        String sessionId = RedisKeyGenerator.generateVideoSessionKey(eventId, artist.getArtistUuid());
 
         // OpenVidu 세션 생성
-        openViduService.initializeSession(Map.of("customSessionId", key));
+        SessionObjectDto newSession = openViduClient.createSession(sessionId);
 
         // Redis에 세션 저장
         VideoSessionDto sessionDto = VideoSessionDto.builder()
-                .createdAt(LocalDateTime.now())
-                .roomId(key)
+                .roomId(sessionId)
                 .eventId(eventId)
                 .artistUuid(artist.getArtistUuid())
                 .status(SessionStatus.WAITING)
+                .createdAt(newSession.getCreatedAt())
+                .recording(newSession.getRecording())
                 .build();
         videoSessionService.createVideoSession(eventId, artist.getArtistUuid(), sessionDto);
 
         // 리턴할 dto 값 생성
         return SessionDto.builder()
-                .roomId(key)
+                .roomId(sessionId)
                 .artistUuid(artist.getArtistUuid())
                 .order(artist.getArtistOrder())
                 .build();
