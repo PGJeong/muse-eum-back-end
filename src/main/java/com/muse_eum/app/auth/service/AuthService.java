@@ -126,7 +126,7 @@ public class AuthService {
     @Transactional
     public SignupResponseDto fanSignup(FanSignupRequestDto request) {
         if (userRepository.existsByEmail(request.getEmail())) {
-            throw new BaseException(BaseResponseStatus.DISABLED_USER);
+            throw new BaseException(BaseResponseStatus.DUPLICATED_USER);
         }
 
         // 계정 등록 전 이메일 인증여부 검증
@@ -185,7 +185,7 @@ public class AuthService {
     @Transactional
     public SignupResponseDto managerSignup(ManagerSignupRequestDto request) {
         if (userRepository.existsByEmail(request.getEmail())) {
-            throw new BaseException(BaseResponseStatus.DISABLED_USER);
+            throw new BaseException(BaseResponseStatus.DUPLICATED_USER);
         }
 
         // 계정 등록 전 이메일 인증여부 검증
@@ -224,5 +224,10 @@ public class AuthService {
         redisTemplate.delete("email_verified:" + request.getEmail());
 
         return SignupResponseDto.builder().uuid(uuid).build();
+    }
+
+    // 이메일 중복확인
+    public boolean checkEmailDuplicate(String email) {
+        return userRepository.existsByEmail(email);
     }
 }

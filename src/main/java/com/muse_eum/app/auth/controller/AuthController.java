@@ -104,6 +104,16 @@ public class AuthController {
     }
 
     @PostMapping("/verify/send_code")
+    @Operation(summary = "이메일 중복확인")
+    public BaseResponse<Void> checkEmailDuplicate(@RequestBody EmailRequestDto request) {
+        if (authService.checkEmailDuplicate(request.getEmail())) {
+            throw new BaseException(BaseResponseStatus.DUPLICATED_USER);
+        }
+
+        return new BaseResponse<>();
+    }
+
+    @PostMapping("/verify/send_code")
     @Operation(summary = "이메일 인증코드 발송")
     public BaseResponse<Void> sendVerificationCode(@RequestBody EmailRequestDto request) {
         emailVerificationService.sendVerificationCode(request.getEmail());
