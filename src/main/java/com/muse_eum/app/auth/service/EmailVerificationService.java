@@ -1,16 +1,13 @@
 package com.muse_eum.app.auth.service;
 
+import com.muse_eum.app.auth.utils.AuthenticationCodeGenerator;
+import com.muse_eum.app.auth.utils.HTMLTemplateReader;
 import com.muse_eum.app.common.entity.BaseResponseStatus;
 import com.muse_eum.app.common.exception.BaseException;
 import com.muse_eum.app.smtp.dto.EmailSendRequestDto;
 import com.muse_eum.app.smtp.service.SmtpService;
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.core.io.Resource;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
@@ -23,7 +20,7 @@ public class EmailVerificationService {
 
     // 인증코드 발송
     public void sendVerificationCode(String email) {
-        String code = generateCode();
+        String code = AuthenticationCodeGenerator.generateCode();
 
         // 1. Redis에 저장
         Duration expireTime = Duration.ofMinutes(3); // 유효 시간 (3분)
@@ -33,7 +30,7 @@ public class EmailVerificationService {
         // 2. 이메일 내용 구성
         String subject = "[MUSE:EUM] 이메일 인증 코드입니다";
 
-        String rawTemplate = loadTemplateAsString("templates/email_verification_form.html");
+        String rawTemplate = HTMLTemplateReader.loadTemplateAsString("templates/email_verification_form.html");
         String content = rawTemplate.replace("${code}", code);
 
         EmailSendRequestDto emailSendRequestDto = EmailSendRequestDto.builder()
@@ -63,26 +60,5 @@ public class EmailVerificationService {
 
         // Redis에서 인증코드 삭제
         redisTemplate.delete("email_code:" + email);
-    }
-
-    // (Util) 인증코드 생성
-    private String generateCode() {
-        StringBuilder code = new StringBuilder();
-        for (int i = 0; i < 6; i++) {
-            int digit = (int) (Math.random() * 10); // 0~9
-            code.append(digit);
-        }
-        return code.toString();
-    }
-
-    // (Util) HTML 템플릿 읽기
-    private String loadTemplateAsString(String templatePath) {
-        try {
-            Resource resource = new ClassPathResource(templatePath);
-            InputStream inputStream = resource.getInputStream();
-            return new String(inputStream.readAllBytes(), StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new BaseException(BaseResponseStatus.MAIL_SEND_FAIL);
-        }
     }
 }

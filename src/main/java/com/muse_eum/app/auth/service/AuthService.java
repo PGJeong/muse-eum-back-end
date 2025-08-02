@@ -10,6 +10,7 @@ import com.muse_eum.app.auth.jwt.JwtTokenProvider;
 import com.muse_eum.app.auth.repository.FanProfileRepository;
 import com.muse_eum.app.auth.repository.ManagerProfileRepository;
 import com.muse_eum.app.auth.repository.UserRepository;
+import com.muse_eum.app.auth.utils.NicknameGenerator;
 import com.muse_eum.app.common.domain.FanProfile;
 import com.muse_eum.app.common.domain.ManagerProfile;
 import com.muse_eum.app.common.domain.User;
@@ -35,14 +36,7 @@ public class AuthService {
     private final FanProfileRepository fanProfileRepository;
     private final ManagerProfileRepository managerProfileRepository;
     private final RefreshTokenService refreshTokenService;
-
-    private static final String[] ADJECTIVES = {
-            "행복한", "아름다운", "빠른", "귀여운", "용감한", "상냥한", "기발한", "조용한", "지혜로운", "화려한"
-    };
-
-    private static final String[] NOUNS = {
-            "고양이", "호랑이", "펭귄", "사자", "토끼", "곰", "고래", "햄스터", "여우", "수달"
-    };
+    private final NicknameGenerator nicknameGenerator;
 
     // 통합 로그인
     public LoginResponseDto login(LoginRequestDto request) {
@@ -154,7 +148,7 @@ public class AuthService {
         // FanProfile Entity 생성 및 저장
         FanProfile fanProfile = FanProfile.builder()
                 .uuid(uuid)
-                .nickname(generateUniqueNickname())
+                .nickname(nicknameGenerator.generateUniqueNickname())
                 .language(request.getLanguage())
                 .phone(request.getPhone())
                 .birthDate(request.getBirthDate())
@@ -166,19 +160,6 @@ public class AuthService {
         redisTemplate.delete("email_verified:" + request.getEmail());
 
         return SignupResponseDto.builder().uuid(uuid).build();
-    }
-
-    private String generateUniqueNickname() {
-        while (true) {
-            String adjective = ADJECTIVES[(int) (Math.random() * ADJECTIVES.length)];
-            String noun = NOUNS[(int) (Math.random() * NOUNS.length)];
-            String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 4);
-            String nickname = adjective + noun + suffix;
-
-            if (!fanProfileRepository.existsByNickname(nickname)) {
-                return nickname;
-            }
-        }
     }
 
     // 매니저 회원가입
