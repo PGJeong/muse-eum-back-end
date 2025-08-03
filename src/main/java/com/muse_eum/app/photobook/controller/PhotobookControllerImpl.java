@@ -1,21 +1,28 @@
 package com.muse_eum.app.photobook.controller;
 
+import com.muse_eum.app.auth.jwt.CustomUserDetails;
 import com.muse_eum.app.common.entity.BaseResponse;
+import com.muse_eum.app.photobook.service.PhotobookService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import java.util.*;
 
 @RequiredArgsConstructor
-@RestController
+@Controller
 @Slf4j
 @RequestMapping("/api/v1/photobooks")
-public class PhotobookApiController {
+@Tag(name = "Photobook API", description = "포토북 관련 API")
+public class PhotobookControllerImpl {
+
+    private final PhotobookService photobookService;
 
     @Operation(summary = "실시간 동시 촬영본 저장")
     @PostMapping(value = "/captures/live", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -55,11 +62,12 @@ public class PhotobookApiController {
 
     @Operation(summary = "포토북 생성")
     @PostMapping("/events/{eventId}")
-    public BaseResponse<?> registPhotobook(
+    public BaseResponse<Long> createPhotobook(
             @PathVariable Long eventId,
-            @AuthenticationPrincipal UserDetails user
+            @RequestHeader("uuid") String uuid
     ) {
-        return new BaseResponse<>();
+        Long photobookId = photobookService.createPhotobook(eventId, uuid);
+        return new BaseResponse<>(photobookId);
     }
 
     @Operation(summary = "포토북 목록 조회")
