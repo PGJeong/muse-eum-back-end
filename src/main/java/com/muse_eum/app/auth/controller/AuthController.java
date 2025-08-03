@@ -13,7 +13,6 @@ import com.muse_eum.app.auth.service.AuthService;
 import com.muse_eum.app.auth.service.EmailVerificationService;
 import com.muse_eum.app.common.entity.BaseResponse;
 import com.muse_eum.app.common.entity.BaseResponseStatus;
-import com.muse_eum.app.common.enums.UserType;
 import com.muse_eum.app.common.exception.BaseException;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +21,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -151,13 +151,9 @@ public class AuthController {
 
     @PostMapping("signup/artist")
     @Operation(summary = "아티스트 계정생성")
+    @PreAuthorize("hasRole('MANAGER')")
     public BaseResponse<SignupResponseDto> artistSignup(@RequestBody ArtistSignupRequestDto request,
                                                         @AuthenticationPrincipal CustomUserDetails userDetails) {
-        // 매니저 권한 확인
-        if (userDetails.getType() != UserType.MANAGER) {
-            throw new BaseException(BaseResponseStatus.NO_ACCESS_AUTHORITY);
-        }
-
         SignupResponseDto signupResponse = authService.artistSignup(request, userDetails.getUuid());
 
         return new BaseResponse<>(signupResponse);
