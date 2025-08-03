@@ -4,6 +4,7 @@ import com.muse_eum.app.common.entity.BaseResponse;
 import com.muse_eum.app.common.entity.BaseResponseStatus;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -35,6 +36,13 @@ public class BaseExceptionHandler {
         return new ResponseEntity<>(response, response.httpStatus());
     }
 
+    @ExceptionHandler(AccessDeniedException.class)
+    protected ResponseEntity<BaseResponse<Void>> handleAccessDeniedException(AccessDeniedException e) {
+        BaseResponse<Void> response = new BaseResponse<>(BaseResponseStatus.NO_ACCESS_AUTHORITY);
+        log.warn("AccessDeniedException: {}", e.getMessage());
+        return new ResponseEntity<>(response, response.httpStatus());
+    }
+    
     @ExceptionHandler(RuntimeException.class)
     protected ResponseEntity<BaseResponse<Void>> RuntimeError(RuntimeException e) {
         BaseResponse<Void> response = new BaseResponse<>(BaseResponseStatus.INTERNAL_SERVER_ERROR);
