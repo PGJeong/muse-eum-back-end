@@ -2,7 +2,6 @@ package com.muse_eum.app.artist.controller;
 
 import com.muse_eum.app.common.entity.BaseResponse;
 import io.swagger.v3.oas.annotations.Operation;
-import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,25 +22,6 @@ import org.springframework.web.multipart.MultipartFile;
 @Slf4j
 @RequestMapping("/api/v1/artists")
 public class ArtistApiController {
-
-    @Operation(summary = "아티스트 목록 조회(매니저)")
-    @GetMapping
-    public BaseResponse<?> searchArtists(@AuthenticationPrincipal UserDetails user) {
-        List<Map<String, String>> content = List.of(
-                Map.of("uuid", "a1b2c3d4-5678-90ab-cdef-1234567890ab", "name", "태희",
-                        "email", "email@example.com", "profileImg", "https://image.ssafy.com/artist/1.jpg"),
-                Map.of("uuid", "b1c2d3e4-6789-01bc-defa-2345678901bc", "name", "가람",
-                        "email", "email@example.com", "profileImg", "https://image.ssafy.com/artist/2.jpg"),
-                Map.of("uuid", "b1c2d3e4-6789-01bc-defa-2345678901bc", "name", "유진",
-                        "email", "email@example.com", "profileImg", "https://image.ssafy.com/artist/3.jpg")
-        );
-        return new BaseResponse<>(Map.of(
-                "agencyName", "싸피엔터테인먼트",
-                "groupName", "태희와 아이들",
-                "content", content
-        ));
-    }
-
     @Operation(summary = "아티스트 계정 삭제(매니저)")
     @DeleteMapping("/{artistUUID}")
     public BaseResponse<?> deleteArtist(@PathVariable String artistUUID, @AuthenticationPrincipal UserDetails user) {
