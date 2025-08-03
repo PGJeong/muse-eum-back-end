@@ -1,9 +1,10 @@
 package com.muse_eum.app.photobook.repository;
 
 import com.muse_eum.app.common.domain.Photobook;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface PhotobookRepository extends JpaRepository<Photobook, Long> {
-    Optional<Photobook> findByFanUuid(String uuid);
+    List<Photobook> findByFanUuid(String uuid);
 }
