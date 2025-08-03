@@ -45,7 +45,7 @@ public class EmailVerificationService {
 
     // 인증코드 검증
     public void verifyCode(String email, String code) {
-        Object storedCode = redisTemplate.opsForValue().get(email);
+        Object storedCode = redisTemplate.opsForValue().get("email_code:" + email);
 
         if (storedCode == null) {
             throw new BaseException(BaseResponseStatus.EMAIL_VERIFICATION_CODE_NOT_FOUND);
@@ -66,7 +66,7 @@ public class EmailVerificationService {
     public void sendPassword(String email, String password) {
         String subject = "[MUSE:EUM] 아티스트 계정 비밀번호입니다";
 
-        String rawTemplate = HTMLTemplateReader.loadTemplateAsString("templates/email_verification_form.html");
+        String rawTemplate = HTMLTemplateReader.loadTemplateAsString("templates/password_notification_form.html");
         String content = rawTemplate
                 .replace("${email}", email)
                 .replace("${password}", password);
