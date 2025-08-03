@@ -28,7 +28,7 @@ public class EmailVerificationService {
                 .set("email_code:" + email, code, expireTime); // Redis에 저장 (Key: email, Value: code, TTL: 3분)
 
         // 2. 이메일 내용 구성
-        String subject = "[MUSE:EUM] 이메일 인증 코드입니다";
+        String subject = "[MUSE:EUM] 이메일 인증코드입니다";
 
         String rawTemplate = HTMLTemplateReader.loadTemplateAsString("templates/email_verification_form.html");
         String content = rawTemplate.replace("${code}", code);
@@ -60,5 +60,23 @@ public class EmailVerificationService {
 
         // Redis에서 인증코드 삭제
         redisTemplate.delete("email_code:" + email);
+    }
+
+    // 비밀번호 발송
+    public void sendPassword(String email, String password) {
+        String subject = "[MUSE:EUM] 아티스트 계정 비밀번호입니다";
+
+        String rawTemplate = HTMLTemplateReader.loadTemplateAsString("templates/email_verification_form.html");
+        String content = rawTemplate
+                .replace("${email}", email)
+                .replace("${password}", password);
+
+        EmailSendRequestDto emailSendRequestDto = EmailSendRequestDto.builder()
+                .to(email)
+                .subject(subject)
+                .content(content)
+                .build();
+
+        smtpService.sendEmail(emailSendRequestDto);
     }
 }

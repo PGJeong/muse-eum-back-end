@@ -1,5 +1,6 @@
 package com.muse_eum.app.auth.service;
 
+import com.muse_eum.app.auth.dto.ArtistSignupRequestDto;
 import com.muse_eum.app.auth.dto.FanSignupRequestDto;
 import com.muse_eum.app.auth.dto.LoginRequestDto;
 import com.muse_eum.app.auth.dto.LoginResponseDto;
@@ -7,10 +8,13 @@ import com.muse_eum.app.auth.dto.ManagerSignupRequestDto;
 import com.muse_eum.app.auth.dto.SignupResponseDto;
 import com.muse_eum.app.auth.entity.RefreshToken;
 import com.muse_eum.app.auth.jwt.JwtTokenProvider;
+import com.muse_eum.app.auth.repository.ArtistProfileRepository;
 import com.muse_eum.app.auth.repository.FanProfileRepository;
 import com.muse_eum.app.auth.repository.ManagerProfileRepository;
 import com.muse_eum.app.auth.repository.UserRepository;
 import com.muse_eum.app.auth.utils.NicknameGenerator;
+import com.muse_eum.app.auth.utils.PasswordGenerator;
+import com.muse_eum.app.common.domain.ArtistProfile;
 import com.muse_eum.app.common.domain.FanProfile;
 import com.muse_eum.app.common.domain.ManagerProfile;
 import com.muse_eum.app.common.domain.User;
@@ -35,7 +39,9 @@ public class AuthService {
     private final UserRepository userRepository;
     private final FanProfileRepository fanProfileRepository;
     private final ManagerProfileRepository managerProfileRepository;
+    private final ArtistProfileRepository artistProfileRepository;
     private final RefreshTokenService refreshTokenService;
+    private final EmailVerificationService emailVerificationService;
 
     // 통합 로그인
     public LoginResponseDto login(LoginRequestDto request) {
@@ -209,6 +215,46 @@ public class AuthService {
 
         // 회원가입 후 인증상태 삭제
         redisTemplate.delete("email_verified:" + request.getEmail());
+
+        return SignupResponseDto.builder().uuid(uuid).build();
+    }
+
+    // 아티스트 계정생성
+    @Transactional
+    public SignupResponseDto artistSignup(ArtistSignupRequestDto request, String managerUuid) {
+        if (userRepository.existsByEmail(request.getEmail())) {
+            throw new BaseException(BaseResponseStatus.DUPLICATED_USER);
+        }
+
+        // UUID 생성
+        String uuid = UUID.randomUUID().toString();
+
+        // 비밀번호 생성
+        String password = PasswordGenerator.generate();
+
+        // User Entity 생성 및 저장
+        User user = User.builder()
+                .uuid(uuid)
+                .name(request.getName())
+                .email(request.getEmail())
+                .password(passwordEncoder.encode(password))
+                .type(UserType.ARTIST)
+                .provider(Provider.NONE)
+                .build();
+
+        userRepository.save(user);
+
+        // ArtistProfile Entity 생성 및 저장
+        ArtistProfile artistProfile = ArtistProfile.builder()
+                .uuid(uuid)
+                .managerUuid(managerUuid)
+                .profileImg(request.getProfileImg())
+                .build();
+
+        artistProfileRepository.save(artistProfile);
+
+        // 비밀번호 이메일 전송
+        emailVerificationService.sendPassword(user.getEmail(), password);
 
         return SignupResponseDto.builder().uuid(uuid).build();
     }

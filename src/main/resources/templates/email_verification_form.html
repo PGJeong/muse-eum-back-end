@@ -1,22 +1,28 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8">
-  <title>MUSE:EUM 이메일 인증</title>
+    <meta charset="UTF-8">
+    <title>MUSE:EUM 이메일 인증</title>
 </head>
 <body style="background-color: #f9f9f9; font-family: 'Noto Sans KR', sans-serif; font-size: 16px; line-height: 1.6; margin: 0; padding: 0; text-align: center;">
-  <div style="width: 100%; max-width: 640px; margin: 0 auto;">
-    <div style="text-align: center;">
-      <img src="https://file.notion.so/f/f/3682a169-035f-42aa-a739-c285cd5b52c6/e7da35ff-9fd9-4f49-93cc-da520f57097f/museeum-logo-bk.png?table=block&id=242193ae-8a42-807c-bfd1-c126979f16d1&spaceId=3682a169-035f-42aa-a739-c285cd5b52c6&expirationTimestamp=1754056800000&signature=uLcdEKAFc-7oNErOSrfIkZfZqTLrYR5j618Qmkh-Guo&downloadName=museeum-logo-bk.png" alt="로고" style="width: 400px; margin: 40px auto;">
-    </div>
-    <div style="background-color: #fff; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.2); margin: 40px auto; padding: 40px; max-width: 500px;">
-      <h2 style="font-size: 24px; font-weight: 700; margin-top: 0;">MUSE:EUM 이메일 인증</h2>
-      <p style="font-size: 16px; margin: 20px 0;">아래의 인증코드를 확인해 주세요.</p>
-      <div style="background-color: #000; border-radius: 4px; color: #fff; display: inline-block; font-size: 28px; font-weight: 700; padding: 10px 20px; margin: 20px 0;">${code}</div>
+<div style="width: 100%; max-width: 640px; margin: 0 auto;">
+    <div style="text-align: left;">
+        <img src="https://edu.ssafy.com/asset/images/logo.png" alt="MUSE:EUM logo"
+             style="height: 80px; margin: 20px auto;">
     </div>
     <div style="color: #999; font-size: 14px; margin: 40px auto;">
-      <p style="margin: 0;">본 인증코드는 발송시점으로부터 3분간 유효합니다.</p>
+        <p style="margin: 0;">[memo] 나중에 S3에 로고파일 올리고, 싸피로고 대신 우리로고로 바꿔야됨 ㅇㅇ</p>
     </div>
-  </div>
+    <div style="background-color: #fff; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.2); margin: 40px auto; padding: 40px; max-width: 500px;">
+        <h2 style="font-size: 24px; font-weight: 700; margin-top: 0;">MUSE:EUM 이메일 인증</h2>
+        <p style="font-size: 16px; margin: 20px 0;">아래의 인증코드를 확인해 주세요.</p>
+        <div style="background-color: #000; border-radius: 4px; color: #fff; display: inline-block; font-size: 28px; font-weight: 700; padding: 10px 20px; margin: 20px 0;">
+            ${code}
+        </div>
+    </div>
+    <div style="color: #999; font-size: 14px; margin: 40px auto;">
+        <p style="margin: 0;">본 인증코드는 발송시점으로부터 3분간 유효합니다.</p>
+    </div>
+</div>
 </body>
 </html>

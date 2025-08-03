@@ -1,5 +1,6 @@
 package com.muse_eum.app.auth.controller;
 
+import com.muse_eum.app.auth.dto.ArtistSignupRequestDto;
 import com.muse_eum.app.auth.dto.EmailRequestDto;
 import com.muse_eum.app.auth.dto.EmailVerificationRequestDto;
 import com.muse_eum.app.auth.dto.FanSignupRequestDto;
@@ -7,10 +8,12 @@ import com.muse_eum.app.auth.dto.LoginRequestDto;
 import com.muse_eum.app.auth.dto.LoginResponseDto;
 import com.muse_eum.app.auth.dto.ManagerSignupRequestDto;
 import com.muse_eum.app.auth.dto.SignupResponseDto;
+import com.muse_eum.app.auth.jwt.CustomUserDetails;
 import com.muse_eum.app.auth.service.AuthService;
 import com.muse_eum.app.auth.service.EmailVerificationService;
 import com.muse_eum.app.common.entity.BaseResponse;
 import com.muse_eum.app.common.entity.BaseResponseStatus;
+import com.muse_eum.app.common.enums.UserType;
 import com.muse_eum.app.common.exception.BaseException;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +22,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -139,8 +143,22 @@ public class AuthController {
 
     @PostMapping("/signup/manager")
     @Operation(summary = "매니저 회원가입")
-    public BaseResponse<SignupResponseDto> fanSignup(@RequestBody ManagerSignupRequestDto request) {
+    public BaseResponse<SignupResponseDto> managerSignup(@RequestBody ManagerSignupRequestDto request) {
         SignupResponseDto signupResponse = authService.managerSignup(request);
+
+        return new BaseResponse<>(signupResponse);
+    }
+
+    @PostMapping("signup/artist")
+    @Operation(summary = "아티스트 계정생성")
+    public BaseResponse<SignupResponseDto> artistSignup(@RequestBody ArtistSignupRequestDto request,
+                                                        @AuthenticationPrincipal CustomUserDetails userDetails) {
+        // 매니저 권한 확인
+        if (userDetails.getType() != UserType.MANAGER) {
+            throw new BaseException(BaseResponseStatus.NO_ACCESS_AUTHORITY);
+        }
+
+        SignupResponseDto signupResponse = authService.artistSignup(request, userDetails.getUuid());
 
         return new BaseResponse<>(signupResponse);
     }
