@@ -1,16 +1,22 @@
 package com.muse_eum.app.artist.controller;
 
-import com.muse_eum.app.artist.dto.request.TranscriptionRequest;
 import com.muse_eum.app.common.entity.BaseResponse;
 import io.swagger.v3.oas.annotations.Operation;
+import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
-import java.util.*;
 
 @RequiredArgsConstructor
 @RestController
@@ -34,24 +40,6 @@ public class ArtistApiController {
                 "groupName", "태희와 아이들",
                 "content", content
         ));
-    }
-
-    @Operation(summary = "아티스트 계정 생성(매니저)")
-    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public BaseResponse<?> registArtist(
-            @RequestPart String name,
-            @RequestPart String email,
-            @RequestPart MultipartFile profileImg,
-            @AuthenticationPrincipal UserDetails user
-    ) {
-        Map<String, String> data = Map.of(
-                "uuid", "5a7f23de-3b3a-487a-bd5c-1234567890ab",
-                "name", "이태희",
-                "email", "taehee@ssafy.com",
-                "profileImg", "https://image.ssafy.com/artists/1.jpg",
-                "password", "asdf1234"
-        );
-        return new BaseResponse<>(data);
     }
 
     @Operation(summary = "아티스트 계정 삭제(매니저)")
