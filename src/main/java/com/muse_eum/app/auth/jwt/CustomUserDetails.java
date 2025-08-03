@@ -7,6 +7,7 @@ import java.util.Collection;
 import java.util.Collections;
 import lombok.Getter;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 @Getter
@@ -32,7 +33,8 @@ public class CustomUserDetails implements UserDetails {
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return Collections.singleton(() -> type.name());
+        String roleName = "ROLE_" + type.name();
+        return Collections.singletonList(new SimpleGrantedAuthority(roleName));
     }
 
     @Override

@@ -1,13 +1,18 @@
 package com.muse_eum.app.common.config;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.muse_eum.app.auth.jwt.JwtTokenProvider;
 import com.muse_eum.app.auth.jwt.JwtVerificationFilter;
 import com.muse_eum.app.auth.service.CustomUserDetailsService;
+import com.muse_eum.app.common.entity.BaseResponse;
+import com.muse_eum.app.common.entity.BaseResponseStatus;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -17,6 +22,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 
 @Configuration
 @RequiredArgsConstructor
+@EnableMethodSecurity(prePostEnabled = true) // @PreAuthorize 사용 위해
 public class SecurityConfig {
 
     private final JwtTokenProvider jwtTokenProvider;
@@ -56,6 +62,22 @@ public class SecurityConfig {
                         .requestMatchers("/artist/**").hasRole("ARTIST")
                         .requestMatchers("/manager/**").hasRole("MANAGER")
                         .anyRequest().authenticated()) // 그 외 인증 필요
+                .exceptionHandling(exception -> exception
+                        .authenticationEntryPoint((request, response, authException) -> { // 인증 실패 시 (로그인 필요)
+                            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                            response.setContentType("application/json;charset=UTF-8");
+                            response.getWriter().write(new ObjectMapper().writeValueAsString(
+                                    new BaseResponse<>(BaseResponseStatus.NO_ACCESS_AUTHORITY)
+                            ));
+                        })
+                        .accessDeniedHandler((request, response, accessDeniedException) -> { // 인가 실패 시 (권한이 없는 경우)
+                            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                            response.setContentType("application/json;charset=UTF-8");
+                            response.getWriter().write(new ObjectMapper().writeValueAsString(
+                                    new BaseResponse<>(BaseResponseStatus.NO_ACCESS_AUTHORITY)
+                            ));
+                        })
+                )
                 .addFilterBefore(new JwtVerificationFilter(jwtTokenProvider, customUserDetailsService),
                         UsernamePasswordAuthenticationFilter.class); // JWT 필터 추가
         // JwtVerificationFilter에서 이미 인증객체를 저장했으므로 JwtVerificationFilter는 그냥 통과됨
