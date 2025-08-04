@@ -1,5 +1,7 @@
 package com.muse_eum.app.auth.service;
 
+import com.muse_eum.app.auth.dto.ArtistInfoDto;
+import com.muse_eum.app.auth.dto.ArtistListResponseDto;
 import com.muse_eum.app.auth.dto.ArtistSignupRequestDto;
 import com.muse_eum.app.auth.dto.FanSignupRequestDto;
 import com.muse_eum.app.auth.dto.LoginRequestDto;
@@ -22,6 +24,7 @@ import com.muse_eum.app.common.entity.BaseResponseStatus;
 import com.muse_eum.app.common.enums.Provider;
 import com.muse_eum.app.common.enums.UserType;
 import com.muse_eum.app.common.exception.BaseException;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -257,6 +260,37 @@ public class AuthService {
         emailVerificationService.sendPassword(user.getEmail(), password);
 
         return SignupResponseDto.builder().uuid(uuid).build();
+    }
+
+    // 아티스트 목록조회
+    public ArtistListResponseDto inquiryArtists(String managerUuid) {
+        // 매니저 프로필 조회
+        ManagerProfile managerProfile = managerProfileRepository.findByUuid(managerUuid)
+                .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_USER));
+
+        // 해당 매니저의 아티스트 프로필 조회
+        List<ArtistProfile> artistProfiles = artistProfileRepository.findAllByManagerUuid(managerUuid);
+
+        List<ArtistInfoDto> artistDtoList = artistProfiles.stream()
+                .map(artist -> {
+                    // 아티스트 계정 정보 조회 (User)
+                    User user = userRepository.findByUuid(artist.getUuid())
+                            .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_USER));
+                    return ArtistInfoDto.builder()
+                            .uuid(user.getUuid())
+                            .name(user.getName())
+                            .email(user.getEmail())
+                            .profileImg(artist.getProfileImg())
+                            .build();
+                })
+                .toList();
+
+        // ArtistListResponseDto 객체 리턴
+        return ArtistListResponseDto.builder()
+                .agencyName(managerProfile.getAgencyName())
+                .groupName(managerProfile.getGroupName())
+                .content(artistDtoList)
+                .build();
     }
 
     // 이메일 중복확인
