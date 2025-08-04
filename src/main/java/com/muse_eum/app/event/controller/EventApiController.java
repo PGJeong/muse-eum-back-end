@@ -1,9 +1,12 @@
 package com.muse_eum.app.event.controller;
 
 import com.muse_eum.app.artist.dto.request.TranscriptionRequest;
+import com.muse_eum.app.auth.jwt.CustomUserDetails;
 import com.muse_eum.app.common.entity.BaseResponse;
 import com.muse_eum.app.event.dto.request.EventRegistOrUpdateRequestDto;
 import com.muse_eum.app.event.dto.request.VerificationRequestDto;
+import com.muse_eum.app.event.service.EventService;
+import com.muse_eum.app.room.dto.response.WaitingRoomResponseDto;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,11 +24,18 @@ import java.util.Map;
 @Slf4j
 @RequestMapping("/api/v1/events")
 public class EventApiController {
-//    @Operation(summary = "대기실 생성")
-//    @PostMapping("/{eventId}/waiting-rooms")
-//    public BaseResponse<?> registWaitingRoom(@AuthenticationPrincipal UserDetails user) {
-//
-//    }
+
+    private final EventService eventService;
+
+    @Operation(summary = "대기실 생성")
+    @PostMapping("/{eventId}/waiting-rooms")
+    public BaseResponse<WaitingRoomResponseDto> registWaitingRoom(
+            @PathVariable Long eventId,
+            @AuthenticationPrincipal CustomUserDetails user) {
+        String managerUuid = user.getUuid();
+        WaitingRoomResponseDto response = eventService.createWaitingRoom(eventId, managerUuid);
+        return new BaseResponse<>(response);
+    }
 
     @Operation(summary = "신분증과 회원정보 일치 여부 조회")
     @GetMapping("/verify-identification")
