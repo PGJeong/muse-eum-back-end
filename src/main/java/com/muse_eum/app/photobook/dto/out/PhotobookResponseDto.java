@@ -15,18 +15,12 @@ public class PhotobookResponseDto {
     private Long eventId;
     private String eventName;
 
-    public static PhotobookResponseDto toDTO(Photobook photobook, String eventName) {
-        return PhotobookResponseDto.builder()
-                .photobookId(photobook.getId())
-                .eventId(photobook.getEventId())
-                .eventName(eventName)
+    public static PhotobookResponseVo toVo(PhotobookResponseDto dto) {
+        return PhotobookResponseVo.builder()
+                .photobookId(dto.photobookId)
+                .eventId(dto.getEventId())
+                .eventName(dto.eventName)
                 .build();
     }
 
-    public static PhotobookResponseVo toVo(List<PhotobookResponseDto> photobooks) {
-        return PhotobookResponseVo.builder()
-                .photobookList(photobooks)
-                .totalCount(photobooks.size())
-                .build();
-    }
 }

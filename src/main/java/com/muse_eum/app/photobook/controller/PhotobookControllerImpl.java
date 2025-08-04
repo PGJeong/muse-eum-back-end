@@ -1,20 +1,15 @@
 package com.muse_eum.app.photobook.controller;
 
-import com.muse_eum.app.auth.jwt.CustomUserDetails;
 import com.muse_eum.app.common.entity.BaseResponse;
 import com.muse_eum.app.photobook.dto.out.PhotobookResponseDto;
 import com.muse_eum.app.photobook.service.PhotobookService;
+import com.muse_eum.app.photobook.vo.out.PhotobookListResponseVo;
 import com.muse_eum.app.photobook.vo.out.PhotobookResponseVo;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.MediaType;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
 import java.util.*;
 
 @RequiredArgsConstructor
@@ -37,37 +32,16 @@ public class PhotobookControllerImpl implements PhotobookController {
         return new BaseResponse<>(photobookId);
     }
 
+    @Override
     @Operation(summary = "포토북 목록 조회")
     @GetMapping
-    public BaseResponse<PhotobookResponseVo> getPhotobookList(
+    public BaseResponse<PhotobookListResponseVo> getPhotobookList(
             @RequestParam(required = false) String keyword,
             @RequestHeader("uuid") String uuid) {
-        return new BaseResponse<>(
-                PhotobookResponseDto.toVo(photobookService.getPhotobookList(uuid, keyword))
-        );
+        List<PhotobookResponseVo> vos = photobookService.getPhotobookList(keyword, uuid).stream()
+                .map(PhotobookResponseDto::toVo).toList();
+        return new BaseResponse<>(PhotobookListResponseVo.of(vos));
     }
-
-//    @Operation(summary = "실시간 동시 촬영본 저장")
-//    @PostMapping(value = "/captures/live", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-//    public BaseResponse<?> registLivePhoto(
-//            @RequestPart Long photobookId,
-//            @RequestPart String artistUuid,
-//            @RequestPart MultipartFile image,
-//            @AuthenticationPrincipal UserDetails user
-//    ) {
-//        return new BaseResponse<>("촬영본 저장 성공");
-//    }
-//
-//    @Operation(summary = "웃음 탐지 촬영본 저장(8장)")
-//    @PostMapping(value = "/captures/smile", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-//    public BaseResponse<?> registSmilePhoto(
-//            @RequestPart Long photobookId,
-//            @RequestPart String artistUuid,
-//            @RequestPart List<MultipartFile> images,
-//            @AuthenticationPrincipal UserDetails user
-//    ) {
-//        return new BaseResponse<>("촬영본 저장 성공");
-//    }
 //
 //    @Operation(summary = "영상통화 녹화 저장")
 //    @PostMapping(value = "/{photobookId}/recording", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
