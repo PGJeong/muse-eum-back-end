@@ -1,5 +1,6 @@
 package com.muse_eum.app.auth.controller;
 
+import com.muse_eum.app.auth.dto.ArtistListResponseDto;
 import com.muse_eum.app.auth.dto.ArtistSignupRequestDto;
 import com.muse_eum.app.auth.dto.EmailRequestDto;
 import com.muse_eum.app.auth.dto.EmailVerificationRequestDto;
@@ -24,6 +25,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.CookieValue;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -39,8 +41,7 @@ public class AuthController {
 
     private final AuthService authService;
     private final EmailVerificationService emailVerificationService;
-
-
+    
     @PostMapping("/login")
     @Operation(summary = "통합 로그인")
     public ResponseEntity<BaseResponse<LoginResponseDto>> login(@RequestBody LoginRequestDto request) {
@@ -149,7 +150,7 @@ public class AuthController {
         return new BaseResponse<>(signupResponse);
     }
 
-    @PostMapping("signup/artist")
+    @PostMapping("/signup/artist")
     @Operation(summary = "아티스트 계정생성")
     @PreAuthorize("hasRole('MANAGER')")
     public BaseResponse<SignupResponseDto> artistSignup(@RequestBody ArtistSignupRequestDto request,
@@ -157,5 +158,14 @@ public class AuthController {
         SignupResponseDto signupResponse = authService.artistSignup(request, userDetails.getUuid());
 
         return new BaseResponse<>(signupResponse);
+    }
+
+    @GetMapping("/inquiry/artist_list")
+    @Operation(summary = "아티스트 목록조회")
+    @PreAuthorize("hasRole('MANAGER')")
+    public BaseResponse<ArtistListResponseDto> inquiryArtists(@AuthenticationPrincipal CustomUserDetails userDetails) {
+        ArtistListResponseDto artistListResponse = authService.inquiryArtists(userDetails.getUuid());
+
+        return new BaseResponse<>(artistListResponse);
     }
 }
