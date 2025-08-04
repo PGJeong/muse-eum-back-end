@@ -66,6 +66,9 @@ public enum BaseResponseStatus {
     NO_EXIST_EVENT(HttpStatus.NOT_FOUND, false, 2601, "존재하지 않는 이벤트입니다."),
     FORBIDDEN_EVENT(HttpStatus.FORBIDDEN, false, 2602, "해당 이벤트에 접근 권한이 없습니다."),
     NO_EXIST_SESSION(HttpStatus.NOT_FOUND, false, 2603, "존재하지 않는 세션입니다."),
+    FORBIDDEN_SESSION(HttpStatus.FORBIDDEN, false, 2604, "이미 종료된 세션입니다."),
+    DUPLICATE_WAITING_ROOM(HttpStatus.CONFLICT, false, 2605, "이미 만들어진 세션입니다"),
+    OPENVIDU_EXCEPTION(HttpStatus.INTERNAL_SERVER_ERROR, false, 2606, "OPENVIDU 관련 에러"),
     /**
      * 3000: product service error
      */

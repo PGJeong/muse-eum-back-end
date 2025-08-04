@@ -1,6 +1,9 @@
 package com.muse_eum.app.room.controller;
 
+import com.muse_eum.app.auth.jwt.CustomUserDetails;
 import com.muse_eum.app.common.entity.BaseResponse;
+import com.muse_eum.app.room.dto.SessionResponseDto;
+import com.muse_eum.app.room.service.RoomService;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -15,55 +18,42 @@ import java.util.*;
 @Slf4j
 @RequestMapping("/api/v1/rooms")
 public class RoomApiController {
+
+    private final RoomService roomService;
+
     @Operation(summary = "영상통화 세션 생성 (매니저)")
     @PostMapping("/events/{eventId}")
-    public BaseResponse<?> createRoom(
+    public BaseResponse<SessionResponseDto> createRoom(
             @PathVariable Long eventId,
-            @AuthenticationPrincipal UserDetails user
+            @AuthenticationPrincipal CustomUserDetails user
     ) {
+        String managerUuid = user.getUuid();
+        SessionResponseDto response = roomService.createEventSession(eventId, managerUuid);
+        return new BaseResponse<>(response);
 
-        List<Map<String, Object>> rooms = List.of(
-                Map.of(
-                        "roomId", "video_session:13:f47ac10b-58cc-4372-a567-0e02b2c3d479",
-                        "artist_uuid", "woeiruadk-jli-aeu-lierl",
-                        "artist_name", "태희",
-                        "order", 1
-                ),
-                Map.of(
-                        "roomId", "video_session:13:f47ac10b-58cc-4372-a567-0e02b2c3d478",
-                        "artist_uuid", "w789iruadk-jli-aeu-lierl",
-                        "artist_name", "유진",
-                        "order", 2
-                ),
-                Map.of(
-                        "roomId", "video_session:13:f47ac10b-58cc-4372-a567-0e02b2c3d477",
-                        "artist_uuid", "2345weiruadk-jli-aeu-lierl",
-                        "artist_name", "가람",
-                        "order", 3
-                )
-        );
-
-        Map<String, Object> data = Map.of(
-                "callTime", 90,
-                "breaktime", 10,
-                "eventId", 1,
-                "eventName", "태희의 애착인형 미니앨범 10집 알라딘 팬사인회",
-                "rooms", rooms
-        );
-
-        return new BaseResponse<>(data);
     }
 
-    @Operation(summary = "영상통화 세션 조회 (아티스트)")
+    @Operation(summary = "영상통화 세션 connection 토큰 발급 (아티스트)")
     @GetMapping("/events/{eventId}")
-    public BaseResponse<?> getRoomByEventId(@PathVariable Long eventId) {
-        Map<String, Object> room = Map.of(
-                "roomId", "video_session:13:f47ac10b-58cc-4372-a567-0e02b2c3d478",
-                "artist_uuid", "w789iruadk-jli-aeu-lierl",
-                "artist_name", "유진",
-                "order", 2
-        );
-        return new BaseResponse<>(Map.of("room", room));
+    public BaseResponse<String> getRoomByEventId(
+            @PathVariable Long eventId,
+            @AuthenticationPrincipal CustomUserDetails user
+    ) {
+        String artistUuid = user.getUuid();
+        String token = roomService.createArtistConnectionToken(eventId, artistUuid);
+        return new BaseResponse<>(token);
+    }
+
+    @Operation
+    @GetMapping("/events/{eventId}/artists/{artistUuid}")
+    public BaseResponse<?> getRoomConnectionWithFan(
+            @PathVariable Long eventId,
+            @PathVariable String artistUuid,
+            @AuthenticationPrincipal CustomUserDetails user
+    ) {
+        String fanUuid = user.getUuid();
+//        String token = roomService.createArtistConnectionToken()
+        return null; 
     }
 
 
