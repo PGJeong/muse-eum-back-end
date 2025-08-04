@@ -1,17 +1,19 @@
 package com.muse_eum.app.photobook.service;
 
-import com.muse_eum.app.common.enums.ImageType;
+import java.io.BufferedReader;
+import java.io.File;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
-import software.amazon.awssdk.services.s3.model.ObjectCannedACL;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 @Service
@@ -36,6 +38,7 @@ public class S3Uploader {
                 .key(fileName)
                 .contentType(file.getContentType())
                 .build();
+        log.info("Content-Type: {}", file.getContentType());
         s3Client.putObject(putObjectRequest, RequestBody.fromBytes(file.getBytes()));
         return getFileUrl(fileName);
     }
@@ -99,6 +102,40 @@ public class S3Uploader {
         }
 
         return null;
+    }
+
+    public double getVideoDurationFromMultipart(MultipartFile file) throws IOException {
+        // 1. MultipartFile → 임시 파일로 저장
+        String ext = StringUtils.getFilenameExtension(file.getOriginalFilename());
+        File tempFile = File.createTempFile("upload-", "." + ext);
+        file.transferTo(tempFile);
+
+        // 2. ffprobe 실행
+        double duration = getVideoDurationInSeconds(tempFile);
+
+        // 3. 임시 파일 삭제
+        tempFile.delete();
+
+        return duration;
+    }
+
+    public double getVideoDurationInSeconds(File videoFile) throws IOException {
+        ProcessBuilder pb = new ProcessBuilder(
+//                "/usr/bin/ffprobe", //ffprobe 실행파일의 절대경로 - ubuntu
+                "ffprobe",
+                "-v", "error",
+                "-show_entries", "format=duration",
+                "-of", "default=noprint_wrappers=1:nokey=1",
+                videoFile.getAbsolutePath()
+        );
+
+        Process process = pb.start();
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
+            String line = reader.readLine();
+            return line != null ? Double.parseDouble(line.trim()) : 0.0;
+        } catch (Exception e) {
+            throw new IOException("ffprobe 실행 실패", e);
+        }
     }
 
 }
