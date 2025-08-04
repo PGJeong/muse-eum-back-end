@@ -13,7 +13,7 @@ import com.muse_eum.app.common.redis.dto.FanStatusDto;
 import com.muse_eum.app.common.redis.dto.VideoSessionDto;
 import com.muse_eum.app.common.redis.service.VideoSessionService;
 import com.muse_eum.app.common.repository.EventArtistRepository;
-import com.muse_eum.app.common.repository.EventRepository;
+import com.muse_eum.app.event.repository.EventRepository;
 import com.muse_eum.app.room.dto.SessionDto;
 import com.muse_eum.app.room.dto.SessionResponseDto;
 import jakarta.transaction.Transactional;

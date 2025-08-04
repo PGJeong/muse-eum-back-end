@@ -66,6 +66,11 @@ dependencies {
 	// redis
 	implementation 'org.springframework.boot:spring-boot-starter-data-redis'
 
+	// openvidu
+	implementation 'io.openvidu:openvidu-java-client:2.31.0'
+	//s3
+	implementation 'io.awspring.cloud:spring-cloud-aws-starter:3.4.0'
+	implementation 'software.amazon.awssdk:s3:2.25.29'
 }
 
 bootJar {
