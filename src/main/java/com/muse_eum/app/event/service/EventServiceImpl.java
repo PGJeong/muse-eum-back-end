@@ -10,7 +10,7 @@ import com.muse_eum.app.common.exception.BaseException;
 import com.muse_eum.app.common.redis.RedisKeyGenerator;
 import com.muse_eum.app.common.redis.dto.WaitingRoomSessionDto;
 import com.muse_eum.app.common.redis.service.WaitingRoomSessionService;
-import com.muse_eum.app.common.repository.EventRepository;
+import com.muse_eum.app.event.repository.EventRepository;
 import com.muse_eum.app.room.dto.response.WaitingRoomResponseDto;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
