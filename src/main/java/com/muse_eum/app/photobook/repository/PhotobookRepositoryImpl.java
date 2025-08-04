@@ -23,12 +23,12 @@ public class PhotobookRepositoryImpl implements PhotobookRepositoryCustom {
     public List<PhotobookResponseDto> findPhotobooks(String uuid, String keyword) {
         BooleanBuilder booleanBuilder = new BooleanBuilder();
         booleanBuilder.and(photobook.fanUuid.eq(uuid));
-        if (keyword!=null && !keyword.isBlank()) {
+        if (keyword != null && !keyword.isBlank()) {
             booleanBuilder.and(event.name.containsIgnoreCase(keyword));
         }
         return queryFactory
                 .select(Projections.constructor(PhotobookResponseDto.class,
-                                photobook.id, photobook.eventId, event.name))
+                        photobook.id, photobook.eventId, event.name))
                 .from(photobook)
                 .join(event).on(photobook.eventId.eq(event.id))
                 .where(booleanBuilder)

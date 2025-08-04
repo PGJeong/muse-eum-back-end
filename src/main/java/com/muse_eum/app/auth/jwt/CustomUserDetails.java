@@ -47,10 +47,6 @@ public class CustomUserDetails implements UserDetails {
         return email; // 인증 시 식별자
     }
 
-    public String getUUID() {
-        return uuid;
-    }
-
     @Override
     public boolean isAccountNonExpired() {
         return true;

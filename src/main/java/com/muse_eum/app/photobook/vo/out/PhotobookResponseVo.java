@@ -8,6 +8,8 @@ import lombok.Getter;
 @Builder
 @Getter
 public class PhotobookResponseVo {
-    private int totalCount;
-    private List<PhotobookResponseDto> photobookList;
+    private Long photobookId;
+    private Long eventId;
+    private String eventName;
+
 }

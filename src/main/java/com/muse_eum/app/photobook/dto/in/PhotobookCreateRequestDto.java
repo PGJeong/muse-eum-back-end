@@ -12,7 +12,6 @@ public class PhotobookCreateRequestDto {
         return Photobook.builder()
                 .fanUuid(uuid)
                 .eventId(eventId)
-                .createdAt(LocalDateTime.now())
                 .build();
     }
 }

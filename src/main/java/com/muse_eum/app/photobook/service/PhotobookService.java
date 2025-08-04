@@ -6,5 +6,6 @@ import java.util.List;
 
 public interface PhotobookService {
     Long createPhotobook(Long eventId, String uuid);
+
     List<PhotobookResponseDto> getPhotobookList(String uuid, String keyword);
 }
