@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.client.reactive.ReactorClientHttpConnector;
 import org.springframework.web.reactive.function.client.WebClient;
 
@@ -26,6 +27,9 @@ public class WebClientConfig {
     @Value("${openvidu.secret}")
     private String openviduSecret;
 
+    @Value("${openvidu.call_user}")
+    private String openviduUsername;
+
     @Bean
     public WebClient openviduWebClient(HttpClient httpClient  ) {
 
@@ -42,8 +46,11 @@ public class WebClientConfig {
 
         return WebClient.builder()
                 .baseUrl(openviduUrl + "/openvidu/api")
-                .defaultHeaders(header ->
-                        header.setBasicAuth("OPENVIDUAPP", openviduSecret, StandardCharsets.UTF_8))
+                .defaultHeaders(header -> {
+                    header.setBasicAuth(openviduUsername, openviduSecret);
+                    // Content-Type 헤더를 application/json으로 명시적으로 설정
+                    header.set(HttpHeaders.CONTENT_TYPE, "application/json");
+                })
                 .clientConnector(new ReactorClientHttpConnector(httpClient))
                 //.exchangeStrategies(ExchangeStrategies.builder()
                 //      .codecs(c -> c.defaultCodecs().maxInMemorySize(16 * 1024 * 1024))
@@ -53,7 +60,7 @@ public class WebClientConfig {
 
     /* ───── 프로필별 HttpClient ───── */
 
-    /** 운영·스테이징: 정상 TLS 검증 */
+    /** Production/Staging: Normal TLS verification */
     @Bean
     @Profile("prod")
     public HttpClient prodHttpClient() {
@@ -61,21 +68,22 @@ public class WebClientConfig {
                 .responseTimeout(Duration.ofSeconds(5));
     }
 
-    /** 로컬·dev: self-signed 인증서 허용 */
+    /** Local/Dev: Allow self-signed certificates */
     @Bean
-    @Profile("!prod")           // prod 외 모든 프로필
+    @Profile("!prod")           // All profiles except 'prod'
     public HttpClient devHttpClient() {
         SslContext sslCtx;
         try {
+            // Allow self-signed certificates by trusting an insecure trust manager
             sslCtx = SslContextBuilder.forClient()
-                    .trustManager(InsecureTrustManagerFactory.INSTANCE) // self-signed 허용
+                    .trustManager(InsecureTrustManagerFactory.INSTANCE)
                     .build();
         } catch (SSLException e) {
-            throw new IllegalStateException("Failed to create SSL context for dev", e);
+            throw new IllegalStateException("Failed to create SSL context for dev environment", e);
         }
 
         return HttpClient.create()
-                .secure(ssl -> ssl.sslContext(sslCtx))
+                .secure(ssl -> ssl.sslContext(sslCtx)) // Apply the insecure SSL context
                 .responseTimeout(Duration.ofSeconds(5));
     }
 

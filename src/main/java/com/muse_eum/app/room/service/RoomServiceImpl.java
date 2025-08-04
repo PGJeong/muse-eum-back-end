@@ -9,6 +9,7 @@ import com.muse_eum.app.common.entity.BaseResponseStatus;
 import com.muse_eum.app.common.enums.SessionStatus;
 import com.muse_eum.app.common.exception.BaseException;
 import com.muse_eum.app.common.redis.RedisKeyGenerator;
+import com.muse_eum.app.common.redis.dto.FanStatusDto;
 import com.muse_eum.app.common.redis.dto.VideoSessionDto;
 import com.muse_eum.app.common.redis.service.VideoSessionService;
 import com.muse_eum.app.common.repository.EventArtistRepository;
@@ -35,11 +36,11 @@ public class RoomServiceImpl implements RoomService {
 
     @Override
     @Transactional
-    public SessionResponseDto createEventSession(Long eventId, String managerUuId) {
+    public SessionResponseDto createEventSession(Long eventId, String managerUuid) {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_EVENT));
 
-        if (!event.getManagerUuid().equals(managerUuId)) {
+        if (!event.getManagerUuid().equals(managerUuid)) {
             throw new BaseException(BaseResponseStatus.FORBIDDEN_EVENT);
         }
         // 행사 참여 아티스트 목록 조회
@@ -70,6 +71,30 @@ public class RoomServiceImpl implements RoomService {
         videoSessionService.updateVideoSession(eventId, artistUuid, sessionDto);
 
         log.info("Artist {} joined session {} (event {})", artistUuid, sessionDto.getRoomId(), eventId);
+        return token;
+    }
+
+    @Override
+    public String createFanConnectionToken(Long eventId, String artistUuid,String fanUuid) {
+        VideoSessionDto sessionDto = videoSessionService
+                .getVideoSession(eventId, artistUuid)
+                .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_SESSION));
+
+        // connection token 요청
+        ConnectionObjectDto connection = openViduClient.createConnection(sessionDto.getRoomId(),ROLE_PUBLISHER, artistUuid);
+        String token = connection.getToken();
+
+        // redis 상태 업데이트
+        FanStatusDto fanStatus = FanStatusDto.builder()
+                .currentMeetingSession(sessionDto.getRoomId())
+                .currentArtistUuid(artistUuid)
+                .build();
+
+        // 세션 상태와 입장 후 활성화 시간은 웹훅으로 실제 세션에 입장했을 때 변경
+        
+
+
+
         return token;
     }
 
