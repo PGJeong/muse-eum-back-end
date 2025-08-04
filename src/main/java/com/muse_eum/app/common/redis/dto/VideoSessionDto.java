@@ -17,7 +17,6 @@ public class VideoSessionDto {
     private String roomId;
     private Long eventId;
     private String artistUuid;
-//    private String fanUuid;
     private SessionStatus status;
     private String connectionId;
     private Long createdAt;
@@ -27,14 +26,13 @@ public class VideoSessionDto {
     // Map으로 변환
     public Map<String, Object> toMap() {
         Map<String, Object> map = new HashMap<>();
-        map.put("room_id", roomId);
-        map.put("event_id", eventId);
-        map.put("artist_uuid", artistUuid);
-//        map.put("fan_uuid", fanUuid);
+        map.put("roomId", roomId);
+        map.put("eventId", eventId);
+        map.put("artistUuid", artistUuid);
         map.put("status", status);
         map.put("connectionId", connectionId);
-        map.put("created_at", createdAt != null ? createdAt.toString() : null);
-        map.put("active_at", activeAt != null ? activeAt.toString() : null);
+        map.put("createdAt", createdAt);
+        map.put("activeAt", activeAt);
         map.put("recording", recording);
         return map;
     }

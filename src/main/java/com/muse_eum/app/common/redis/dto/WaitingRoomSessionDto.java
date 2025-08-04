@@ -24,12 +24,13 @@ public class WaitingRoomSessionDto {
 
     public Map<String, Object> toMap() {
         Map<String, Object> map = new HashMap<>();
-        map.put("waiting_room_id", waitingRoomId);
-        map.put("event_id", eventId);
+        map.put("waitingRoomId", waitingRoomId);
+        map.put("eventId", eventId);
+        map.put("managerUuid", managerUuid);
         map.put("status", status);
-        map.put("created_at", createdAt != null ? createdAt.toString() : null);
-        map.put("active_at", activeAt != null ? activeAt.toString() : null);
-        map.put("waiting_room_queue_key", waitingRoomQueueKey);
+        map.put("createdAt", createdAt);
+        map.put("activeAt", activeAt);
+        map.put("waitingRoomQueueKey", waitingRoomQueueKey);
         return map;
     }
 
