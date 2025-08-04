@@ -42,19 +42,7 @@ public class PhotobookControllerImpl implements PhotobookController {
                 .map(PhotobookResponseDto::toVo).toList();
         return new BaseResponse<>(PhotobookListResponseVo.of(vos));
     }
-//
-//    @Operation(summary = "영상통화 녹화 저장")
-//    @PostMapping(value = "/{photobookId}/recording", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-//    public BaseResponse<?> registVideoRecording(
-//            @PathVariable Long photobookId,
-//            @RequestPart String artistUuid,
-//            @RequestPart MultipartFile video,
-//            @RequestPart String type,
-//            @AuthenticationPrincipal UserDetails user
-//    ) {
-//
-//        return new BaseResponse<>("녹화본 저장 성공");
-//    }
+
 //
 //
 //
