@@ -3,6 +3,7 @@ package com.muse_eum.app.common.redis;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.ZSetOperations;
 import org.springframework.stereotype.Component;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
@@ -83,6 +84,25 @@ public class RedisHandler {
     public Object getZSetFirstElement(String key) {
         Set<Object> elements = redisTemplate.opsForZSet().range(key, 0, 0);
         return (elements != null && !elements.isEmpty()) ? elements.iterator().next() : null;
+    }
+
+    public Map<String, Object> getZSetFirstElementWithScore(String key) {
+        // ZSET의 rangeWithScores를 사용하여 인덱스 0부터 0까지 (첫 번째 요소)를 score와 함께 조회합니다.
+        Set<ZSetOperations.TypedTuple<Object>> firstElement = redisTemplate.opsForZSet().rangeWithScores(key, 0, 0);
+
+        // 조회된 결과가 없거나 비어있는 경우
+        if (firstElement == null || firstElement.isEmpty()) {
+            return Collections.emptyMap();
+        }
+
+        // 결과는 Set 형태로 반환되지만, 요청 범위가 0-0이므로 요소는 하나만 있습니다.
+        ZSetOperations.TypedTuple<Object> tuple = firstElement.iterator().next();
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("member", tuple.getValue());
+        result.put("score", tuple.getScore());
+
+        return result;
     }
 
     /**

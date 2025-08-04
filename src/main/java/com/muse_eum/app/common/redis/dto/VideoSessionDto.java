@@ -4,6 +4,7 @@ import com.muse_eum.app.common.enums.SessionStatus;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 
 import java.time.LocalDateTime;
 import java.util.*;
@@ -11,6 +12,7 @@ import java.util.*;
 @Getter
 @Setter
 @Builder
+@ToString
 public class VideoSessionDto {
     private String roomId;
     private Long eventId;

@@ -1,6 +1,7 @@
 package com.muse_eum.app.room.controller;
 
 import com.muse_eum.app.auth.jwt.CustomUserDetails;
+import com.muse_eum.app.common.WebClient.openvidu.dto.ConnectionObjectDto;
 import com.muse_eum.app.common.entity.BaseResponse;
 import com.muse_eum.app.room.dto.SessionResponseDto;
 import com.muse_eum.app.room.service.RoomService;
@@ -35,62 +36,40 @@ public class RoomApiController {
 
     @Operation(summary = "영상통화 세션 connection 토큰 발급 (아티스트)")
     @GetMapping("/events/{eventId}")
-    public BaseResponse<String> getRoomByEventId(
+    public BaseResponse<ConnectionObjectDto> getRoomByEventId(
             @PathVariable Long eventId,
             @AuthenticationPrincipal CustomUserDetails user
     ) {
         String artistUuid = user.getUuid();
-        String token = roomService.createArtistConnectionToken(eventId, artistUuid);
-        return new BaseResponse<>(token);
+        ConnectionObjectDto connection = roomService.createArtistConnectionToken(eventId, artistUuid);
+        return new BaseResponse<>(connection);
     }
 
-    @Operation
+    @Operation(summary = "영상통화 세션 connection 토큰 발급 (팬)")
+    // 요청 eventId, artistUuid로 받을지, roomId로 받을지 고민..
     @GetMapping("/events/{eventId}/artists/{artistUuid}")
-    public BaseResponse<?> getRoomConnectionWithFan(
+    public BaseResponse<ConnectionObjectDto> getRoomConnectionWithFan(
             @PathVariable Long eventId,
             @PathVariable String artistUuid,
             @AuthenticationPrincipal CustomUserDetails user
     ) {
         String fanUuid = user.getUuid();
-//        String token = roomService.createArtistConnectionToken()
-        return null; 
+        ConnectionObjectDto connection = roomService.createFanConnectionToken(eventId, artistUuid, fanUuid);
+        return null;
     }
 
 
-
-    @Operation(summary = "팬 대기실 입장")
+    @Operation(summary = "팬 대기실 입장 토큰 발행 ")
     @PostMapping("/waiting-room/events/{eventId}")
-    public BaseResponse<?> enterWaitingRoom(@PathVariable Long eventId,
+    public BaseResponse<ConnectionObjectDto> enterWaitingRoom(@PathVariable Long eventId,
                                             @AuthenticationPrincipal CustomUserDetails user) {
 
         String fanUuid = user.getUuid();
-        
+        ConnectionObjectDto connection = roomService.createFanConnectionTokenInWaitingroom(eventId, fanUuid);
 
-        List<Map<String, Object>> scripts = List.of(
-                Map.of("scriptId", 12, "artistName", "태희", "content", "작성한 대본 내용임다.."),
-                Map.of("scriptId", 13, "artistName", "유진", "content", "유진 언니 멋잇어요~~"),
-                Map.of("scriptId", 14, "artistName", "가람", "content", "헤어지자고 너누군데? 해주세여~~")
-        );
-
-        Map<String, Object> status = Map.of(
-                "currentStatus", "WAITING_ROOM",
-                "nextArtistUuid", "sefjhwekjdf:123jh:23jh1",
-                "nextArtistName", "태희",
-                "nextRoomId", "다음 영상통화 세션 Id"
-        );
-
-        Map<String, Object> data = Map.of(
-                "fan_uuid", "sjafhweikhfwj:23412hj:werjk2",
-                "fanName", "신영",
-                "fanNickname", "영",
-                "order", 30,
-                "status", status,
-                "scripts", scripts,
-                "photobookId", 13
-        );
-
-        return new BaseResponse<>(data);
+        return new BaseResponse<>(connection);
     }
+
     @Operation(summary = "팬 진행 상태 정보 요청")
     @GetMapping("/fans/current-status")
     public BaseResponse<?> getFanStatus(@AuthenticationPrincipal UserDetails user) {

@@ -32,6 +32,13 @@ public class FanStatusDto {
         map.put("remaining_fans", remainingFans);
         return map;
     }
+
+    public static FanStatusDto setFanStatusEnteredWaitingRoom() {
+        return FanStatusDto.builder()
+                .currentStatus(FanStatus.WAITING_ROOM)
+                .build();
+
+    }
 }
 
 enum FanStatus {

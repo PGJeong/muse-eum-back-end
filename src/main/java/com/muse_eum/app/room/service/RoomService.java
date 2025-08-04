@@ -1,12 +1,12 @@
 package com.muse_eum.app.room.service;
 
+import com.muse_eum.app.common.WebClient.openvidu.dto.ConnectionObjectDto;
 import com.muse_eum.app.room.dto.SessionResponseDto;
 
 
 public interface RoomService {
     public SessionResponseDto createEventSession(Long eventId, String managerUuid);
-    public String createArtistConnectionToken(Long eventId, String artistUuid);
-    public String createFanConnectionToken (Long eventId, String artistUuid, String fanUuid);
-    public String createFanConnectionTokenInWaitingroom(Long eventId);
-
+    public ConnectionObjectDto createArtistConnectionToken(Long eventId, String artistUuid);
+    public ConnectionObjectDto createFanConnectionToken (Long eventId, String artistUuid, String fanUuid);
+    public ConnectionObjectDto createFanConnectionTokenInWaitingroom(Long eventId, String fanUuid);
 }

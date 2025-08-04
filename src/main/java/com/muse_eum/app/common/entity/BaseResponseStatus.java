@@ -103,6 +103,10 @@ public enum BaseResponseStatus {
 
     // OpenVidu
     OPENVIDU_API_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, false, 6000, "OpenVidu Exception."),
+
+    // REDIS
+    REDIS_CONNECTION_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, false, 6002, "Redis Connection Error"),
+
     /**
      * 7000: review service error
      */
