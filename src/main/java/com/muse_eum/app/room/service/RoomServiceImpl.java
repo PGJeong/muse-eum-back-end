@@ -11,7 +11,9 @@ import com.muse_eum.app.common.exception.BaseException;
 import com.muse_eum.app.common.redis.RedisKeyGenerator;
 import com.muse_eum.app.common.redis.dto.FanStatusDto;
 import com.muse_eum.app.common.redis.dto.VideoSessionDto;
+import com.muse_eum.app.common.redis.dto.WaitingRoomSessionDto;
 import com.muse_eum.app.common.redis.service.VideoSessionService;
+import com.muse_eum.app.common.redis.service.WaitingRoomSessionService;
 import com.muse_eum.app.common.repository.EventArtistRepository;
 import com.muse_eum.app.common.repository.EventRepository;
 import com.muse_eum.app.room.dto.SessionDto;
@@ -30,6 +32,7 @@ public class RoomServiceImpl implements RoomService {
     private final EventArtistRepository eventArtistRepository;
     private final VideoSessionService videoSessionService;
     private final OpenViduClient openViduClient;
+    private final WaitingRoomSessionService waitingRoomSessionService;
 
     private final String ROLE_PUBLISHER = "PUBLISHER";
     private final String ROLE_SUBSCRIBER = "SUBSCRIBER";
@@ -96,6 +99,18 @@ public class RoomServiceImpl implements RoomService {
 
 
         return token;
+    }
+
+    @Override
+    public String createFanConnectionTokenInWaitingroom(Long eventId, String fanUuid) {
+        WaitingRoomSessionDto waitingRoom = waitingRoomSessionService.getWaitingRoomSession(eventId)
+                .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_SESSION));
+        // connection 연결 요청 후 토큰 받아오기
+        // 토큰 받아온 후 팬 상태 변경
+        // 팬 대기실 zset에 추가
+        // 로큰 리턴
+        openViduClient.createConnection(waitingRoom.getWaitingRoomId(), ROLE_SUBSCRIBER, fanUuid);
+        return "";
     }
 
     private SessionDto createAndStoreSession(Long eventId, EventArtist artist) {

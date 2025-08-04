@@ -61,7 +61,10 @@ public class RoomApiController {
     @Operation(summary = "팬 대기실 입장")
     @PostMapping("/waiting-room/events/{eventId}")
     public BaseResponse<?> enterWaitingRoom(@PathVariable Long eventId,
-                                            @AuthenticationPrincipal UserDetails user) {
+                                            @AuthenticationPrincipal CustomUserDetails user) {
+
+        String fanUuid = user.getUuid();
+        
 
         List<Map<String, Object>> scripts = List.of(
                 Map.of("scriptId", 12, "artistName", "태희", "content", "작성한 대본 내용임다.."),
