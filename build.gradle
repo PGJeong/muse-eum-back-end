@@ -66,19 +66,15 @@ dependencies {
     // redis
     implementation 'org.springframework.boot:spring-boot-starter-data-redis'
 
-<<<<<<< HEAD
     // openvidu
     implementation 'io.openvidu:openvidu-java-client:2.31.0'
 
     // websocket
     implementation 'org.springframework.boot:spring-boot-starter-websocket'
-=======
-	// openvidu
-	implementation 'io.openvidu:openvidu-java-client:2.31.0'
-	//s3
-	implementation 'io.awspring.cloud:spring-cloud-aws-starter:3.4.0'
-	implementation 'software.amazon.awssdk:s3:2.25.29'
->>>>>>> 8ace730aaeeb4e5fc4037f25103cb059b09ee0d6
+
+    //s3
+    implementation 'io.awspring.cloud:spring-cloud-aws-starter:3.4.0'
+    implementation 'software.amazon.awssdk:s3:2.25.29'
 }
 
 bootJar {
