@@ -14,10 +14,10 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 public class SseController {
     private final SseEmitterService sseEmitterService;
 
-    @GetMapping(value = "/subscribe", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public SseEmitter subscribe(@AuthenticationPrincipal CustomUserDetails user) {
+    @GetMapping(value = "/subscribe/events/{eventId}", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter subscribe(@PathVariable Long eventId, @AuthenticationPrincipal CustomUserDetails user) {
         String userUuid = user.getUuid();
-        return sseEmitterService.subscribe(userUuid);
+        return sseEmitterService.subscribe(eventId, userUuid);
     }
 
     // 클라이언트가 서버에게 "~~이벤트를 다른 클라이언트(구독 중인 클라이언트)에게 보내주세요" 라고 요청하는 기능
