@@ -81,7 +81,7 @@ public class SecurityConfig {
                             ));
                         })
                 )
-                .addFilterBefore(new JwtVerificationFilter(jwtTokenProvider, customUserDetailsService),
+                .addFilterBefore(new JwtVerificationFilter(jwtTokenProvider),
                         UsernamePasswordAuthenticationFilter.class); // JWT 필터 추가
         // JwtVerificationFilter에서 이미 인증객체를 저장했으므로 JwtVerificationFilter는 그냥 통과됨
 
