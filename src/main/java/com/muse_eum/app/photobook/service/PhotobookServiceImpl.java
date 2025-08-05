@@ -27,14 +27,17 @@ public class PhotobookServiceImpl implements PhotobookService {
     private final PhotobookRepository photobookRepository;
     private final UserRepository userRepository;
     private final PhotobookRepositoryCustom photobookRepositoryCustom;
+    private final EventRepository eventRepository;
 
     @Override
     public Long createPhotobook(Long eventId, String uuid) {
-        System.out.println(uuid);
         User user = userRepository.findByUuid(uuid).orElseThrow(
                 () -> new BaseException(BaseResponseStatus.NO_EXIST_USER));
         if (user.getType() != UserType.FAN) {
             throw new BaseException(BaseResponseStatus.NO_ACCESS_AUTHORITY);
+        }
+        if (!eventRepository.existsById(eventId)) {
+            throw new BaseException(BaseResponseStatus.NO_EXIST_EVENT);
         }
         Photobook photobook = photobookRepository.save(PhotobookCreateRequestDto.toEntity(eventId, uuid));
         return photobook.getId();

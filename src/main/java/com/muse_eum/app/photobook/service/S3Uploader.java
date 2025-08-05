@@ -63,7 +63,7 @@ public class S3Uploader {
 
     private String extractFileNameFromUrl(String fileUrl) {
         String baseUrl = String.format("https://%s.s3.%s.amazonaws.com", bucket, region);
-        return fileUrl.replace(baseUrl, "");
+        return fileUrl.replace(baseUrl + "/", "");
     }
 
     public String getImageType(MultipartFile file) {
