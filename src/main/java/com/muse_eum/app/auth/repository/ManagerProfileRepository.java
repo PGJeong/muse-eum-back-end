@@ -6,4 +6,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface ManagerProfileRepository extends JpaRepository<ManagerProfile, Long> {
     Optional<ManagerProfile> findByUuid(String uuid);
+
+    void deleteByUuid(String uuid);
 }

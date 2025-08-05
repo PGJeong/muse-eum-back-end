@@ -297,6 +297,25 @@ public class AuthService {
         return SignupResponseDto.builder().uuid(uuid).build();
     }
 
+    // 회원탈퇴 (팬, 매니저)
+    @Transactional
+    public void deleteAccount(String uuid) {
+        User user = userRepository.findByUuid(uuid)
+                .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_USER));
+
+        switch (user.getType()) {
+            case FAN -> {
+                fanProfileRepository.deleteByUuid(uuid);
+                userRepository.deleteByUuid(uuid);
+            }
+            case MANAGER -> {
+                managerProfileRepository.deleteByUuid(uuid);
+                userRepository.deleteByUuid(uuid);
+            }
+            default -> throw new BaseException(BaseResponseStatus.NO_ACCESS_AUTHORITY);
+        }
+    }
+
     // 아티스트 목록조회
     public ArtistListResponseDto inquiryArtists(String managerUuid) {
         // 매니저 프로필 조회

@@ -26,6 +26,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.CookieValue;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -66,6 +67,7 @@ public class AuthController {
 
     @PostMapping("/logout")
     @Operation(summary = "통합 로그아웃")
+    @PreAuthorize("hasAnyRole('FAN', 'MANAGER', 'ARTIST')")
     public ResponseEntity<BaseResponse<Void>> logout(@CookieValue(value = "refreshToken") String refreshToken) {
         if (refreshToken == null) {
             throw new BaseException(BaseResponseStatus.TOKEN_NOT_VALID);
@@ -89,6 +91,7 @@ public class AuthController {
 
     @PostMapping("/refresh")
     @Operation(summary = "access token 재발급")
+    @PreAuthorize("hasAnyRole('FAN', 'MANAGER', 'ARTIST')")
     public ResponseEntity<BaseResponse<LoginResponseDto>> refresh(
             @CookieValue(value = "refreshToken") String refreshToken) {
         if (refreshToken == null) {
@@ -175,6 +178,15 @@ public class AuthController {
         SignupResponseDto signupResponse = authService.artistSignup(request, userDetails.getUuid());
 
         return new BaseResponse<>(signupResponse);
+    }
+
+    @DeleteMapping("/user")
+    @Operation(summary = "회원탈퇴(팬, 매니저)")
+    @PreAuthorize("hasAnyRole('FAN', 'MANAGER')")
+    public BaseResponse<Void> deleteAccount(@AuthenticationPrincipal CustomUserDetails userDetails) {
+        authService.deleteAccount(userDetails.getUuid());
+
+        return new BaseResponse<>();
     }
 
     @GetMapping("/inquiry/artist_list")
