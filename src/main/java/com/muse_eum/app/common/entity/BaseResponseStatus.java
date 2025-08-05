@@ -66,6 +66,9 @@ public enum BaseResponseStatus {
     NO_EXIST_EVENT(HttpStatus.NOT_FOUND, false, 2601, "존재하지 않는 이벤트입니다."),
     FORBIDDEN_EVENT(HttpStatus.FORBIDDEN, false, 2602, "해당 이벤트에 접근 권한이 없습니다."),
     NO_EXIST_SESSION(HttpStatus.NOT_FOUND, false, 2603, "존재하지 않는 세션입니다."),
+    FORBIDDEN_SESSION(HttpStatus.FORBIDDEN, false, 2604, "이미 종료된 세션입니다."),
+    DUPLICATE_WAITING_ROOM(HttpStatus.CONFLICT, false, 2605, "이미 만들어진 세션입니다"),
+    OPENVIDU_EXCEPTION(HttpStatus.INTERNAL_SERVER_ERROR, false, 2606, "OPENVIDU 관련 에러"),
     /**
      * 3000: product service error
      */
@@ -83,12 +86,11 @@ public enum BaseResponseStatus {
      * 4000: comment service error
      */
 
-    // Comment
-    NO_EXIST_COMMENT(HttpStatus.NOT_FOUND, false, 4001, "존재하지 않는 댓글입니다"),
-    NO_DELETE_COMMENT_AUTHORITY(HttpStatus.BAD_REQUEST, false, 4002, "댓글 삭제 권한이 없습니다"),
-    NO_DELETE_RE_COMMENT_AUTHORITY(HttpStatus.BAD_REQUEST, false, 4003, "대댓글 삭제 권한이 없습니다"),
-    NO_EXIST_RE_COMMENT(HttpStatus.NOT_FOUND, false, 4003, "존재하지 않는 대댓글입니다"),
-    NO_EXIST_PIN_AUTHORITY(HttpStatus.BAD_REQUEST, false, 4004, "고정 권한이 없습니다"),
+    // Photobook
+    NO_EXIST_PHOTOBOOK(HttpStatus.NOT_FOUND, false, 4001, "존재하지 않는 아카이브입니다"),
+    NO_PHOTOBOOK_AUTHORITY(HttpStatus.BAD_REQUEST, false, 4002, "아카이브 접근 권한이 없습니다"),
+    S3_UPLOAD_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, false, 4003, "S3 업로드 중 오류 발생"),
+    DUPLICATED_SMILE_PHOTO(HttpStatus.CONFLICT, false, 4004, "아티스트당 8장을 초과해서 저장할 수 없습니다"),
 
     /**
      * 5000: notification service error
