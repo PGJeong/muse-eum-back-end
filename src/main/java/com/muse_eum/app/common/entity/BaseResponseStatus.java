@@ -55,20 +55,13 @@ public enum BaseResponseStatus {
     EMAIL_VERIFICATION_CODE_MISMATCH(HttpStatus.UNAUTHORIZED, false, 2016, "인증 코드가 일치하지 않습니다."),
     EMAIL_NOT_VERIFIED(HttpStatus.UNAUTHORIZED, false, 2017, "이메일 인증코드를 검증해 주세요."),
 
-    // Pet
-    NO_EXIST_CATEGORY(HttpStatus.NOT_FOUND, false, 2401, "존재하지 않는 카테고리입니다."),
-    DUPLICATED_CATEGORY(HttpStatus.CONFLICT, false, 3006, "이미 등록된 카테고리입니다"),
-    //    DUPLICATED_CATEGORY_ORDER(HttpStatus.CONFLICT, false, 3008, "이미 등록된 순서입니다"),
-//    // Interest
-    NO_EXIST_INTEREST(HttpStatus.NOT_FOUND, false, 2501, "존재하지 않는 관심사입니다."),
-
     // Event
+    REDIS_CONNECTION_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, false, 2600, "Redis Connection Error"),
     NO_EXIST_EVENT(HttpStatus.NOT_FOUND, false, 2601, "존재하지 않는 이벤트입니다."),
     FORBIDDEN_EVENT(HttpStatus.FORBIDDEN, false, 2602, "해당 이벤트에 접근 권한이 없습니다."),
     NO_EXIST_SESSION(HttpStatus.NOT_FOUND, false, 2603, "존재하지 않는 세션입니다."),
     FORBIDDEN_SESSION(HttpStatus.FORBIDDEN, false, 2604, "이미 종료된 세션입니다."),
     DUPLICATE_WAITING_ROOM(HttpStatus.CONFLICT, false, 2605, "이미 만들어진 세션입니다"),
-    OPENVIDU_EXCEPTION(HttpStatus.INTERNAL_SERVER_ERROR, false, 2606, "OPENVIDU 관련 에러"),
     /**
      * 3000: product service error
      */
@@ -83,7 +76,7 @@ public enum BaseResponseStatus {
     NO_EXIST_OPTIONS_IN_PRODUCT(HttpStatus.NOT_FOUND, false, 3007, "해당 상품에 옵션이 존재하지 않습니다"),
 
     /**
-     * 4000: comment service error
+     * 4000: photobook service error
      */
 
     // Photobook
@@ -111,6 +104,11 @@ public enum BaseResponseStatus {
 
     // OpenVidu
     OPENVIDU_API_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, false, 6000, "OpenVidu Exception."),
+    OPENVIDU_EXCEPTION(HttpStatus.INTERNAL_SERVER_ERROR, false, 2606, "OPENVIDU 관련 에러"),
+    OPENVIDU_SESSION_NOT_FOUND(HttpStatus.INTERNAL_SERVER_ERROR, false, 2606, "OPENVIDU에 해당 세션 없음"),
+    OPENVIDU_SESSION_FORBIDDEN(HttpStatus.INTERNAL_SERVER_ERROR, false, 2606, "OPENVIDU 해당 세션에 접근 불가. 권한 없음"),
+
+
     /**
      * 7000: review service error
      */

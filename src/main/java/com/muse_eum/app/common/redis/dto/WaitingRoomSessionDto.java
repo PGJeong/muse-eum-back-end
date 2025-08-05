@@ -1,5 +1,6 @@
 package com.muse_eum.app.common.redis.dto;
 
+import com.muse_eum.app.common.redis.RedisKeyGenerator;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
@@ -19,24 +20,29 @@ public class WaitingRoomSessionDto {
     private String status;
     private LocalDateTime createdAt;
     private Long activeAt;
+    private String waitingRoomQueueKey;
 
     public Map<String, Object> toMap() {
         Map<String, Object> map = new HashMap<>();
-        map.put("waiting_room_id", waitingRoomId);
-        map.put("event_id", eventId);
+        map.put("waitingRoomId", waitingRoomId);
+        map.put("eventId", eventId);
+        map.put("managerUuid", managerUuid);
         map.put("status", status);
-        map.put("created_at", createdAt != null ? createdAt.toString() : null);
-        map.put("active_at", activeAt != null ? activeAt.toString() : null);
+        map.put("createdAt", createdAt != null ? createdAt.toString() : null);
+        map.put("activeAt", activeAt);
+        map.put("waitingRoomQueueKey", waitingRoomQueueKey);
         return map;
     }
 
     public static WaitingRoomSessionDto active(Long eventId, String managerUuid, String waitingRoomId) {
+        String waitingQueueKey = RedisKeyGenerator.generateWaitingRoomQueueKey(eventId);
         return WaitingRoomSessionDto.builder()
                 .waitingRoomId(waitingRoomId)
                 .eventId(eventId)
                 .managerUuid(managerUuid)
                 .status("ACTIVE")
                 .createdAt(LocalDateTime.now())
+                .waitingRoomQueueKey(waitingQueueKey)
                 .build();
     }
 

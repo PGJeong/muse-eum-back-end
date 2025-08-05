@@ -42,6 +42,8 @@ public class WebClientConfig {
 //                .secure(sslSpec -> sslSpec.sslContext(sslCtx))
 //                // 커넥션·응답 타임아웃
 //                .responseTimeout(Duration.ofSeconds(5));
+//        String auth = "OPENVIDUAPP:" + openviduSecret;
+//        String encodedAuth = "Basic " + java.util.Base64.getEncoder().encodeToString(auth.getBytes());
 
 
         return WebClient.builder()
