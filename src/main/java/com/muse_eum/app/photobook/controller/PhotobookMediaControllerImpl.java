@@ -73,7 +73,7 @@ public class PhotobookMediaControllerImpl implements PhotobookMediaController {
     public BaseResponse<LivePhotoListResponseVo> getLivePhotoByArtist(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long photobookId,
-            @RequestParam(value = "artistUuid") String artist
+            @RequestParam(value = "artistUuid", required = false) String artist
     ) {
         List<LivePhotoResponseVo> dtos;
         if (artist != null && !artist.isBlank()) {
