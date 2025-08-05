@@ -9,6 +9,7 @@ import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.servers.Server;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.models.GroupedOpenApi;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -42,5 +43,69 @@ public class SwaggerConfig {
                                         .scheme("bearer")
                                         .bearerFormat("JWT")))
                 .addSecurityItem(new io.swagger.v3.oas.models.security.SecurityRequirement().addList("bearerAuth"));
+    }
+
+    @Bean
+    public GroupedOpenApi photobookApi() {
+        return GroupedOpenApi.builder()
+                .group("Photobook API")                // Swagger UI에서 선택할 그룹명
+                .pathsToMatch("/api/v1/photobooks/**")         // photobook 관련 API 경로 지정
+                .build();
+    }
+
+    @Bean
+    public GroupedOpenApi artistApi() {
+        return GroupedOpenApi.builder()
+                .group("artist API")                // Swagger UI에서 선택할 그룹명
+                .pathsToMatch("/api/v1/artists/**")         // photobook 관련 API 경로 지정
+                .build();
+    }
+
+    @Bean
+    public GroupedOpenApi authApi() {
+        return GroupedOpenApi.builder()
+                .group("auth API")                // Swagger UI에서 선택할 그룹명
+                .pathsToMatch("/api/v1/auth/**")         // photobook 관련 API 경로 지정
+                .build();
+    }
+
+    @Bean
+    public GroupedOpenApi eventApi() {
+        return GroupedOpenApi.builder()
+                .group("event API")                // Swagger UI에서 선택할 그룹명
+                .pathsToMatch("/api/v1/events/**")         // photobook 관련 API 경로 지정
+                .build();
+    }
+
+    @Bean
+    public GroupedOpenApi reportApi() {
+        return GroupedOpenApi.builder()
+                .group("report API")                // Swagger UI에서 선택할 그룹명
+                .pathsToMatch("/api/v1/reports/**")         // photobook 관련 API 경로 지정
+                .build();
+    }
+
+    @Bean
+    public GroupedOpenApi managerApi() {
+        return GroupedOpenApi.builder()
+                .group("manager API")                // Swagger UI에서 선택할 그룹명
+                .pathsToMatch("/api/v1/managers/**")         // photobook 관련 API 경로 지정
+                .build();
+    }
+
+    @Bean
+    public GroupedOpenApi roomApi() {
+        return GroupedOpenApi.builder()
+                .group("room API")                // Swagger UI에서 선택할 그룹명
+                .pathsToMatch("/api/v1/rooms/**")         // photobook 관련 API 경로 지정
+                .build();
+    }
+
+    @Bean
+    public GroupedOpenApi smtpApi() {
+        return GroupedOpenApi.builder()
+                .group("smtp API")                // Swagger UI에서 선택할 그룹명
+                .pathsToMatch("/api/v1/smtp/**")         // photobook 관련 API 경로 지정
+                .build();
     }
 }
