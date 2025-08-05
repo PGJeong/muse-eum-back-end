@@ -28,7 +28,7 @@ public class WaitingRoomSessionDto {
         map.put("eventId", eventId);
         map.put("managerUuid", managerUuid);
         map.put("status", status);
-        map.put("createdAt", createdAt);
+        map.put("createdAt", createdAt != null ? createdAt.toString() : null);
         map.put("activeAt", activeAt);
         map.put("waitingRoomQueueKey", waitingRoomQueueKey);
         return map;
