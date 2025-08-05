@@ -200,6 +200,15 @@ public class AuthController {
         return new BaseResponse<>();
     }
 
+    @GetMapping("/user")
+    @Operation(summary = "회원정보 조회(공용)")
+    @PreAuthorize("hasAnyRole('FAN', 'MANAGER', 'ARTIST')")
+    public BaseResponse<Object> inquiryAccount(@AuthenticationPrincipal CustomUserDetails userDetails) {
+        Object userInfo = authService.inquiryAccount(userDetails.getUuid());
+
+        return new BaseResponse<>(userInfo);
+    }
+
     @GetMapping("/inquiry/artist_list")
     @Operation(summary = "아티스트 목록조회")
     @PreAuthorize("hasRole('MANAGER')")

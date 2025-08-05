@@ -3,10 +3,13 @@ package com.muse_eum.app.auth.service;
 import com.muse_eum.app.auth.dto.ArtistInfoDto;
 import com.muse_eum.app.auth.dto.ArtistListResponseDto;
 import com.muse_eum.app.auth.dto.ArtistSignupRequestDto;
+import com.muse_eum.app.auth.dto.ArtistUserInfoResponseDto;
 import com.muse_eum.app.auth.dto.FanSignupRequestDto;
+import com.muse_eum.app.auth.dto.FanUserInfoResponseDto;
 import com.muse_eum.app.auth.dto.LoginRequestDto;
 import com.muse_eum.app.auth.dto.LoginResponseDto;
 import com.muse_eum.app.auth.dto.ManagerSignupRequestDto;
+import com.muse_eum.app.auth.dto.ManagerUserInfoResponseDto;
 import com.muse_eum.app.auth.dto.SignupResponseDto;
 import com.muse_eum.app.auth.entity.RefreshToken;
 import com.muse_eum.app.auth.jwt.JwtTokenProvider;
@@ -333,6 +336,77 @@ public class AuthService {
 
         artistProfileRepository.deleteByUuid(artistUuid);
         userRepository.deleteByUuid(artistUuid);
+    }
+
+    // 회원정보 조회(공용)
+    @Transactional(readOnly = true)
+    public Object inquiryAccount(String uuid) {
+        User user = userRepository.findByUuid(uuid)
+                .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_USER));
+
+        Object info = null;
+
+        switch (user.getType()) {
+            case FAN -> {
+                FanProfile fanProfile = fanProfileRepository.findByUuid(uuid)
+                        .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_USER));
+
+                info = new FanUserInfoResponseDto(
+                        user.getName(),
+                        user.getEmail(),
+                        user.getType(),
+                        user.getProvider(),
+                        new FanUserInfoResponseDto.FanInfo(
+                                fanProfile.getNickname(),
+                                fanProfile.getLanguage(),
+                                fanProfile.getPhone(),
+                                fanProfile.getBirthDate()
+                        )
+                );
+            }
+
+            case MANAGER -> {
+                ManagerProfile managerProfile = managerProfileRepository.findByUuid(uuid)
+                        .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_USER));
+
+                info = new ManagerUserInfoResponseDto(
+                        user.getName(),
+                        user.getEmail(),
+                        user.getType(),
+                        user.getProvider(),
+                        new ManagerUserInfoResponseDto.ManagerInfo(
+                                managerProfile.getAgencyName(),
+                                managerProfile.getGroupName(),
+                                managerProfile.getProfileImg()
+                        )
+                );
+            }
+
+            case ARTIST -> {
+                ArtistProfile artistProfile = artistProfileRepository.findByUuid(uuid)
+                        .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_USER));
+
+                ManagerProfile managerProfile = managerProfileRepository.findByUuid(artistProfile.getManagerUuid())
+                        .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_USER));
+
+                info = new ArtistUserInfoResponseDto(
+                        user.getName(),
+                        user.getEmail(),
+                        user.getType(),
+                        user.getProvider(),
+                        new ArtistUserInfoResponseDto.ArtistInfo(
+                                artistProfile.getProfileImg()
+                        ),
+                        new ArtistUserInfoResponseDto.ManagerInfo(
+                                managerProfile.getAgencyName(),
+                                managerProfile.getGroupName(),
+                                managerProfile.getProfileImg()
+                        )
+                );
+            }
+        }
+
+        return info;
     }
 
     // 아티스트 목록조회
