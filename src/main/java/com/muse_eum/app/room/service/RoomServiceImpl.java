@@ -22,6 +22,7 @@ import com.muse_eum.app.event.repository.EventRepository;
 import com.muse_eum.app.common.repository.EventFansRepository;
 import com.muse_eum.app.room.dto.SessionDto;
 import com.muse_eum.app.room.dto.SessionResponseDto;
+import com.muse_eum.app.room.dto.response.WaitingRoomResponseDto;
 import io.lettuce.core.RedisConnectionException;
 import jakarta.transaction.Transactional;
 import java.util.*;
@@ -75,6 +76,49 @@ public class RoomServiceImpl implements RoomService {
             rooms.add(createAndStoreSession(eventId, artist));
         }
         return new SessionResponseDto(event, rooms);
+    }
+
+    @Override
+    @Transactional
+    public WaitingRoomResponseDto createWaitingRoom(Long eventId, String managerUuid) {
+        // 매니저가 주관한 행사가 맞는지, 행사가 존재하는지 확인
+        boolean isValidateEvent = eventRepository.existsByIdAndManagerUuid(eventId, managerUuid);
+        if(!isValidateEvent) {
+            log.warn("잘못된 접근: 사용자가 생성한 이벤트가 아님: eventId: {}" , eventId);
+            throw new BaseException(BaseResponseStatus.FORBIDDEN_EVENT);
+        }
+        // 이미 존재하는 행사일 때
+        String waitingSessionId = RedisKeyGenerator.generateWaitingRoomSessionKey(eventId);
+
+        waitingRoomSessionService.getWaitingRoomSession(eventId).ifPresent(existing -> {
+            log.warn("행사는 이미 대기실이 생성되었습니다. eventId: {}, waitingSessionId: {}", eventId, waitingSessionId);
+            throw new BaseException(BaseResponseStatus.DUPLICATE_WAITING_ROOM);
+        });
+
+        try {
+            // OpenVidu 대기실 세션 생성
+            SessionObjectDto newWaitingRoomSession = openViduClient.createSession(waitingSessionId);
+
+            // 매니저 세션 연결 토큰 요청
+            ConnectionObjectDto connection = openViduClient.createConnection(waitingSessionId, ROLE_PUBLISHER, managerUuid);
+            // Redis에 대기실 세션 생성
+            WaitingRoomSessionDto waitingRoomSessionDto = WaitingRoomSessionDto.active(eventId, managerUuid, waitingSessionId);
+            waitingRoomSessionService.createWaitingRoomSession(eventId, waitingRoomSessionDto);
+
+            return WaitingRoomResponseDto.builder()
+                    .connection(connection)
+                    .waitingRoomInfo(waitingRoomSessionDto)
+                    .build();
+        } catch(WebClientResponseException e) {
+            log.error("Create waiting room failed (BaseException). eventId={}, sessionId={}, {}",
+                    eventId, waitingSessionId, e.getResponseBodyAsString());
+            throw new BaseException(BaseResponseStatus.OPENVIDU_API_ERROR);
+        }
+        catch(RuntimeException e) {
+            log.error("Create waiting room failed (Runtime). eventId={}, sessionId={}",
+                    eventId, waitingSessionId, e);
+            throw e;
+        }
     }
 
     @Override

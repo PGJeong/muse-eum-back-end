@@ -5,6 +5,7 @@ import com.muse_eum.app.common.WebClient.openvidu.dto.ConnectionObjectDto;
 import com.muse_eum.app.common.entity.BaseResponse;
 import com.muse_eum.app.common.entity.BaseResponseStatus;
 import com.muse_eum.app.room.dto.SessionResponseDto;
+import com.muse_eum.app.room.dto.response.WaitingRoomResponseDto;
 import com.muse_eum.app.room.service.RoomService;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
@@ -32,7 +33,16 @@ public class RoomApiController {
         String managerUuid = user.getUuid();
         SessionResponseDto response = roomService.createEventSession(eventId, managerUuid);
         return new BaseResponse<>(response);
+    }
 
+    @Operation(summary = "대기실 생성")
+    @PostMapping("/waiting-room/events/{eventId}")
+    public BaseResponse<WaitingRoomResponseDto> registWaitingRoom(
+            @PathVariable Long eventId,
+            @AuthenticationPrincipal CustomUserDetails user) {
+        String managerUuid = user.getUuid();
+        WaitingRoomResponseDto response = roomService.createWaitingRoom(eventId, managerUuid);
+        return new BaseResponse<>(response);
     }
 
     @Operation(summary = "영상통화 세션 connection 토큰 발급 (아티스트)")
@@ -61,7 +71,7 @@ public class RoomApiController {
 
 
     @Operation(summary = "팬 대기실 입장 토큰 발행 ")
-    @PostMapping("/waiting-room/events/{eventId}")
+    @PostMapping("/waiting-room/events/{eventId}/fans")
     public BaseResponse<ConnectionObjectDto> enterWaitingRoom(@PathVariable Long eventId,
                                             @AuthenticationPrincipal CustomUserDetails user) {
 
