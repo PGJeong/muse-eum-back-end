@@ -80,11 +80,12 @@ public enum BaseResponseStatus {
      */
 
     // Photobook
-    NO_EXIST_PHOTOBOOK(HttpStatus.NOT_FOUND, false, 4001, "존재하지 않는 아카이브입니다"),
+    NO_EXIST_PHOTOBOOK(HttpStatus.NOT_FOUND, false, 4001, "존재하지 않는 포토북입니다"),
     NO_PHOTOBOOK_AUTHORITY(HttpStatus.BAD_REQUEST, false, 4002, "아카이브 접근 권한이 없습니다"),
     S3_UPLOAD_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, false, 4003, "S3 업로드 중 오류 발생"),
     DUPLICATED_SMILE_PHOTO(HttpStatus.CONFLICT, false, 4004, "아티스트당 8장을 초과해서 저장할 수 없습니다"),
-
+    NO_DELETE_PHOTO(HttpStatus.CONFLICT, false, 4004, "더 이상 삭제할 수 없습니다"),
+    NO_EXIST_VIDEO_RECORDING(HttpStatus.NOT_FOUND, false, 4001, "존재하지 않는 비디오입니다"),
     /**
      * 5000: notification service error
      */

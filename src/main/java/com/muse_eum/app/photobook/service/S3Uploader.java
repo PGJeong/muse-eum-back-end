@@ -63,7 +63,7 @@ public class S3Uploader {
 
     private String extractFileNameFromUrl(String fileUrl) {
         String baseUrl = String.format("https://%s.s3.%s.amazonaws.com", bucket, region);
-        return fileUrl.replace(baseUrl, "");
+        return fileUrl.replace(baseUrl + "/", "");
     }
 
     public String getImageType(MultipartFile file) {
@@ -121,8 +121,8 @@ public class S3Uploader {
 
     public double getVideoDurationInSeconds(File videoFile) throws IOException {
         ProcessBuilder pb = new ProcessBuilder(
-//                "/usr/bin/ffprobe", //ffprobe 실행파일의 절대경로 - ubuntu
-                "ffprobe",
+                "/usr/bin/ffprobe", //ffprobe 실행파일의 절대경로 - ubuntu
+//                "ffprobe",
                 "-v", "error",
                 "-show_entries", "format=duration",
                 "-of", "default=noprint_wrappers=1:nokey=1",
