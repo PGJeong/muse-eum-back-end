@@ -22,6 +22,7 @@ import com.muse_eum.app.event.repository.EventRepository;
 import com.muse_eum.app.common.repository.EventFansRepository;
 import com.muse_eum.app.room.dto.SessionDto;
 import com.muse_eum.app.room.dto.SessionResponseDto;
+import com.muse_eum.app.room.dto.response.WaitingRoomResponseDto;
 import io.lettuce.core.RedisConnectionException;
 import jakarta.transaction.Transactional;
 import java.util.*;
@@ -30,6 +31,7 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 
 @Service
@@ -74,6 +76,49 @@ public class RoomServiceImpl implements RoomService {
             rooms.add(createAndStoreSession(eventId, artist));
         }
         return new SessionResponseDto(event, rooms);
+    }
+
+    @Override
+    @Transactional
+    public WaitingRoomResponseDto createWaitingRoom(Long eventId, String managerUuid) {
+        // 매니저가 주관한 행사가 맞는지, 행사가 존재하는지 확인
+        boolean isValidateEvent = eventRepository.existsByIdAndManagerUuid(eventId, managerUuid);
+        if(!isValidateEvent) {
+            log.warn("잘못된 접근: 사용자가 생성한 이벤트가 아님: eventId: {}" , eventId);
+            throw new BaseException(BaseResponseStatus.FORBIDDEN_EVENT);
+        }
+        // 이미 존재하는 행사일 때
+        String waitingSessionId = RedisKeyGenerator.generateWaitingRoomSessionKey(eventId);
+
+        waitingRoomSessionService.getWaitingRoomSession(eventId).ifPresent(existing -> {
+            log.warn("행사는 이미 대기실이 생성되었습니다. eventId: {}, waitingSessionId: {}", eventId, waitingSessionId);
+            throw new BaseException(BaseResponseStatus.DUPLICATE_WAITING_ROOM);
+        });
+
+        try {
+            // OpenVidu 대기실 세션 생성
+            SessionObjectDto newWaitingRoomSession = openViduClient.createSession(waitingSessionId);
+
+            // 매니저 세션 연결 토큰 요청
+            ConnectionObjectDto connection = openViduClient.createConnection(waitingSessionId, ROLE_PUBLISHER, managerUuid);
+            // Redis에 대기실 세션 생성
+            WaitingRoomSessionDto waitingRoomSessionDto = WaitingRoomSessionDto.active(eventId, managerUuid, waitingSessionId);
+            waitingRoomSessionService.createWaitingRoomSession(eventId, waitingRoomSessionDto);
+
+            return WaitingRoomResponseDto.builder()
+                    .connection(connection)
+                    .waitingRoomInfo(waitingRoomSessionDto)
+                    .build();
+        } catch(WebClientResponseException e) {
+            log.error("Create waiting room failed (BaseException). eventId={}, sessionId={}, {}",
+                    eventId, waitingSessionId, e.getResponseBodyAsString());
+            throw new BaseException(BaseResponseStatus.OPENVIDU_API_ERROR);
+        }
+        catch(RuntimeException e) {
+            log.error("Create waiting room failed (Runtime). eventId={}, sessionId={}",
+                    eventId, waitingSessionId, e);
+            throw e;
+        }
     }
 
     @Override
@@ -181,6 +226,78 @@ public class RoomServiceImpl implements RoomService {
             if(addToQueue) waitingRoomQueueService.removeFanFromQueue(eventId, fanUuid);
             throw new BaseException(BaseResponseStatus.INTERNAL_SERVER_ERROR);
         }
+    }
+
+    @Override
+    public void CloseEventSession(Long eventId, String managerUuid) {
+        boolean isValidateEvent = eventRepository.existsByIdAndManagerUuid(eventId, managerUuid);
+        if(!isValidateEvent) {
+            log.warn("잘못된 접근: 사용자가 생성한 이벤트가 아님: eventId: {}" , eventId);
+            throw new BaseException(BaseResponseStatus.FORBIDDEN_EVENT);
+        }
+
+        List<EventArtist> eventArtists = eventArtistRepository.findByEventIdOrderByArtistOrderAsc(eventId);
+        for(EventArtist artist: eventArtists) {
+            closeSession(eventId, artist.getArtistUuid());
+        }
+        log.info("행사에 참여한 각 아티스트 세션 종료 완료 eventId: {}", eventId);
+    }
+
+    @Override
+    public void CloseWaitingRoomSession(Long eventId, String managerUuid) {
+        boolean isValidateEvent = eventRepository.existsByIdAndManagerUuid(eventId, managerUuid);
+        if(!isValidateEvent) {
+            log.warn("잘못된 접근: 사용자가 생성한 이벤트가 아님: eventId: {}" , eventId);
+            throw new BaseException(BaseResponseStatus.FORBIDDEN_EVENT);
+        }
+        // REDIS에 해당 대기실 세션이 있는 경우
+        waitingRoomSessionService.getWaitingRoomSession(eventId).ifPresentOrElse(
+                session -> {
+                    try {
+                        openViduClient.closeSession(session.getWaitingRoomId());
+                        waitingRoomSessionService.deleteWaitingRoomSession(eventId);
+                        waitingRoomQueueService.deleteWaitingRoomQueue(eventId);
+                    } catch (WebClientResponseException.NotFound e) {        // 404: 이미 종료 또는 존재하지 않음
+                        log.warn("종료하려는 세션이 존재하지 않음(404): status={}, body={}", e.getStatusCode(), e.getResponseBodyAsString(), e);
+                        throw new BaseException(BaseResponseStatus.OPENVIDU_SESSION_NOT_FOUND);
+                    } catch (WebClientResponseException.Forbidden e) {       // 403: 세션이 이미 closed 상태
+                        log.warn("세션이 이미 닫혀 있거나 권한 없음(403): status={}, body={}", e.getStatusCode(), e.getResponseBodyAsString(), e);
+                        throw new BaseException(BaseResponseStatus.OPENVIDU_SESSION_FORBIDDEN);
+                    } catch (WebClientResponseException e) {                 // 기타 4xx/5xx
+                        log.error("OpenVidu 세션 종료 실패: status={}, body={}", e.getStatusCode(), e.getResponseBodyAsString(), e);
+                        throw new BaseException(BaseResponseStatus.OPENVIDU_API_ERROR);
+                    } catch(RuntimeException e) {
+                        log.error("Internal Server error: {}", e.getMessage(), e);
+                        throw new BaseException(BaseResponseStatus.INTERNAL_SERVER_ERROR);
+                    }
+                },
+                () ->  log.warn("대기실 세션 종료 중, 해당 대기실 세션이 존재하지 않습니다. eventId: {}, managerUuid: {}", eventId, managerUuid)
+        );
+    }
+
+    private void closeSession(Long eventId, String artistUuid) {
+        videoSessionService.getVideoSession(eventId, artistUuid).ifPresentOrElse(
+                session -> {
+                    try {
+                        String sessionId = session.getRoomId();
+                        openViduClient.closeSession(sessionId); // openvidu 세션 종료
+                        videoSessionService.deleteVideoSession(eventId, artistUuid); // REDIS 세션 정보 삭제
+                    } catch (WebClientResponseException.NotFound e) {        // 404: 이미 종료 또는 존재하지 않음
+                        log.warn("종료하려는 세션이 존재하지 않음(404): status={}, body={}", e.getStatusCode(), e.getResponseBodyAsString(), e);
+                        throw new BaseException(BaseResponseStatus.OPENVIDU_SESSION_NOT_FOUND);
+                    } catch (WebClientResponseException.Forbidden e) {       // 403: 세션이 이미 closed 상태
+                        log.warn("세션이 이미 닫혀 있거나 권한 없음(403): status={}, body={}", e.getStatusCode(), e.getResponseBodyAsString(), e);
+                        throw new BaseException(BaseResponseStatus.OPENVIDU_SESSION_FORBIDDEN);
+                    } catch (WebClientResponseException e) {                 // 기타 4xx/5xx
+                        log.error("OpenVidu 세션 종료 실패: status={}, body={}", e.getStatusCode(), e.getResponseBodyAsString(), e);
+                        throw new BaseException(BaseResponseStatus.OPENVIDU_API_ERROR);
+                    } catch(RuntimeException e) {
+                        log.error("Internal Server error: {}", e.getMessage(), e);
+                        throw new BaseException(BaseResponseStatus.INTERNAL_SERVER_ERROR);
+                    }
+                },
+                () ->  log.info("세션 종료 중, 해당 세션이 존재하지 않습니다. eventId: {}, artistUuid: {}", eventId, artistUuid)
+        );
     }
 
     private SessionDto createAndStoreSession(Long eventId, EventArtist artist) {
