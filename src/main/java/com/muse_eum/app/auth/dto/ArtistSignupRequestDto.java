@@ -2,13 +2,16 @@ package com.muse_eum.app.auth.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.springframework.web.multipart.MultipartFile;
 
 @Getter
 @Setter
 @NoArgsConstructor
+@AllArgsConstructor
 public class ArtistSignupRequestDto {
     @NotBlank
     private String name;
@@ -16,6 +19,5 @@ public class ArtistSignupRequestDto {
     @NotBlank
     @Email
     private String email;
-    
-    private String profileImg;
+    private MultipartFile profileImg;
 }
