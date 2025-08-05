@@ -1,5 +1,6 @@
 package com.muse_eum.app.photobook.controller;
 
+import com.muse_eum.app.auth.jwt.CustomUserDetails;
 import com.muse_eum.app.common.entity.BaseResponse;
 import com.muse_eum.app.photobook.dto.out.PhotobookResponseDto;
 import com.muse_eum.app.photobook.service.PhotobookService;
@@ -30,9 +31,9 @@ public class PhotobookControllerImpl implements PhotobookController {
     @PostMapping("/events/{eventId}")
     public BaseResponse<Long> createPhotobook(
             @PathVariable Long eventId,
-            @RequestHeader("uuid") String uuid
+            @AuthenticationPrincipal CustomUserDetails userDetails
     ) {
-        Long photobookId = photobookService.createPhotobook(eventId, uuid);
+        Long photobookId = photobookService.createPhotobook(eventId, userDetails.getUsername());
         return new BaseResponse<>(photobookId);
     }
 
@@ -41,8 +42,8 @@ public class PhotobookControllerImpl implements PhotobookController {
     @GetMapping
     public BaseResponse<PhotobookListResponseVo> getPhotobookList(
             @RequestParam(required = false) String keyword,
-            @RequestHeader("uuid") String uuid) {
-        List<PhotobookResponseVo> vos = photobookService.getPhotobookList(uuid, keyword).stream()
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        List<PhotobookResponseVo> vos = photobookService.getPhotobookList(userDetails.getUuid(), keyword).stream()
                 .map(PhotobookResponseDto::toVo).toList();
         return new BaseResponse<>(PhotobookListResponseVo.of(vos));
     }
