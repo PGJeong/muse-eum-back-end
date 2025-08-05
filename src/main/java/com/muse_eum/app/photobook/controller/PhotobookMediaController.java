@@ -1,5 +1,6 @@
 package com.muse_eum.app.photobook.controller;
 
+import com.muse_eum.app.auth.jwt.CustomUserDetails;
 import com.muse_eum.app.common.entity.BaseResponse;
 import com.muse_eum.app.photobook.dto.in.LivePhotoRequestDto;
 import com.muse_eum.app.photobook.dto.in.RecordingRequestDto;
@@ -15,12 +16,12 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
 public interface PhotobookMediaController {
-    BaseResponse<Void> createLivePhoto(String uuid, LivePhotoRequestDto requestDto);
+    BaseResponse<Void> createLivePhoto(CustomUserDetails userDetails, LivePhotoRequestDto requestDto);
 
-    BaseResponse<Void> createSmilePhoto(String uuid, SmilePhotoRequestDto requestDto);
+    BaseResponse<Void> createSmilePhoto(CustomUserDetails userDetails, SmilePhotoRequestDto requestDto);
 
-    BaseResponse<Void> createVideoRecording(String uuid, Long photobookId, RecordingRequestDto requestDto);
+    BaseResponse<Void> createVideoRecording(CustomUserDetails userDetails, Long photobookId, RecordingRequestDto requestDto);
 
     BaseResponse<LivePhotoListResponseVo> getLivePhotoByArtist(
-            String uuid, Long photobookId, String artistUuid);
+            CustomUserDetails userDetails, Long photobookId, String artistUuid);
 }
