@@ -22,7 +22,7 @@ public class OpenViduClient {
 
     public SessionObjectDto createSession(String customSessionId) {
         Map<String, String> body = Map.of("customSessionId", customSessionId);
-        log.info("✨✨✨✨✨ customSessionId: {}  ✨✨✨✨✨", customSessionId);
+//        log.info("✨✨✨✨✨ customSessionId: {}  ✨✨✨✨✨", customSessionId);
 
         try {
             SessionObjectDto sessionObject = openViduWebClient.post()
@@ -103,5 +103,4 @@ public class OpenViduClient {
 //            throw new BaseException(BaseResponseStatus.OPENVIDU_API_ERROR);
 //        }
     }
-
 }
