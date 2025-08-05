@@ -24,6 +24,8 @@ import com.muse_eum.app.common.entity.BaseResponseStatus;
 import com.muse_eum.app.common.enums.Provider;
 import com.muse_eum.app.common.enums.UserType;
 import com.muse_eum.app.common.exception.BaseException;
+import com.muse_eum.app.photobook.service.S3Uploader;
+import java.io.IOException;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class AuthService {
 
+    private final S3Uploader s3Uploader;
     private final RedisTemplate<String, Object> redisTemplate;
     private final JwtTokenProvider jwtTokenProvider;
     private final PasswordEncoder passwordEncoder;
@@ -45,6 +48,8 @@ public class AuthService {
     private final ArtistProfileRepository artistProfileRepository;
     private final RefreshTokenService refreshTokenService;
     private final EmailVerificationService emailVerificationService;
+
+    private static final String IMAGE_UPLOAD_DIR = "profile/image";
 
     // 통합 로그인
     public LoginResponseDto login(LoginRequestDto request) {
@@ -195,10 +200,18 @@ public class AuthService {
         String uuid = UUID.randomUUID().toString();
 
         // 프로필 이미지 S3 업로드 및 URL 받기
-        String profileImgUrl = null;
+        String profileImgUrl;
 
         if (request.getProfileImg() != null && !request.getProfileImg().isEmpty()) {
-            // TODO: S3 업로드 로직 추가 후 profileImgUrl 갱신
+            // 파일이 존재하면
+            try {
+                profileImgUrl = s3Uploader.upload(request.getProfileImg(), IMAGE_UPLOAD_DIR);
+            } catch (IOException e) {
+                throw new BaseException(BaseResponseStatus.S3_UPLOAD_FAILED);
+            }
+        } else {
+            // 파일이 없으면 기본 프로필 이미지 저장
+            profileImgUrl = "https://museeum-bucket.s3.ap-northeast-2.amazonaws.com/photobooks/profile/image+(1).png";
         }
 
         // User Entity 생성 및 저장
@@ -240,10 +253,18 @@ public class AuthService {
         String uuid = UUID.randomUUID().toString();
 
         // 프로필 이미지 S3 업로드 및 URL 받기
-        String profileImgUrl = null;
+        String profileImgUrl;
 
         if (request.getProfileImg() != null && !request.getProfileImg().isEmpty()) {
-            // TODO: S3 업로드 로직 추가 후 profileImgUrl 갱신
+            // 파일이 존재하면
+            try {
+                profileImgUrl = s3Uploader.upload(request.getProfileImg(), IMAGE_UPLOAD_DIR);
+            } catch (IOException e) {
+                throw new BaseException(BaseResponseStatus.S3_UPLOAD_FAILED);
+            }
+        } else {
+            // 파일이 없으면 기본 프로필 이미지 저장
+            profileImgUrl = "https://museeum-bucket.s3.ap-northeast-2.amazonaws.com/photobooks/profile/image+(1).png";
         }
 
         // 비밀번호 생성

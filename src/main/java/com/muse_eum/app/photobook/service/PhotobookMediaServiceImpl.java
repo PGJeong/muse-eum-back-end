@@ -7,14 +7,20 @@ import com.muse_eum.app.common.exception.BaseException;
 import com.muse_eum.app.photobook.dto.in.LivePhotoRequestDto;
 import com.muse_eum.app.photobook.dto.in.RecordingRequestDto;
 import com.muse_eum.app.photobook.dto.in.SmilePhotoRequestDto;
+import com.muse_eum.app.photobook.dto.in.SmileSelectionReqeustDto;
+import com.muse_eum.app.photobook.dto.out.LivePhotoResponseDto;
 import com.muse_eum.app.photobook.repository.LivePhotoRepository;
 import com.muse_eum.app.photobook.repository.PhotobookRepository;
+import com.muse_eum.app.photobook.repository.PhotobookRepositoryCustom;
 import com.muse_eum.app.photobook.repository.SmilePhotoRepository;
+import com.muse_eum.app.photobook.repository.SmileSelectionRepository;
 import com.muse_eum.app.photobook.repository.VideoRecordingRepository;
 import java.io.IOException;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
 @Service
@@ -25,7 +31,8 @@ public class PhotobookMediaServiceImpl implements PhotobookMediaService {
     private final LivePhotoRepository livePhotoRepository;
     private final SmilePhotoRepository smilePhotoRepository;
     private final VideoRecordingRepository videoRecordingRepository;
-
+    private final SmileSelectionRepository smileSelectionRepository;
+    private final PhotobookRepositoryCustom photobookRepositoryCustom;
     private static final String IMAGE_UPLOAD_DIR = "photobooks/image";
     private static final String VIDEO_UPLOAD_DIR = "photobooks/videos";
 
@@ -53,10 +60,16 @@ public class PhotobookMediaServiceImpl implements PhotobookMediaService {
     }
 
     @Override
+    @Transactional
     public void createSmileImage(SmilePhotoRequestDto requestDto, String uuid) {
         Photobook photobook = photobookRepository.findById(requestDto.getPhotobookId())
                 .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_PHOTOBOOK));
-        if (smilePhotoRepository.findAllByArtistUuid(requestDto.getArtistUuid()).size() == 8) {
+        if (!smileSelectionRepository.existsByArtistUuidAndPhotobookId(requestDto.getArtistUuid(),
+                requestDto.getPhotobookId())) {
+            smileSelectionRepository.save(SmileSelectionReqeustDto.toEntity(requestDto));
+        }
+        if (smilePhotoRepository.findAllByArtistUuidAndPhotobookId(requestDto.getArtistUuid(),
+                requestDto.getPhotobookId()).size() == 8) {
             throw new BaseException(BaseResponseStatus.DUPLICATED_SMILE_PHOTO);
         }
         if (!photobook.getFanUuid().equals(uuid)) {
@@ -74,23 +87,41 @@ public class PhotobookMediaServiceImpl implements PhotobookMediaService {
     public void createRecordingVideo(String uuid, Long photobookId, RecordingRequestDto requestDto) {
         Photobook photobook = photobookRepository.findById(photobookId)
                 .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_PHOTOBOOK));
-
         if (!photobook.getFanUuid().equals(uuid)) {
             throw new BaseException(BaseResponseStatus.NO_PHOTOBOOK_AUTHORITY);
         }
         try {
-            log.info("1");
             String videoUrl = s3Uploader.upload(requestDto.getVideo(), VIDEO_UPLOAD_DIR);
-            log.info("2");
             Double duration = s3Uploader.getVideoDurationFromMultipart(requestDto.getVideo());
             Long size = requestDto.getVideo().getSize();
-            System.out.println(duration);
-            System.out.println(size);
-            log.info("3");
             videoRecordingRepository.save(
                     requestDto.toEntity(videoUrl, duration, size, photobook));
         } catch (IOException e) {
             throw new BaseException(BaseResponseStatus.S3_UPLOAD_FAILED);
         }
     }
+
+    @Override
+    public List<LivePhotoResponseDto> getLivePhotoList(String uuid, Long photobookId) {
+        Photobook photobook = photobookRepository.findById(photobookId)
+                .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_PHOTOBOOK));
+        if (!photobook.getFanUuid().equals(uuid)) {
+            throw new BaseException(BaseResponseStatus.NO_PHOTOBOOK_AUTHORITY);
+        }
+        return photobookRepositoryCustom.findLivePhotos(uuid, photobookId)
+                .stream().toList();
+    }
+
+    @Override
+    public List<LivePhotoResponseDto> getLivePhotoListByArtist(String uuid, Long photobookId, String artistUuid) {
+        Photobook photobook = photobookRepository.findById(photobookId)
+                .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_PHOTOBOOK));
+        if (!photobook.getFanUuid().equals(uuid)) {
+            throw new BaseException(BaseResponseStatus.NO_PHOTOBOOK_AUTHORITY);
+        }
+        return photobookRepositoryCustom.findLivePhotoListByArtist(uuid, photobookId, artistUuid)
+                .stream().toList();
+    }
+
+
 }
