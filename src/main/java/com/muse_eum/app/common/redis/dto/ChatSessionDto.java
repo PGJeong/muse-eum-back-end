@@ -19,11 +19,11 @@ public class ChatSessionDto {
     // Map으로 변환
     public Map<String, Object> toMap() {
         Map<String, Object> map = new HashMap<>();
-        map.put("host_id", hostId);
-        map.put("fan_id", fanId);
-        map.put("joined_at", joinedAt != null ? joinedAt.toString() : null);
+        map.put("hostId", hostId);
+        map.put("fanId", fanId);
+        map.put("joinedAt", joinedAt);
         map.put("status", status);
-        map.put("last_joined", lastJoined != null ? lastJoined.toString() : null);
+        map.put("lastJoined", lastJoined);
         return map;
     }
 }

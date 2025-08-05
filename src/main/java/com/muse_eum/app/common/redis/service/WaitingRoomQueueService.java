@@ -8,7 +8,7 @@ public interface WaitingRoomQueueService {
      *
      * @return 추가 성공 여부
      */
-    Boolean addFanToQueue(Long eventId, FanInQueueDto fanInQueueDto);
+    Boolean addFanToQueue(Long eventId, String fanUuid, Integer order);
 
     /**
      * 대기실 큐에서 가장 먼저 입장할 (스코어가 가장 낮은) 팬을 조회
