@@ -20,6 +20,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -29,7 +30,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -41,7 +44,7 @@ public class AuthController {
 
     private final AuthService authService;
     private final EmailVerificationService emailVerificationService;
-    
+
     @PostMapping("/login")
     @Operation(summary = "통합 로그인")
     public ResponseEntity<BaseResponse<LoginResponseDto>> login(@RequestBody LoginRequestDto request) {
@@ -142,19 +145,33 @@ public class AuthController {
         return new BaseResponse<>(signupResponse);
     }
 
-    @PostMapping("/signup/manager")
+    @PostMapping(value = "/signup/manager", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "매니저 회원가입")
-    public BaseResponse<SignupResponseDto> managerSignup(@RequestBody ManagerSignupRequestDto request) {
+    public BaseResponse<SignupResponseDto> managerSignup(
+            @RequestPart("name") String name,
+            @RequestPart("email") String email,
+            @RequestPart("password") String password,
+            @RequestPart("agencyName") String agencyName,
+            @RequestPart("groupName") String groupName,
+            @RequestPart(value = "profileImg", required = false) MultipartFile profileImg
+    ) {
+        ManagerSignupRequestDto request = new ManagerSignupRequestDto(name, email, password, agencyName, groupName,
+                profileImg);
         SignupResponseDto signupResponse = authService.managerSignup(request);
 
         return new BaseResponse<>(signupResponse);
     }
 
-    @PostMapping("/signup/artist")
+    @PostMapping(value = "/signup/artist", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "아티스트 계정생성")
     @PreAuthorize("hasRole('MANAGER')")
-    public BaseResponse<SignupResponseDto> artistSignup(@RequestBody ArtistSignupRequestDto request,
-                                                        @AuthenticationPrincipal CustomUserDetails userDetails) {
+    public BaseResponse<SignupResponseDto> artistSignup(
+            @RequestPart("name") String name,
+            @RequestPart("email") String email,
+            @RequestPart(value = "profileImg", required = false) MultipartFile profileImg,
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        ArtistSignupRequestDto request = new ArtistSignupRequestDto(name, email, profileImg);
         SignupResponseDto signupResponse = authService.artistSignup(request, userDetails.getUuid());
 
         return new BaseResponse<>(signupResponse);

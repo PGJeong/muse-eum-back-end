@@ -3,6 +3,8 @@ package com.muse_eum.app.common.domain;
 import com.muse_eum.app.common.enums.ReportKeyword;
 import jakarta.persistence.*;
 import lombok.*;
+import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.LocalDateTime;
 
@@ -14,6 +16,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@EntityListeners(AuditingEntityListener.class)
 public class Report {
 
     @Id
@@ -26,6 +29,7 @@ public class Report {
     @Column(name = "video_recordings_id", nullable = false)
     private Long videoRecordingsId;
 
+    @CreatedDate
     @Column(name = "reported_at", nullable = false)
     private LocalDateTime reportedAt;
 

@@ -55,13 +55,6 @@ public enum BaseResponseStatus {
     EMAIL_VERIFICATION_CODE_MISMATCH(HttpStatus.UNAUTHORIZED, false, 2016, "인증 코드가 일치하지 않습니다."),
     EMAIL_NOT_VERIFIED(HttpStatus.UNAUTHORIZED, false, 2017, "이메일 인증코드를 검증해 주세요."),
 
-    // Pet
-    NO_EXIST_CATEGORY(HttpStatus.NOT_FOUND, false, 2401, "존재하지 않는 카테고리입니다."),
-    DUPLICATED_CATEGORY(HttpStatus.CONFLICT, false, 3006, "이미 등록된 카테고리입니다"),
-    //    DUPLICATED_CATEGORY_ORDER(HttpStatus.CONFLICT, false, 3008, "이미 등록된 순서입니다"),
-//    // Interest
-    NO_EXIST_INTEREST(HttpStatus.NOT_FOUND, false, 2501, "존재하지 않는 관심사입니다."),
-
     // Event
     NO_EXIST_EVENT(HttpStatus.NOT_FOUND, false, 2601, "존재하지 않는 이벤트입니다."),
     FORBIDDEN_EVENT(HttpStatus.FORBIDDEN, false, 2602, "해당 이벤트에 접근 권한이 없습니다."),
@@ -83,15 +76,14 @@ public enum BaseResponseStatus {
     NO_EXIST_OPTIONS_IN_PRODUCT(HttpStatus.NOT_FOUND, false, 3007, "해당 상품에 옵션이 존재하지 않습니다"),
 
     /**
-     * 4000: comment service error
+     * 4000: photobook service error
      */
 
-    // Comment
-    NO_EXIST_COMMENT(HttpStatus.NOT_FOUND, false, 4001, "존재하지 않는 댓글입니다"),
-    NO_DELETE_COMMENT_AUTHORITY(HttpStatus.BAD_REQUEST, false, 4002, "댓글 삭제 권한이 없습니다"),
-    NO_DELETE_RE_COMMENT_AUTHORITY(HttpStatus.BAD_REQUEST, false, 4003, "대댓글 삭제 권한이 없습니다"),
-    NO_EXIST_RE_COMMENT(HttpStatus.NOT_FOUND, false, 4003, "존재하지 않는 대댓글입니다"),
-    NO_EXIST_PIN_AUTHORITY(HttpStatus.BAD_REQUEST, false, 4004, "고정 권한이 없습니다"),
+    // Photobook
+    NO_EXIST_PHOTOBOOK(HttpStatus.NOT_FOUND, false, 4001, "존재하지 않는 아카이브입니다"),
+    NO_PHOTOBOOK_AUTHORITY(HttpStatus.BAD_REQUEST, false, 4002, "아카이브 접근 권한이 없습니다"),
+    S3_UPLOAD_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, false, 4003, "S3 업로드 중 오류 발생"),
+    DUPLICATED_SMILE_PHOTO(HttpStatus.CONFLICT, false, 4004, "아티스트당 8장을 초과해서 저장할 수 없습니다"),
 
     /**
      * 5000: notification service error
@@ -111,6 +103,10 @@ public enum BaseResponseStatus {
 
     // OpenVidu
     OPENVIDU_API_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, false, 6000, "OpenVidu Exception."),
+
+    // REDIS
+    REDIS_CONNECTION_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, false, 6002, "Redis Connection Error"),
+
     /**
      * 7000: review service error
      */

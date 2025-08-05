@@ -22,15 +22,22 @@ public class FanStatusDto {
 
     public Map<String, Object> toMap() {
         Map<String, Object> map = new HashMap<>();
-        map.put("current_status", currentStatus);
-        map.put("current_meeting_session", currentMeetingSession);
-        map.put("current_artist_uuid", currentArtistUuid);
-        map.put("current_artist_name", currentArtistName);
-        map.put("session_start_time", sessionStartTime != null ? sessionStartTime.toString() : null);
-        map.put("next_artist_uuid", nextArtistUuid);
-        map.put("next_artist_name", nextArtistName);
-        map.put("remaining_fans", remainingFans);
+        map.put("currentStatus", currentStatus);
+        map.put("currentMeetingSession", currentMeetingSession);
+        map.put("currentArtistUuid", currentArtistUuid);
+        map.put("currentArtistName", currentArtistName);
+        map.put("sessionStartTime", sessionStartTime);
+        map.put("nextArtistUuid", nextArtistUuid);
+        map.put("nextArtistName", nextArtistName);
+        map.put("remainingFans", remainingFans);
         return map;
+    }
+
+    public static FanStatusDto setFanStatusEnteredWaitingRoom() {
+        return FanStatusDto.builder()
+                .currentStatus(FanStatus.WAITING_ROOM)
+                .build();
+
     }
 }
 

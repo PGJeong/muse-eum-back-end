@@ -194,6 +194,13 @@ public class AuthService {
         // UUID 생성
         String uuid = UUID.randomUUID().toString();
 
+        // 프로필 이미지 S3 업로드 및 URL 받기
+        String profileImgUrl = null;
+
+        if (request.getProfileImg() != null && !request.getProfileImg().isEmpty()) {
+            // TODO: S3 업로드 로직 추가 후 profileImgUrl 갱신
+        }
+
         // User Entity 생성 및 저장
         User user = User.builder()
                 .uuid(uuid)
@@ -211,7 +218,7 @@ public class AuthService {
                 .uuid(uuid)
                 .agencyName(request.getAgencyName())
                 .groupName(request.getGroupName())
-                .profileImg(request.getProfileImg())
+                .profileImg(profileImgUrl)
                 .build();
 
         managerProfileRepository.save(managerProfile);
@@ -232,6 +239,13 @@ public class AuthService {
         // UUID 생성
         String uuid = UUID.randomUUID().toString();
 
+        // 프로필 이미지 S3 업로드 및 URL 받기
+        String profileImgUrl = null;
+
+        if (request.getProfileImg() != null && !request.getProfileImg().isEmpty()) {
+            // TODO: S3 업로드 로직 추가 후 profileImgUrl 갱신
+        }
+
         // 비밀번호 생성
         String password = PasswordGenerator.generate();
 
@@ -251,7 +265,7 @@ public class AuthService {
         ArtistProfile artistProfile = ArtistProfile.builder()
                 .uuid(uuid)
                 .managerUuid(managerUuid)
-                .profileImg(request.getProfileImg())
+                .profileImg(profileImgUrl)
                 .build();
 
         artistProfileRepository.save(artistProfile);
