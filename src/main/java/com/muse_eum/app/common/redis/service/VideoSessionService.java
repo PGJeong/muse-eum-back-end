@@ -38,5 +38,5 @@ public interface VideoSessionService {
      *
      * @return 삭제 성공 시 - true / 실패 시 - false
      */
-    Boolean deleteVideoSession(Long eventId, String artistUuid, String fanUuid);
+    Boolean deleteVideoSession(Long eventId, String artistUuid);
 }

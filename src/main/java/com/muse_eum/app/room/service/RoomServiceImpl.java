@@ -30,6 +30,7 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 
 @Service
@@ -181,6 +182,46 @@ public class RoomServiceImpl implements RoomService {
             if(addToQueue) waitingRoomQueueService.removeFanFromQueue(eventId, fanUuid);
             throw new BaseException(BaseResponseStatus.INTERNAL_SERVER_ERROR);
         }
+    }
+
+    @Override
+    public void CloseEventSession(Long eventId, String managerUuid) {
+        boolean isValidateEvent = eventRepository.existsByIdAndManagerUuid(eventId, managerUuid);
+        if(!isValidateEvent) {
+            log.warn("잘못된 접근: 사용자가 생성한 이벤트가 아님: eventId: {}" , eventId);
+            throw new BaseException(BaseResponseStatus.FORBIDDEN_EVENT);
+        }
+
+        List<EventArtist> eventArtists = eventArtistRepository.findByEventIdOrderByArtistOrderAsc(eventId);
+        for(EventArtist artist: eventArtists) {
+            closeSession(eventId, artist.getArtistUuid());
+        }
+        log.info("행사에 참여한 각 아티스트 세션 종료 완료 eventId: {}", eventId);
+    }
+
+    private void closeSession(Long eventId, String artistUuid) {
+        videoSessionService.getVideoSession(eventId, artistUuid).ifPresentOrElse(
+                session -> {
+                    try {
+                        String sessionId = session.getRoomId();
+                        openViduClient.closeSession(sessionId); // openvidu 세션 종료
+                        videoSessionService.deleteVideoSession(eventId, artistUuid); // REDIS 세션 정보 삭제
+                    } catch (WebClientResponseException.NotFound e) {        // 404: 이미 종료 또는 존재하지 않음
+                        log.info("종료하려는 세션이 존재하지 않음(404): status={}, body={}", e.getStatusCode(), e.getResponseBodyAsString(), e);
+                        throw new BaseException(BaseResponseStatus.OPENVIDU_SESSION_NOT_FOUND);
+                    } catch (WebClientResponseException.Forbidden e) {       // 403: 세션이 이미 closed 상태
+                        log.warn("세션이 이미 닫혀 있거나 권한 없음(403): status={}, body={}", e.getStatusCode(), e.getResponseBodyAsString(), e);
+                        throw new BaseException(BaseResponseStatus.OPENVIDU_SESSION_FORBIDDEN);
+                    } catch (WebClientResponseException e) {                 // 기타 4xx/5xx
+                        log.error("OpenVidu 세션 종료 실패: status={}, body={}", e.getStatusCode(), e.getResponseBodyAsString(), e);
+                        throw new BaseException(BaseResponseStatus.OPENVIDU_API_ERROR);
+                    } catch(RuntimeException e) {
+                        log.error("Internal Server error: {}", e.getMessage(), e);
+                        throw new BaseException(BaseResponseStatus.INTERNAL_SERVER_ERROR);
+                    }
+                },
+                () ->  log.info("세션 종료 중, 해당 세션이 존재하지 않습니다. eventId: {}, artistUuid: {}", eventId, artistUuid)
+        );
     }
 
     private SessionDto createAndStoreSession(Long eventId, EventArtist artist) {

@@ -3,6 +3,7 @@ package com.muse_eum.app.room.controller;
 import com.muse_eum.app.auth.jwt.CustomUserDetails;
 import com.muse_eum.app.common.WebClient.openvidu.dto.ConnectionObjectDto;
 import com.muse_eum.app.common.entity.BaseResponse;
+import com.muse_eum.app.common.entity.BaseResponseStatus;
 import com.muse_eum.app.room.dto.SessionResponseDto;
 import com.muse_eum.app.room.service.RoomService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -105,16 +106,12 @@ public class RoomApiController {
 //        return new BaseResponse<>(Map.of("status", status));
 //    }
 
-    @Operation(summary = "영상통화 종료 (팬 퇴장)")
+    @Operation(summary = "영상 통화 세션 종료(매니저) ")
     @DeleteMapping("/events/{eventId}")
-    public BaseResponse<?> leaveRoom(@PathVariable String eventId,
+    public BaseResponse<?> leaveRoom(@PathVariable Long eventId,
                                      @AuthenticationPrincipal CustomUserDetails user) {
-        Map<String, Object> status = Map.of(
-                "currentStatus", "WAITING_ROOM",
-                "nextArtistUuid", "sefjhwekjdf:123jh:23jh1",
-                "nextArtistName", "유진",
-                "nextRoomId", "다음 영상통화 세션 Id"
-        );
-        return null;
+       String managerUuid = user.getUuid();
+       roomService.CloseEventSession(eventId, managerUuid);
+       return new BaseResponse<>(BaseResponseStatus.SUCCESS);
     }
 }
