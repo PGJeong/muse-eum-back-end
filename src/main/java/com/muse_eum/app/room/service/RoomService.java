@@ -10,4 +10,5 @@ public interface RoomService {
     public ConnectionObjectDto createFanConnectionToken (Long eventId, String artistUuid, String fanUuid);
     public ConnectionObjectDto createFanConnectionTokenInWaitingroom(Long eventId, String fanUuid);
     public void CloseEventSession(Long eventId, String managerUuid);
+    public void CloseWaitingRoomSession(Long eventId, String managerUuid);
 }

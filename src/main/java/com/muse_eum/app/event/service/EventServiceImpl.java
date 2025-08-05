@@ -38,10 +38,12 @@ public class EventServiceImpl implements EventService{
         // 매니저가 주관한 행사가 맞는지, 행사가 존재하는지 확인
         Event event = validateManagerOwnership(eventId, managerUuid);
         // 이미 존재하는 행사일 때
+        final String waitingSessionId = RedisKeyGenerator.generateWaitingRoomSessionKey(eventId);
+
         waitingRoomSessionService.getWaitingRoomSession(eventId).ifPresent(existing -> {
+            log.warn("행사는 이미 대기실이 생성되었습니다. eventId: {}, waitingSessionId: {}", eventId, waitingSessionId);
             throw new BaseException(BaseResponseStatus.DUPLICATE_WAITING_ROOM);
         });
-        final String waitingSessionId = RedisKeyGenerator.generateWaitingRoomSessionKey(eventId);
 
         try {
             // OpenVidu 대기실 세션 생성

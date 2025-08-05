@@ -108,10 +108,19 @@ public class RoomApiController {
 
     @Operation(summary = "영상 통화 세션 종료(매니저) ")
     @DeleteMapping("/events/{eventId}")
-    public BaseResponse<?> leaveRoom(@PathVariable Long eventId,
+    public BaseResponse<?> closeRoom(@PathVariable Long eventId,
                                      @AuthenticationPrincipal CustomUserDetails user) {
        String managerUuid = user.getUuid();
        roomService.CloseEventSession(eventId, managerUuid);
        return new BaseResponse<>(BaseResponseStatus.SUCCESS);
+    }
+
+    @Operation(summary = "행사 대기실 세션 종료 (매니저)")
+    @DeleteMapping("/waiting-room/events/{eventId}")
+    public BaseResponse<?> closeWaitingRoom(@PathVariable Long eventId,
+                                     @AuthenticationPrincipal CustomUserDetails user) {
+        String managerUuid = user.getUuid();
+        roomService.CloseWaitingRoomSession(eventId, managerUuid);
+        return new BaseResponse<>(BaseResponseStatus.SUCCESS);
     }
 }
