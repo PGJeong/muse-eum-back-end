@@ -28,6 +28,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -185,6 +186,16 @@ public class AuthController {
     @PreAuthorize("hasAnyRole('FAN', 'MANAGER')")
     public BaseResponse<Void> deleteAccount(@AuthenticationPrincipal CustomUserDetails userDetails) {
         authService.deleteAccount(userDetails.getUuid());
+
+        return new BaseResponse<>();
+    }
+
+    @DeleteMapping("/user/{artistUuid}")
+    @Operation(summary = "계정삭제(아티스트)")
+    @PreAuthorize("hasRole('MANAGER')")
+    public BaseResponse<Void> deleteArtistAccount(@PathVariable String artistUuid,
+                                                  @AuthenticationPrincipal CustomUserDetails userDetails) {
+        authService.deleteArtistAccount(userDetails.getUuid(), artistUuid);
 
         return new BaseResponse<>();
     }

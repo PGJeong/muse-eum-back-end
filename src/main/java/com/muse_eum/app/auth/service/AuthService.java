@@ -316,6 +316,25 @@ public class AuthService {
         }
     }
 
+    // 계정삭제(아티스트)
+    @Transactional
+    public void deleteArtistAccount(String managerUuid, String artistUuid) {
+        ArtistProfile artist = artistProfileRepository.findByUuid(artistUuid)
+                .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_USER));
+
+        // 아티스트가 해당 매니저의 소속이 아니면
+        if (!artist.getManagerUuid().equals(managerUuid)) {
+            throw new BaseException(BaseResponseStatus.NO_ACCESS_AUTHORITY);
+        }
+
+//        오류: 항상 자식(참조하는 엔티티)을 먼저 삭제한 후 부모(참조당하는 엔티티)를 삭제해야
+//        userRepository.deleteByUuid(artistUuid);
+//        artistProfileRepository.deleteByUuid(artistUuid);
+
+        artistProfileRepository.deleteByUuid(artistUuid);
+        userRepository.deleteByUuid(artistUuid);
+    }
+
     // 아티스트 목록조회
     public ArtistListResponseDto inquiryArtists(String managerUuid) {
         // 매니저 프로필 조회
