@@ -1,0 +1,30 @@
+package com.muse_eum.app.common.sse.controller;
+
+import com.muse_eum.app.auth.jwt.CustomUserDetails;
+import com.muse_eum.app.common.sse.service.SseEmitterService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+
+@RestController
+@RequiredArgsConstructor
+@RequestMapping("/sse")
+public class SseController {
+    private final SseEmitterService sseEmitterService;
+
+    @GetMapping(value = "/subscribe", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter subscribe(@AuthenticationPrincipal CustomUserDetails user) {
+        String userUuid = user.getUuid();
+        return sseEmitterService.subscribe(userUuid);
+    }
+
+    // 클라이언트가 서버에게 "~~이벤트를 다른 클라이언트(구독 중인 클라이언트)에게 보내주세요" 라고 요청하는 기능
+//    @PostMapping("/broadcast/{userUuid}")
+//    public void broadcast(@AuthenticationPrincipal CustomUserDetails user, @RequestBody EventPayload eventPayload) {
+//        String userUuid = user.getUuid();
+//        sseEmitterService.broadcast(userUuid, eventPayload);
+//    }
+
+}
