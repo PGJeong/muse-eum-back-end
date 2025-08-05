@@ -30,4 +30,7 @@ public class Photobook {
     @CreatedDate
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
+
+    @Column(name = "event_image_url")
+    private String eventImageUrl;
 }
