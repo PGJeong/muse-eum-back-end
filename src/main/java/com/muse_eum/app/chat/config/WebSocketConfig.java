@@ -1,0 +1,55 @@
+package com.muse_eum.app.chat.config;
+
+import com.muse_eum.app.auth.jwt.JwtTokenProvider;
+import java.security.Principal;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.server.ServerHttpRequest;
+import org.springframework.messaging.simp.config.MessageBrokerRegistry;
+import org.springframework.web.socket.WebSocketHandler;
+import org.springframework.web.socket.config.annotation.EnableWebSocketMessageBroker;
+import org.springframework.web.socket.config.annotation.StompEndpointRegistry;
+import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerConfigurer;
+import org.springframework.web.socket.server.support.DefaultHandshakeHandler;
+
+// STOMP over WebSocket 설정
+@Configuration
+@RequiredArgsConstructor
+@EnableWebSocketMessageBroker // STOMP 메시지 브로커 기능 활성화
+public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
+    private final JwtTokenProvider jwtTokenProvider;
+
+    // 클라이언트가 연결할 STOMP 엔드포인트 등록
+    @Override
+    public void registerStompEndpoints(StompEndpointRegistry registry) {
+        registry
+                .addEndpoint("/ws-chat")    // WebSocket 핸드쉐이크 요청 접수 URL
+                .addInterceptors(new JwtHandshakeInterceptor()) // HandshakeInterceptor 등록
+                .setHandshakeHandler(new DefaultHandshakeHandler() { // DefaultHandshakeHandler 설정
+                    @Override
+                    protected Principal determineUser(ServerHttpRequest req,
+                                                      WebSocketHandler handler,
+                                                      Map<String, Object> attrs) {
+                        return (Principal) attrs.get(
+                                "auth"); // HandshakeInterceptor에서 저장한 Authentication을 WebSocket 세션의 Principal로 올림
+                    }
+                })
+                .setAllowedOriginPatterns("*")     // CORS 모두 허용 (필요시 도메인 제한)
+                .withSockJS();                     // SockJS 폴백 활성화 (구형 브라우저 대응)
+
+        // 폴백: WebSocket 연결이 불가능할 때 대신 쓰는 대체 통신 수단 (Long Polling 등)
+        // SockJS = WebSocket API를 흉내 내면서, 자동으로 폴백 방식을 적용해 주는 라이브러리
+    }
+
+    // 메시지 브로커 설정 (prefix 설정)
+    @Override
+    public void configureMessageBroker(MessageBrokerRegistry registry) {
+        // 클라이언트 -> 서버 @MessageMapping
+        registry.setApplicationDestinationPrefixes("/app");
+        // 그룹/브로드캐스트 (토픽)
+        registry.enableSimpleBroker("/topic");
+        // 1:1 메시지
+        registry.setUserDestinationPrefix("/user");
+    }
+}
