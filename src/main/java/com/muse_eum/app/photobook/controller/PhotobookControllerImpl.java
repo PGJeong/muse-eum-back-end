@@ -33,7 +33,7 @@ public class PhotobookControllerImpl implements PhotobookController {
             @PathVariable Long eventId,
             @AuthenticationPrincipal CustomUserDetails userDetails
     ) {
-        Long photobookId = photobookService.createPhotobook(eventId, userDetails.getUsername());
+        Long photobookId = photobookService.createPhotobook(eventId, userDetails.getUuid());
         return new BaseResponse<>(photobookId);
     }
 
