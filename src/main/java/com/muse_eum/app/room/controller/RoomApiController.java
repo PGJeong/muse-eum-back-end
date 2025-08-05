@@ -55,7 +55,7 @@ public class RoomApiController {
     ) {
         String fanUuid = user.getUuid();
         ConnectionObjectDto connection = roomService.createFanConnectionToken(eventId, artistUuid, fanUuid);
-        return null;
+        return new BaseResponse<>(connection);
     }
 
 
@@ -89,32 +89,32 @@ public class RoomApiController {
         return new BaseResponse<>(Map.of("fanInfo", fanInfo, "fanStatus", fanStatus));
     }
 
-    @Operation(summary = "아티스트 세션 입장 (팬)")
-    @GetMapping("/{roomId}")
-    public BaseResponse<?> enterArtistRoom(@PathVariable String roomId,
-                                           @AuthenticationPrincipal UserDetails user) {
-        Map<String, Object> status = Map.of(
-                "currentStatus", "IN_SESSION",
-                "currentMeeting", "waitingroom_id",
-                "currentArtistUuid", "asfeaffsf",
-                "currentArtistName", "유진",
-                "sessionStartTime", "2025-05-01 12:00:00",
-                "nextArtistUuid", "uuid",
-                "nextArtistName", "태희"
-        );
-        return new BaseResponse<>(Map.of("status", status));
-    }
+//    @Operation(summary = "아티스트 세션 입장 (팬)")
+//    @GetMapping("/{roomId}")
+//    public BaseResponse<?> enterArtistRoom(@PathVariable String roomId,
+//                                           @AuthenticationPrincipal UserDetails user) {
+//        Map<String, Object> status = Map.of(
+//                "currentStatus", "IN_SESSION",
+//                "currentMeeting", "waitingroom_id",
+//                "currentArtistUuid", "asfeaffsf",
+//                "currentArtistName", "유진",
+//                "sessionStartTime", "2025-05-01 12:00:00",
+//                "nextArtistUuid", "uuid",
+//                "nextArtistName", "태희"
+//        );
+//        return new BaseResponse<>(Map.of("status", status));
+//    }
 
     @Operation(summary = "영상통화 종료 (팬 퇴장)")
-    @DeleteMapping("/{roomId}")
-    public BaseResponse<?> leaveRoom(@PathVariable String roomId,
-                                     @AuthenticationPrincipal UserDetails user) {
+    @DeleteMapping("/events/{eventId}")
+    public BaseResponse<?> leaveRoom(@PathVariable String eventId,
+                                     @AuthenticationPrincipal CustomUserDetails user) {
         Map<String, Object> status = Map.of(
                 "currentStatus", "WAITING_ROOM",
                 "nextArtistUuid", "sefjhwekjdf:123jh:23jh1",
                 "nextArtistName", "유진",
                 "nextRoomId", "다음 영상통화 세션 Id"
         );
-        return new BaseResponse<>(Map.of("status", status));
+        return null;
     }
 }
