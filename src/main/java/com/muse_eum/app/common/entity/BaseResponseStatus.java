@@ -56,12 +56,12 @@ public enum BaseResponseStatus {
     EMAIL_NOT_VERIFIED(HttpStatus.UNAUTHORIZED, false, 2017, "이메일 인증코드를 검증해 주세요."),
 
     // Event
+    REDIS_CONNECTION_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, false, 2600, "Redis Connection Error"),
     NO_EXIST_EVENT(HttpStatus.NOT_FOUND, false, 2601, "존재하지 않는 이벤트입니다."),
     FORBIDDEN_EVENT(HttpStatus.FORBIDDEN, false, 2602, "해당 이벤트에 접근 권한이 없습니다."),
     NO_EXIST_SESSION(HttpStatus.NOT_FOUND, false, 2603, "존재하지 않는 세션입니다."),
     FORBIDDEN_SESSION(HttpStatus.FORBIDDEN, false, 2604, "이미 종료된 세션입니다."),
     DUPLICATE_WAITING_ROOM(HttpStatus.CONFLICT, false, 2605, "이미 만들어진 세션입니다"),
-    OPENVIDU_EXCEPTION(HttpStatus.INTERNAL_SERVER_ERROR, false, 2606, "OPENVIDU 관련 에러"),
     /**
      * 3000: product service error
      */
@@ -103,9 +103,10 @@ public enum BaseResponseStatus {
 
     // OpenVidu
     OPENVIDU_API_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, false, 6000, "OpenVidu Exception."),
+    OPENVIDU_EXCEPTION(HttpStatus.INTERNAL_SERVER_ERROR, false, 2606, "OPENVIDU 관련 에러"),
+    OPENVIDU_SESSION_NOT_FOUND(HttpStatus.INTERNAL_SERVER_ERROR, false, 2606, "OPENVIDU에 해당 세션 없음"),
+    OPENVIDU_SESSION_FORBIDDEN(HttpStatus.INTERNAL_SERVER_ERROR, false, 2606, "OPENVIDU 해당 세션에 접근 불가. 권한 없음"),
 
-    // REDIS
-    REDIS_CONNECTION_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, false, 6002, "Redis Connection Error"),
 
     /**
      * 7000: review service error

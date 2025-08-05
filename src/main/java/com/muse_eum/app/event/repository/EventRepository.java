@@ -8,4 +8,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface EventRepository extends JpaRepository<Event, Long> {
     Optional<Event> getEventById(Long id);
     List<Event> getEventsByNameContaining(String name);
+    boolean existsByIdAndManagerUuid(Long eventId, String managerUuid);
 }
