@@ -3,7 +3,6 @@ package com.muse_eum.app.common.sse.service;
 import com.muse_eum.app.common.WebClient.openvidu.dto.ConnectionObjectDto;
 import com.muse_eum.app.common.enums.SseEventType;
 import com.muse_eum.app.common.sse.dto.EventPayload;
-import com.muse_eum.app.common.sse.dto.EventType;
 import com.muse_eum.app.common.sse.repository.EmitterRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

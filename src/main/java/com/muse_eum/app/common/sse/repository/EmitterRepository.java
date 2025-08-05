@@ -5,6 +5,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiConsumer;
 
 @Repository
 public class EmitterRepository {
@@ -24,5 +25,9 @@ public class EmitterRepository {
     // 클라이언트 SseEmitter 객체를 제거한다.
     public void deleteById(String userUuid) {
         emitters.remove(userUuid);
+    }
+
+    public void forEach(BiConsumer<String, SseEmitter> action) {
+        emitters.forEach(action);   // ConcurrentHashMap의 forEach 그대로 위임
     }
 }
