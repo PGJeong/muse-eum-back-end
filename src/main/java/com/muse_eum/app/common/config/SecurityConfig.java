@@ -57,7 +57,8 @@ public class SecurityConfig {
                                 "/error",
                                 "/actuator/health",
                                 "/api/v1/auth/**",
-                                "/api/v1/test/**"
+                                "/api/v1/test/**",
+                                "/api/v1/events"
                         ).permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll() // Preflight 허용(OPTIONS 요청 허용)
                         .requestMatchers("/fan/**").hasRole("FAN")
