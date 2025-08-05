@@ -9,6 +9,7 @@ import com.muse_eum.app.auth.dto.LoginRequestDto;
 import com.muse_eum.app.auth.dto.LoginResponseDto;
 import com.muse_eum.app.auth.dto.ManagerSignupRequestDto;
 import com.muse_eum.app.auth.dto.SignupResponseDto;
+import com.muse_eum.app.auth.dto.UpdateAccountRequestDto;
 import com.muse_eum.app.auth.jwt.CustomUserDetails;
 import com.muse_eum.app.auth.service.AuthService;
 import com.muse_eum.app.auth.service.EmailVerificationService;
@@ -30,6 +31,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestPart;
@@ -142,7 +144,7 @@ public class AuthController {
     }
 
     @PostMapping("/signup/fan")
-    @Operation(summary = "팬 회원가입")
+    @Operation(summary = "회원가입(팬)")
     public BaseResponse<SignupResponseDto> fanSignup(@RequestBody FanSignupRequestDto request) {
         SignupResponseDto signupResponse = authService.fanSignup(request);
 
@@ -150,7 +152,7 @@ public class AuthController {
     }
 
     @PostMapping(value = "/signup/manager", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @Operation(summary = "매니저 회원가입")
+    @Operation(summary = "회원가입(매니저)")
     public BaseResponse<SignupResponseDto> managerSignup(
             @RequestPart("name") String name,
             @RequestPart("email") String email,
@@ -167,7 +169,7 @@ public class AuthController {
     }
 
     @PostMapping(value = "/signup/artist", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @Operation(summary = "아티스트 계정생성")
+    @Operation(summary = "계정생성(아티스트)")
     @PreAuthorize("hasRole('MANAGER')")
     public BaseResponse<SignupResponseDto> artistSignup(
             @RequestPart("name") String name,
@@ -207,6 +209,16 @@ public class AuthController {
         Object userInfo = authService.inquiryAccount(userDetails.getUuid());
 
         return new BaseResponse<>(userInfo);
+    }
+
+    @PutMapping("/user")
+    @Operation(summary = "회원정보 수정(공용)")
+    @PreAuthorize("hasAnyRole('FAN', 'MANAGER', 'ARTIST')")
+    public BaseResponse<Void> updateAccount(@RequestBody UpdateAccountRequestDto request,
+                                            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        authService.updateAccount(userDetails.getUuid(), request);
+
+        return new BaseResponse<>();
     }
 
     @GetMapping("/inquiry/artist_list")

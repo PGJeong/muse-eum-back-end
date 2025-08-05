@@ -11,6 +11,7 @@ import com.muse_eum.app.auth.dto.LoginResponseDto;
 import com.muse_eum.app.auth.dto.ManagerSignupRequestDto;
 import com.muse_eum.app.auth.dto.ManagerUserInfoResponseDto;
 import com.muse_eum.app.auth.dto.SignupResponseDto;
+import com.muse_eum.app.auth.dto.UpdateAccountRequestDto;
 import com.muse_eum.app.auth.entity.RefreshToken;
 import com.muse_eum.app.auth.jwt.JwtTokenProvider;
 import com.muse_eum.app.auth.repository.ArtistProfileRepository;
@@ -407,6 +408,43 @@ public class AuthService {
         }
 
         return info;
+    }
+
+    // 회원정보 수정(공용)
+    @Transactional
+    public void updateAccount(String uuid, UpdateAccountRequestDto request) {
+        User user = userRepository.findByUuid(uuid)
+                .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_USER));
+
+        // 영속 상태의 JPA 엔티티(영속성 컨텍스트)에서 setter를 호출하면, 별도로 save() 메서드를 호출하지 않아도 DB 변경 가능
+
+        switch (user.getType()) {
+            case FAN -> {
+                FanProfile fanProfile = fanProfileRepository.findByUuid(uuid)
+                        .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_USER));
+
+                fanProfile.setNickname(request.getFAN_nickname());
+                fanProfile.setLanguage(request.getFAN_language());
+                fanProfile.setPhone(request.getFAN_phone());
+                fanProfile.setBirthDate(request.getFAN_birthDate());
+            }
+
+            case MANAGER -> {
+                ManagerProfile managerProfile = managerProfileRepository.findByUuid(uuid)
+                        .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_USER));
+
+                managerProfile.setAgencyName(request.getMANAGER_agencyName());
+                managerProfile.setGroupName(request.getMANAGER_groupName());
+                managerProfile.setProfileImg(request.getMANAGER_GroupProfileImg());
+            }
+
+            case ARTIST -> {
+                ArtistProfile artistProfile = artistProfileRepository.findByUuid(uuid)
+                        .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_USER));
+
+                artistProfile.setProfileImg(request.getARTIST_artistProfileImg());
+            }
+        }
     }
 
     // 아티스트 목록조회
