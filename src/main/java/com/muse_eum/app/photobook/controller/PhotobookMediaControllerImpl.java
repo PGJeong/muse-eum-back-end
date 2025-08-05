@@ -4,17 +4,23 @@ import com.muse_eum.app.common.entity.BaseResponse;
 import com.muse_eum.app.photobook.dto.in.LivePhotoRequestDto;
 import com.muse_eum.app.photobook.dto.in.RecordingRequestDto;
 import com.muse_eum.app.photobook.dto.in.SmilePhotoRequestDto;
+import com.muse_eum.app.photobook.dto.out.LivePhotoResponseDto;
 import com.muse_eum.app.photobook.service.PhotobookMediaService;
+import com.muse_eum.app.photobook.vo.out.LivePhotoListResponseVo;
+import com.muse_eum.app.photobook.vo.out.LivePhotoResponseVo;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RequiredArgsConstructor
@@ -60,4 +66,25 @@ public class PhotobookMediaControllerImpl implements PhotobookMediaController {
         return new BaseResponse<>();
     }
 
+    @Operation(summary = "실시간 기념촬영 목록 조회")
+    @GetMapping("/{photobookId}/live")
+    public BaseResponse<LivePhotoListResponseVo> getLivePhotoByArtist(
+            @RequestHeader("uuid") String uuid,
+            @PathVariable Long photobookId,
+            @RequestParam(value = "artistUuid") String artist
+    ) {
+        List<LivePhotoResponseVo> dtos;
+        if (artist != null && !artist.isBlank()) {
+            dtos = photobookMediaService.getLivePhotoList(uuid, photobookId).stream()
+                    .map(LivePhotoResponseDto::toVo).toList();
+
+        }
+        else {
+            dtos = photobookMediaService
+                    .getLivePhotoListByArtist(uuid, photobookId, artist).stream()
+                    .map(LivePhotoResponseDto::toVo).toList();
+        }
+
+        return new BaseResponse<>(LivePhotoListResponseVo.of(dtos));
+    }
 }
