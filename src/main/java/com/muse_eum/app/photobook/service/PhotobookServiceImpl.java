@@ -30,6 +30,7 @@ public class PhotobookServiceImpl implements PhotobookService {
 
     @Override
     public Long createPhotobook(Long eventId, String uuid) {
+        System.out.println(uuid);
         User user = userRepository.findByUuid(uuid).orElseThrow(
                 () -> new BaseException(BaseResponseStatus.NO_EXIST_USER));
         if (user.getType() != UserType.FAN) {

@@ -1,5 +1,6 @@
 package com.muse_eum.app.photobook.controller;
 
+import com.muse_eum.app.auth.jwt.CustomUserDetails;
 import com.muse_eum.app.common.entity.BaseResponse;
 import com.muse_eum.app.photobook.dto.out.PhotobookResponseDto;
 import com.muse_eum.app.photobook.service.PhotobookService;
@@ -9,8 +10,12 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 import java.util.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RequiredArgsConstructor
 @RestController
@@ -26,9 +31,9 @@ public class PhotobookControllerImpl implements PhotobookController {
     @PostMapping("/events/{eventId}")
     public BaseResponse<Long> createPhotobook(
             @PathVariable Long eventId,
-            @RequestHeader("uuid") String uuid
+            @AuthenticationPrincipal CustomUserDetails userDetails
     ) {
-        Long photobookId = photobookService.createPhotobook(eventId, uuid);
+        Long photobookId = photobookService.createPhotobook(eventId, userDetails.getUuid());
         return new BaseResponse<>(photobookId);
     }
 
@@ -37,31 +42,12 @@ public class PhotobookControllerImpl implements PhotobookController {
     @GetMapping
     public BaseResponse<PhotobookListResponseVo> getPhotobookList(
             @RequestParam(required = false) String keyword,
-            @RequestHeader("uuid") String uuid) {
-        List<PhotobookResponseVo> vos = photobookService.getPhotobookList(keyword, uuid).stream()
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        List<PhotobookResponseVo> vos = photobookService.getPhotobookList(userDetails.getUuid(), keyword).stream()
                 .map(PhotobookResponseDto::toVo).toList();
         return new BaseResponse<>(PhotobookListResponseVo.of(vos));
     }
 
-//
-//
-//
-//
-
-//
-//    @Operation(summary = "실시간 기념촬영 목록 조회")
-//    @GetMapping("/{photobookId}/live")
-//    public BaseResponse<?> searchLivePhotoList(
-//            @PathVariable Long photobookId,
-//            @RequestParam String artist,
-//            @AuthenticationPrincipal UserDetails user
-//    ) {
-//        List<Map<String, Object>> livePhotos = List.of(
-//                Map.of("artistName", "블랙핑크", "imageUrl", "live_photo_with_blackpink.url", "type", "IMAGE")
-//        );
-//        return new BaseResponse<>(Map.of("totalCount", 3, "livePhotoList", livePhotos));
-//    }
-//
 //    @Operation(summary = "실시간 인생네컷 삭제")
 //    @DeleteMapping("/{photobookId}/live/{livePhotoId}")
 //    public BaseResponse<?> deleteLivePhoto(

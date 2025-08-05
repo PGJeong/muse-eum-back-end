@@ -1,7 +1,16 @@
 package com.muse_eum.app.common.domain;
 
-import jakarta.persistence.*;
-import lombok.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
 @Getter
@@ -25,6 +34,6 @@ public class ManagerProfile {
     @Column(name = "group_name", length = 100, nullable = false)
     private String groupName;
 
-    @Column(name = "profile_img", length = 100)
+    @Column(name = "profile_img")
     private String profileImg;
 }
