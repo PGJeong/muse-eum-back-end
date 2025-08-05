@@ -1,6 +1,5 @@
 package com.muse_eum.app.chat.config;
 
-import com.muse_eum.app.auth.jwt.JwtTokenProvider;
 import java.security.Principal;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -18,14 +17,14 @@ import org.springframework.web.socket.server.support.DefaultHandshakeHandler;
 @RequiredArgsConstructor
 @EnableWebSocketMessageBroker // STOMP 메시지 브로커 기능 활성화
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
-    private final JwtTokenProvider jwtTokenProvider;
+    private final JwtHandshakeInterceptor jwtHandshakeInterceptor;
 
     // 클라이언트가 연결할 STOMP 엔드포인트 등록
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         registry
                 .addEndpoint("/ws-chat")    // WebSocket 핸드쉐이크 요청 접수 URL
-                .addInterceptors(new JwtHandshakeInterceptor()) // HandshakeInterceptor 등록
+                .addInterceptors(jwtHandshakeInterceptor) // HandshakeInterceptor 등록
                 .setHandshakeHandler(new DefaultHandshakeHandler() { // DefaultHandshakeHandler 설정
                     @Override
                     protected Principal determineUser(ServerHttpRequest req,
@@ -35,7 +34,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                                 "auth"); // HandshakeInterceptor에서 저장한 Authentication을 WebSocket 세션의 Principal로 올림
                     }
                 })
-                .setAllowedOriginPatterns("*")     // CORS 모두 허용 (필요시 도메인 제한)
+                .setAllowedOriginPatterns("*")     // CORS 모두 허용 (배포시 도메인 제한 필요)
                 .withSockJS();                     // SockJS 폴백 활성화 (구형 브라우저 대응)
 
         // 폴백: WebSocket 연결이 불가능할 때 대신 쓰는 대체 통신 수단 (Long Polling 등)
