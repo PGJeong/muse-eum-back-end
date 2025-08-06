@@ -22,7 +22,7 @@ public class OpenViduClient {
 
     public SessionObjectDto createSession(String customSessionId) {
         Map<String, String> body = Map.of("customSessionId", customSessionId);
-        log.info("✨✨✨✨✨ customSessionId: {}  ✨✨✨✨✨", customSessionId);
+//        log.info("✨✨✨✨✨ customSessionId: {}  ✨✨✨✨✨", customSessionId);
 
         try {
             SessionObjectDto sessionObject = openViduWebClient.post()
@@ -36,11 +36,11 @@ public class OpenViduClient {
         } catch (WebClientResponseException.Conflict e) { // 409. 이미 세션 id 가 존재할 때
             // 이미 같은 customSessionId 세션이 있으면 OpenVidu가 409를 돌려줌 :contentReference[oaicite:0]{index=0}
             log.info("Session id already exists : {}, {}", customSessionId , e.getResponseBodyAsString());
-//            e.printStackTrace();
+            e.printStackTrace();
             return getSession(customSessionId);
         } catch (WebClientResponseException e) {
             log.error("WebClientResponseException {} : ", e.getResponseBodyAsString());
-//            e.printStackTrace();
+            e.printStackTrace();
             throw e;
         }
     }
@@ -61,6 +61,7 @@ public class OpenViduClient {
             Map<String, Object> body = Map.of(
                     "role", role,
                     "data", "userUuid" + data);
+            log.info("커넥션 생성 시 session id: {}" , sessionId);
             return openViduWebClient.post()
                     .uri("/sessions/{id}/connection", sessionId)
                     .bodyValue(body)
@@ -102,5 +103,4 @@ public class OpenViduClient {
 //            throw new BaseException(BaseResponseStatus.OPENVIDU_API_ERROR);
 //        }
     }
-
 }

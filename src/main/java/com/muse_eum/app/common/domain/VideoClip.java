@@ -2,6 +2,7 @@ package com.muse_eum.app.common.domain;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.springframework.data.annotation.CreatedDate;
 
 import java.time.LocalDateTime;
 
@@ -24,6 +25,7 @@ public class VideoClip {
     @Column(name = "file_url", nullable = false)
     private String fileUrl;
 
+    @CreatedDate
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 }

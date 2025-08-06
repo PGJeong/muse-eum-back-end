@@ -11,4 +11,6 @@ public interface EventRepository extends JpaRepository<Event, Long> {
     List<Event> getEventsByNameContaining(String name);
 
     boolean existsById(Long id);
+
+    boolean existsByIdAndManagerUuid(Long eventId, String managerUuid);
 }
