@@ -11,7 +11,9 @@ import com.muse_eum.app.auth.dto.LoginResponseDto;
 import com.muse_eum.app.auth.dto.ManagerSignupRequestDto;
 import com.muse_eum.app.auth.dto.ManagerUserInfoResponseDto;
 import com.muse_eum.app.auth.dto.SignupResponseDto;
-import com.muse_eum.app.auth.dto.UpdateAccountRequestDto;
+import com.muse_eum.app.auth.dto.UpdateArtistAccountRequestDto;
+import com.muse_eum.app.auth.dto.UpdateFanAccountRequestDto;
+import com.muse_eum.app.auth.dto.UpdateManagerAccountRequestDto;
 import com.muse_eum.app.auth.entity.RefreshToken;
 import com.muse_eum.app.auth.jwt.JwtTokenProvider;
 import com.muse_eum.app.auth.repository.ArtistProfileRepository;
@@ -410,39 +412,70 @@ public class AuthService {
         return info;
     }
 
-    // 회원정보 수정(공용)
+    // 회원정보 수정(팬)
     @Transactional
-    public void updateAccount(String uuid, UpdateAccountRequestDto request) {
-        User user = userRepository.findByUuid(uuid)
-                .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_USER));
-
+    public void updateFanAccount(String uuid, UpdateFanAccountRequestDto request) {
         // 영속 상태의 JPA 엔티티(영속성 컨텍스트)에서 setter를 호출하면, 별도로 save() 메서드를 호출하지 않아도 DB 변경 가능
 
-        switch (user.getType()) {
-            case FAN -> {
-                FanProfile fanProfile = fanProfileRepository.findByUuid(uuid)
-                        .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_USER));
+        FanProfile fanProfile = fanProfileRepository.findByUuid(uuid)
+                .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_USER));
 
-                fanProfile.setNickname(request.getFAN_nickname());
-                fanProfile.setLanguage(request.getFAN_language());
-                fanProfile.setPhone(request.getFAN_phone());
-                fanProfile.setBirthDate(request.getFAN_birthDate());
+        if (request.getNickname() != null) {
+            fanProfile.setNickname(request.getNickname());
+        }
+        if (request.getLanguage() != null) {
+            fanProfile.setLanguage(request.getLanguage());
+        }
+        if (request.getPhone() != null) {
+            fanProfile.setPhone(request.getPhone());
+        }
+        // multipart/form-data에서 모든 필드는 String 또는 파일로 전송됨
+        // 생년월일에서 LocalDate 타입 등 사용 시 오류 발생
+    }
+
+    // 회원정보 수정(매니저)
+    @Transactional
+    public void updateManagerAccount(String uuid, UpdateManagerAccountRequestDto request) {
+        // 영속 상태의 JPA 엔티티(영속성 컨텍스트)에서 setter를 호출하면, 별도로 save() 메서드를 호출하지 않아도 DB 변경 가능
+
+        ManagerProfile managerProfile = managerProfileRepository.findByUuid(uuid)
+                .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_USER));
+
+        if (request.getAgencyName() != null) {
+            managerProfile.setAgencyName(request.getAgencyName());
+        }
+        if (request.getGroupName() != null) {
+            managerProfile.setGroupName(request.getGroupName());
+        }
+
+        // 프로필 이미지 S3 업로드 및 URL 받기
+        if (request.getProfileImg() != null && !request.getProfileImg().isEmpty()) {
+            // 파일이 존재하면
+            try {
+                String profileImgUrl = s3Uploader.upload(request.getProfileImg(), IMAGE_UPLOAD_DIR);
+                managerProfile.setProfileImg(profileImgUrl);
+            } catch (IOException e) {
+                throw new BaseException(BaseResponseStatus.S3_UPLOAD_FAILED);
             }
+        }
+    }
 
-            case MANAGER -> {
-                ManagerProfile managerProfile = managerProfileRepository.findByUuid(uuid)
-                        .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_USER));
+    // 회원정보 수정(아티스트)
+    @Transactional
+    public void updateArtistAccount(String uuid, UpdateArtistAccountRequestDto request) {
+        // 영속 상태의 JPA 엔티티(영속성 컨텍스트)에서 setter를 호출하면, 별도로 save() 메서드를 호출하지 않아도 DB 변경 가능
 
-                managerProfile.setAgencyName(request.getMANAGER_agencyName());
-                managerProfile.setGroupName(request.getMANAGER_groupName());
-                managerProfile.setProfileImg(request.getMANAGER_GroupProfileImg());
-            }
+        ArtistProfile artistProfile = artistProfileRepository.findByUuid(uuid)
+                .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_USER));
 
-            case ARTIST -> {
-                ArtistProfile artistProfile = artistProfileRepository.findByUuid(uuid)
-                        .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_USER));
-
-                artistProfile.setProfileImg(request.getARTIST_artistProfileImg());
+        // 프로필 이미지 S3 업로드 및 URL 받기
+        if (request.getProfileImg() != null && !request.getProfileImg().isEmpty()) {
+            // 파일이 존재하면
+            try {
+                String profileImgUrl = s3Uploader.upload(request.getProfileImg(), IMAGE_UPLOAD_DIR);
+                artistProfile.setProfileImg(profileImgUrl);
+            } catch (IOException e) {
+                throw new BaseException(BaseResponseStatus.S3_UPLOAD_FAILED);
             }
         }
     }

@@ -9,7 +9,9 @@ import com.muse_eum.app.auth.dto.LoginRequestDto;
 import com.muse_eum.app.auth.dto.LoginResponseDto;
 import com.muse_eum.app.auth.dto.ManagerSignupRequestDto;
 import com.muse_eum.app.auth.dto.SignupResponseDto;
-import com.muse_eum.app.auth.dto.UpdateAccountRequestDto;
+import com.muse_eum.app.auth.dto.UpdateArtistAccountRequestDto;
+import com.muse_eum.app.auth.dto.UpdateFanAccountRequestDto;
+import com.muse_eum.app.auth.dto.UpdateManagerAccountRequestDto;
 import com.muse_eum.app.auth.jwt.CustomUserDetails;
 import com.muse_eum.app.auth.service.AuthService;
 import com.muse_eum.app.auth.service.EmailVerificationService;
@@ -211,12 +213,39 @@ public class AuthController {
         return new BaseResponse<>(userInfo);
     }
 
-    @PutMapping("/user")
-    @Operation(summary = "회원정보 수정(공용)")
-    @PreAuthorize("hasAnyRole('FAN', 'MANAGER', 'ARTIST')")
-    public BaseResponse<Void> updateAccount(@RequestBody UpdateAccountRequestDto request,
-                                            @AuthenticationPrincipal CustomUserDetails userDetails) {
-        authService.updateAccount(userDetails.getUuid(), request);
+    @PutMapping(value = "/user/fan", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "회원정보 수정(팬)")
+    @PreAuthorize("hasRole('FAN')")
+    public BaseResponse<Void> updateFanAccount(@RequestPart(value = "nickname", required = false) String nickname,
+                                               @RequestPart(value = "language", required = false) String language,
+                                               @RequestPart(value = "phone", required = false) String phone,
+                                               @AuthenticationPrincipal CustomUserDetails userDetails) {
+        UpdateFanAccountRequestDto request = new UpdateFanAccountRequestDto(nickname, language, phone);
+        authService.updateFanAccount(userDetails.getUuid(), request);
+
+        return new BaseResponse<>();
+    }
+
+    @PutMapping(value = "/user/manager", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "회원정보 수정(매니저)")
+    @PreAuthorize("hasRole('MANAGER')")
+    public BaseResponse<Void> updateManagerAccount(@RequestPart("agencyName") String agencyName,
+                                                   @RequestPart("groupName") String groupName,
+                                                   @RequestPart("profileImg") MultipartFile profileImg,
+                                                   @AuthenticationPrincipal CustomUserDetails userDetails) {
+        UpdateManagerAccountRequestDto request = new UpdateManagerAccountRequestDto(agencyName, groupName, profileImg);
+        authService.updateManagerAccount(userDetails.getUuid(), request);
+
+        return new BaseResponse<>();
+    }
+
+    @PutMapping(value = "/user/artist", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "회원정보 수정(아티스트)")
+    @PreAuthorize("hasRole('ARTIST')")
+    public BaseResponse<Void> updateArtistAccount(@RequestPart("profileImg") MultipartFile profileImg,
+                                                  @AuthenticationPrincipal CustomUserDetails userDetails) {
+        UpdateArtistAccountRequestDto request = new UpdateArtistAccountRequestDto(profileImg);
+        authService.updateArtistAccount(userDetails.getUuid(), request);
 
         return new BaseResponse<>();
     }
