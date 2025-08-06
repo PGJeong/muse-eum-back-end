@@ -9,6 +9,7 @@ import com.muse_eum.app.auth.dto.GroupNameRequestDto;
 import com.muse_eum.app.auth.dto.LoginRequestDto;
 import com.muse_eum.app.auth.dto.LoginResponseDto;
 import com.muse_eum.app.auth.dto.ManagerSignupRequestDto;
+import com.muse_eum.app.auth.dto.NicknameRequestDto;
 import com.muse_eum.app.auth.dto.SignupResponseDto;
 import com.muse_eum.app.auth.dto.UpdateArtistAccountRequestDto;
 import com.muse_eum.app.auth.dto.UpdateFanAccountRequestDto;
@@ -251,7 +252,7 @@ public class AuthController {
         return new BaseResponse<>(artistListResponse);
     }
 
-    @GetMapping("/verify/email/check-duplicate")
+    @GetMapping("/check-duplicate/email")
     @Operation(summary = "이메일 중복확인")
     public BaseResponse<Void> checkEmailDuplicate(@RequestParam EmailRequestDto request) {
         if (authService.checkEmailDuplicate(request.getEmail())) {
@@ -261,11 +262,21 @@ public class AuthController {
         return new BaseResponse<>();
     }
 
-    @GetMapping("/verify/groupName/check-duplicate")
+    @GetMapping("/check-duplicate/group-name")
     @Operation(summary = "그룹명 중복확인")
     public BaseResponse<Void> checkGroupNameDuplicate(@RequestParam GroupNameRequestDto request) {
         if (authService.checkGroupNameDuplicate(request.getGroupName())) {
             throw new BaseException(BaseResponseStatus.DUPLICATED_GROUP);
+        }
+
+        return new BaseResponse<>();
+    }
+
+    @GetMapping("/check-duplicate/nickname")
+    @Operation(summary = "닉네임 중복확인")
+    public BaseResponse<Void> checkNicknameDuplicate(@RequestParam NicknameRequestDto request) {
+        if (authService.checkNicknameDuplicate(request.getNickname())) {
+            throw new BaseException(BaseResponseStatus.DUPLICATED_NICKNAME);
         }
 
         return new BaseResponse<>();
