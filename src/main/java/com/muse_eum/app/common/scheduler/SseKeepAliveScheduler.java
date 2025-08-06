@@ -1,4 +1,4 @@
-package com.muse_eum.app.common.sse.scheduler;
+package com.muse_eum.app.common.scheduler;
 
 import com.muse_eum.app.common.sse.repository.EmitterRepository;
 import lombok.RequiredArgsConstructor;
