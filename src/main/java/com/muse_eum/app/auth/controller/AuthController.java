@@ -162,8 +162,8 @@ public class AuthController {
         return new BaseResponse<>(signupResponse);
     }
 
-    @PostMapping(value = "/signup/artist", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @Operation(summary = "계정생성(아티스트)")
+    @PostMapping(value = "/artist-manage/signup", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "아티스트 계정생성")
     @PreAuthorize("hasRole('MANAGER')")
     public BaseResponse<SignupResponseDto> artistSignup(
             @RequestPart("name") String name,
@@ -186,8 +186,8 @@ public class AuthController {
         return new BaseResponse<>();
     }
 
-    @DeleteMapping("/user/{artistUuid}")
-    @Operation(summary = "계정삭제(아티스트)")
+    @DeleteMapping("/artist-manage/delete/{artistUuid}")
+    @Operation(summary = "아티스트 계정삭제")
     @PreAuthorize("hasRole('MANAGER')")
     public BaseResponse<Void> deleteArtistAccount(@PathVariable String artistUuid,
                                                   @AuthenticationPrincipal CustomUserDetails userDetails) {
@@ -248,11 +248,11 @@ public class AuthController {
     public BaseResponse<Void> changePassword(@RequestBody ChangePasswordRequestDto request,
                                              @AuthenticationPrincipal CustomUserDetails userDetails) {
         authService.changePassword(userDetails.getUuid(), request);
-        
+
         return new BaseResponse<>();
     }
 
-    @GetMapping("/inquiry/artist-list")
+    @GetMapping("/artist-manage/artist-list")
     @Operation(summary = "아티스트 목록조회")
     @PreAuthorize("hasRole('MANAGER')")
     public BaseResponse<ArtistListResponseDto> inquiryArtists(@AuthenticationPrincipal CustomUserDetails userDetails) {
