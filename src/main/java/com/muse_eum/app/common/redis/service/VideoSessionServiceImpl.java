@@ -37,7 +37,12 @@ public class VideoSessionServiceImpl implements VideoSessionService {
     @Override
     public Optional<VideoSessionDto> getVideoSession(Long eventId, String artistUuid) {
         String key = RedisKeyGenerator.generateVideoSessionKey(eventId, artistUuid);
-        Map<Object, Object> sessionData = redisHandler.getHash(key);
+        return getVideoSession(key);
+    }
+
+    @Override
+    public Optional<VideoSessionDto> getVideoSession(String videoSessionKey) {
+        Map<Object, Object> sessionData = redisHandler.getHash(videoSessionKey);
 
         if(sessionData == null || sessionData.isEmpty()) {
             return Optional.empty();
@@ -45,6 +50,7 @@ public class VideoSessionServiceImpl implements VideoSessionService {
         VideoSessionDto dto = objectMapper.convertValue(sessionData, VideoSessionDto.class);
         return Optional.of(dto);
     }
+
 
     /**
      * 팬 입장 시 상태 변경

@@ -25,7 +25,7 @@ public interface VideoSessionService {
      * @return 영상 통화 세션 정보 (Map 형태로 반환)
      */
     Optional<VideoSessionDto> getVideoSession(Long eventId, String artistUuid);
-
+    Optional<VideoSessionDto> getVideoSession(String videoSessionKey);
     /**
      * 특정 영상 통화 세션의 상태를 업데이트합니다.
      *

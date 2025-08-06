@@ -7,7 +7,6 @@ import com.muse_eum.app.common.WebClient.openvidu.dto.SessionObjectDto;
 import com.muse_eum.app.common.domain.Event;
 import com.muse_eum.app.common.domain.EventArtist;
 import com.muse_eum.app.common.domain.EventFan;
-import com.muse_eum.app.common.domain.User;
 import com.muse_eum.app.common.entity.BaseResponseStatus;
 import com.muse_eum.app.common.enums.SessionStatus;
 import com.muse_eum.app.common.enums.UserType;
@@ -226,7 +225,15 @@ public class RoomServiceImpl implements RoomService {
             waitingRoomQueueService.addFanToQueue(eventId, fanUuid, eventFan.getFanOrder()); // 팬 대기실 큐에 추가
             addToQueue = true;
 
-            FanStatusDto fanStatusDto = FanStatusDto.setFanStatusEnteredWaitingRoom();
+            // 팬 상태에 첫 번째 아티스트 저장
+            String firstVideoSessionKey = videoSessionIdListService.getFirstVideoSessionKey(eventId);
+            Optional<VideoSessionDto> firstVideoSessionOptional = videoSessionService.getVideoSession(firstVideoSessionKey);
+            if(firstVideoSessionOptional.isEmpty()) {
+                log.error("첫 번째 영상 통화 세션이 존재하지 않음: eventId: {}, video sessionkey: {}", eventId, firstVideoSessionKey);
+            }
+
+            VideoSessionDto firstVideoSession = firstVideoSessionOptional.get();
+            FanStatusDto fanStatusDto = FanStatusDto.setFanStatusEnteredWaitingRoom(firstVideoSession.getArtistUuid(), firstVideoSession.getArtistName(), eventFan.getFanOrder());
             fanStatusService.updateFanStatus(fanUuid, fanStatusDto); // 팬 상태 변경
 
             return connection;
