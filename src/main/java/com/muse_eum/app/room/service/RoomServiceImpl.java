@@ -1,11 +1,13 @@
 package com.muse_eum.app.room.service;
 
+import com.muse_eum.app.auth.repository.UserRepository;
 import com.muse_eum.app.common.WebClient.openvidu.OpenViduClient;
 import com.muse_eum.app.common.WebClient.openvidu.dto.ConnectionObjectDto;
 import com.muse_eum.app.common.WebClient.openvidu.dto.SessionObjectDto;
 import com.muse_eum.app.common.domain.Event;
 import com.muse_eum.app.common.domain.EventArtist;
 import com.muse_eum.app.common.domain.EventFan;
+import com.muse_eum.app.common.domain.User;
 import com.muse_eum.app.common.entity.BaseResponseStatus;
 import com.muse_eum.app.common.enums.SessionStatus;
 import com.muse_eum.app.common.enums.UserType;
@@ -39,6 +41,7 @@ public class RoomServiceImpl implements RoomService {
     private final EventRepository eventRepository;
     private final EventArtistRepository eventArtistRepository;
     private final EventFansRepository eventFansRepository;
+    private final UserRepository userRepository;
 
     //redis service
     private final VideoSessionService videoSessionService;
@@ -71,7 +74,9 @@ public class RoomServiceImpl implements RoomService {
 
         // 각 아티스트에 대한 세션 생성 및 Redis 저장
         for (EventArtist artist : artists) {
-            rooms.add(createAndStoreSession(eventId, artist));
+            userRepository.findByUuid(artist.getArtistUuid()).ifPresentOrElse(artistInfo ->
+                            rooms.add(createAndStoreSession(eventId, artist, artistInfo.getName())),
+                    () -> rooms.add(createAndStoreSession(eventId, artist, "artist")));
         }
         return new SessionResponseDto(event, rooms);
     }
@@ -315,7 +320,7 @@ public class RoomServiceImpl implements RoomService {
         );
     }
 
-    private SessionDto createAndStoreSession(Long eventId, EventArtist artist) {
+    private SessionDto createAndStoreSession(Long eventId, EventArtist artist, String artistName) {
         // 세션 ID 생성
         String sessionId = RedisKeyGenerator.generateVideoSessionKey(eventId, artist.getArtistUuid());
         try {
@@ -326,6 +331,7 @@ public class RoomServiceImpl implements RoomService {
                     .roomId(sessionId)
                     .eventId(eventId)
                     .artistUuid(artist.getArtistUuid())
+                    .artistName(artistName)
                     .status(SessionStatus.WAITING)
                     .createdAt(newSession.getCreatedAt())
 //                    .recording(newSession.getRecording())
