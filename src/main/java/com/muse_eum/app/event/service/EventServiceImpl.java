@@ -1,19 +1,31 @@
 package com.muse_eum.app.event.service;
 
+import com.muse_eum.app.auth.repository.FanProfileRepository;
 import com.muse_eum.app.auth.repository.UserRepository;
 import com.muse_eum.app.common.domain.Event;
+import com.muse_eum.app.common.domain.FanProfile;
+import com.muse_eum.app.common.domain.User;
 import com.muse_eum.app.common.entity.BaseResponseStatus;
+import com.muse_eum.app.common.enums.ImageType;
 import com.muse_eum.app.common.exception.BaseException;
 import com.muse_eum.app.common.repository.EventFansRepository;
 import com.muse_eum.app.common.utils.CursorPage;
+import com.muse_eum.app.event.dto.in.EventFanRequestDto;
+import com.muse_eum.app.event.dto.in.EventRequestDto;
 import com.muse_eum.app.event.dto.out.EventInfoResponseDto;
 import com.muse_eum.app.event.dto.out.EventResponseDto;
 import com.muse_eum.app.event.repository.EventRepository;
 import com.muse_eum.app.event.repository.EventRepositoryCustom;
+import com.muse_eum.app.photobook.repository.PhotobookRepository;
+import com.muse_eum.app.photobook.service.PhotobookService;
 import com.muse_eum.app.photobook.service.S3Uploader;
+
 import java.io.IOException;
+import java.time.LocalDate;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.usermodel.WorkbookFactory;
@@ -32,6 +44,11 @@ public class EventServiceImpl implements EventService {
     private final EventRepository eventRepository;
     private final UserRepository userRepository;
     private final EventFansRepository eventFansRepository;
+    private final FanProfileRepository fanProfileRepository;
+    private final PhotobookRepository photobookRepository;
+
+    private static final String IMAGE_UPLOAD_DIR = "event/images";
+    private final PhotobookService photobookService;
 
     @Override
     public CursorPage<EventResponseDto> getAllEvents(
@@ -50,7 +67,6 @@ public class EventServiceImpl implements EventService {
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('FAN','MANAGER')")
     public CursorPage<EventResponseDto> getMyEvents(
             String keyword, String uuid, String sortBy, Long lastId,
             Integer pageSize, Integer pageNo
@@ -58,11 +74,60 @@ public class EventServiceImpl implements EventService {
         return eventRepositoryCustom.getEventByPage(uuid, keyword, sortBy, lastId, pageSize, pageNo);
     }
 
+    @Override
     @Transactional
-    public void creatEventFanFromExcel(MultipartFile file) throws IOException {
-        Workbook workbook = WorkbookFactory.create(file.getInputStream());
-        Sheet sheet = workbook.getSheetAt(0);
-        //이름 연락처 이메일
+    public void createEvent(String uuid, EventRequestDto requestDto) {
+        String imageUrl;
+        try {
+            imageUrl = s3Uploader.upload(requestDto.getImage(), IMAGE_UPLOAD_DIR);
+        } catch (IOException e) {
+            throw new BaseException(BaseResponseStatus.S3_UPLOAD_FAILED);
+        }
+        Event created = eventRepository.save(requestDto.toEntity(imageUrl, uuid));
 
+        creatEventFanFromExcel(requestDto.getFanList(), created.getId());
+
+    }
+
+    @Override
+    public String getEventNoticeById(Long eventId) {
+        Event event = eventRepository.findById(eventId).orElseThrow(
+                () -> new BaseException(BaseResponseStatus.NO_EXIST_EVENT));
+        return event.getNotice();
+    }
+
+    public void creatEventFanFromExcel(MultipartFile file, Long eventId) {
+        try (Workbook workbook = WorkbookFactory.create(file.getInputStream())) {
+            Sheet sheet = workbook.getSheetAt(0);
+            int order = 1;
+
+            for (int i = 1; i <= sheet.getLastRowNum(); i++) {
+                Row row = sheet.getRow(i);
+                if (row == null) continue;
+
+                String name = row.getCell(0).getStringCellValue();
+                LocalDate birth = LocalDate.parse(row.getCell(1).getStringCellValue());
+                String email = row.getCell(2).getStringCellValue();
+
+                User user = userRepository.findByEmailAndName(email, name)
+                        .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_USER));
+
+                FanProfile fanProfile = fanProfileRepository.findByUuid(user.getUuid())
+                        .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_USER));
+
+                if (!fanProfile.getBirthDate().equals(birth)) {
+                    throw new BaseException(BaseResponseStatus.INVALID_BIRTHDATE);
+                }
+
+                EventFanRequestDto requestDto =
+                        EventFanRequestDto.toDto(eventId, fanProfile.getUuid(), order++);
+                eventFansRepository.save(requestDto.toEntity());
+
+                //포토북
+                photobookService.createPhotobook(eventId, fanProfile.getUuid());
+            }
+        } catch (IOException e) {
+            throw new BaseException(BaseResponseStatus.EXCEL_READ_FAILED);
+        }
     }
 }

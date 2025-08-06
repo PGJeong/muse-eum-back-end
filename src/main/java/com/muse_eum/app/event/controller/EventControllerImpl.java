@@ -7,6 +7,7 @@ import com.muse_eum.app.event.dto.in.EventRequestDto;
 import com.muse_eum.app.event.dto.out.EventInfoResponseDto;
 import com.muse_eum.app.event.dto.out.EventResponseDto;
 import com.muse_eum.app.event.service.EventService;
+import com.nimbusds.jose.util.Base64;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -14,6 +15,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -55,6 +57,7 @@ public class EventControllerImpl implements EventController {
     @Override
     @Operation(summary = "나의 행사 목록 조회 (JWT 기반 사용자 식별-팬, 매니저)")
     @GetMapping("/my-events")
+    @PreAuthorize("hasAnyRole('FAN','MANAGER')")
     public BaseResponse<CursorPage<EventResponseDto>> getMyEvents(
             @RequestParam(required = false) String keyword,
             @AuthenticationPrincipal CustomUserDetails user,
@@ -73,15 +76,36 @@ public class EventControllerImpl implements EventController {
                 CursorPage.toCursorPage(cursorPage, cursorPage.getContent()));
     }
 
+    @Override
     @Operation(summary = "행사 생성 (매니저만 가능)")
     @PostMapping(value = "", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public BaseResponse<?> getEvent(
+    @PreAuthorize("hasAnyRole('MANAGER')")
+    public BaseResponse<Void> createEvent(
             @AuthenticationPrincipal CustomUserDetails user,
             @ModelAttribute EventRequestDto requestDto
-            ) {
+    ) {
+        eventService.createEvent(user.getUuid(), requestDto);
         return new BaseResponse<>();
     }
 
+    @Override
+    @Operation(summary = "행사 공지사항 조회")
+    @GetMapping("/{eventId}/notices")
+    public BaseResponse<String> getEventNoticeById(
+            @PathVariable Long eventId
+    ) {
+        return new BaseResponse<>(eventService.getEventNoticeById(eventId));
+    }
+
+    @Operation(summary = "행사 참여 아티스트 목록 조회")
+    @GetMapping("/{eventId}/artists")
+    public BaseResponse<?> getEventArtists(
+            @PathVariable Long eventId,
+            @AuthenticationPrincipal CustomUserDetails user
+    ) {
+
+        return new BaseResponse<>();
+    }
 
 //    @Operation(summary = "신분증과 회원정보 일치 여부 조회")
 //    @GetMapping("/verify-identification")
@@ -95,20 +119,7 @@ public class EventControllerImpl implements EventController {
 //
 
 
-//    @Operation(summary = "나의 행사 목록 조회 (JWT 기반 사용자 식별-팬, 매니저)")
-//    @GetMapping("/myevents")
-//    public BaseResponse<?> searchMyEvents(@AuthenticationPrincipal CustomUserDetails user) {
-////        Long userId = user.getUserId();
-////        if(user.getType() == "MANAGER") {} //  매니저일 때 행사 목록
-//        // else {} // 팬일 때 행사 목록
-//        List<Map<String, Object>> content = List.of(
-//                Map.of("id", 1, "name", "태희의 팬사인회", "imageUrl", "https://image.ssafy.com/events/lth.jpg",
-//                        "startAt", "2025-08-01T15:00:00", "endAt", "2025-08-01T16:00:00", "status", "WAITING"),
-//                Map.of("id", 2, "name", "태진아 팬사인회", "imageUrl", "https://image.ssafy.com/events/tja.jpg",
-//                        "startAt", "2025-08-01T15:00:00", "endAt", "2025-08-01T16:00:00", "status", "ENDED")
-//        );
-//        return new BaseResponse<>(Map.of("content", content, "nextCursor", 12, "hasNext", true, "pageSize", 10));
-//    }
+
 //
 //    @Operation(summary = "대기 정보 조회 (매니저가 팬의 대기 정보를 조회)")
 //    @GetMapping("/fans/waiting-info")
@@ -124,31 +135,10 @@ public class EventControllerImpl implements EventController {
 //        return new BaseResponse<>(Map.of("eventFanCount", 50, "fanInfo", fanInfo));
 //    }
 //
-//    @Operation(summary = "행사 공지사항 조회")
-//    @GetMapping("/{eventId}/notices")
-//    public BaseResponse<?> searchEventNoticeById(
-//            @PathVariable Long eventId
-//    ) {
-//        return new BaseResponse<>(Map.of("notice", "text"));
-//    }
+
 //
 //
-//    @Operation(summary = "행사 참여 아티스트 목록 조회")
-//    @GetMapping("/{eventId}/artists")
-//    public BaseResponse<?> searchEventArtists(
-//            @PathVariable Long eventId,
-//            @AuthenticationPrincipal CustomUserDetails user
-//    ) {
-//        List<Map<String, Object>> content = List.of(
-//                Map.of("artistUuid", "44444444-4444-4444-4444-444444444444", "name", "태희",
-//                        "profileImg", "https://image.ssafy.com/artists/lth.jpg", "order", 1),
-//                Map.of("artistUuid", "55555555-5555-5555-5555-555555555555", "name", "유진",
-//                        "profileImg", "https://image.ssafy.com/artists/tja.jpg", "order", 2),
-//                Map.of("artistUuid", "66666666-6666-6666-6666-666666666666", "name", "가람",
-//                        "profileImg", "https://image.ssafy.com/artists/tja.jpg", "order", 3)
-//        );
-//        return new BaseResponse<>(Map.of("content", content, "groupName", "이태희와 아이들"));
-//    }
+
 //
 //    @Operation(summary = "행사 참여 아티스트 목록 등록")
 //    @PostMapping("/{eventId}/artists")

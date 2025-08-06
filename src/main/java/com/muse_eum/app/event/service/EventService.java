@@ -2,6 +2,7 @@ package com.muse_eum.app.event.service;
 
 import com.muse_eum.app.auth.jwt.CustomUserDetails;
 import com.muse_eum.app.common.utils.CursorPage;
+import com.muse_eum.app.event.dto.in.EventRequestDto;
 import com.muse_eum.app.event.dto.out.EventInfoResponseDto;
 import com.muse_eum.app.event.dto.out.EventResponseDto;
 import com.muse_eum.app.room.dto.response.WaitingRoomResponseDto;
@@ -26,4 +27,8 @@ public interface EventService {
             Integer pageSize,
             Integer pageNo
     );
+
+    void createEvent(String uuid, EventRequestDto requestDto);
+
+    String getEventNoticeById(Long eventId);
 }
