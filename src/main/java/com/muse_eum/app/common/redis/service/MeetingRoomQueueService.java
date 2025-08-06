@@ -13,14 +13,14 @@ public interface MeetingRoomQueueService {
      *
      * @return 첫 번째 팬 UUID (없으면 null)
      */
-    Object getFirstFanInArtistQueue(Long eventId, String artistUuid);
+    String getFirstFanInArtistQueue(Long eventId, String artistUuid);
 
     /**
      * 특정 아티스트의 세션 대기 큐에서 팬을 제거
      *
      * @return 제거 성공 여부
      */
-    Long removeFanFromArtistQueue(Long eventId, String artistUuid, Object fanUuid); // Long은 삭제된 요소의 개수를 나타냄
+    Long removeFanFromArtistQueue(Long eventId, String artistUuid, String fanUuid); // Long은 삭제된 요소의 개수를 나타냄
 
     /**
      * 특정 아티스트의 세션 대기 큐를 삭제

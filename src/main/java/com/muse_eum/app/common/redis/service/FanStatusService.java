@@ -11,6 +11,7 @@ public interface FanStatusService {
     Optional<FanStatusDto> getFanStatus(String fanUuid);
 
     void updateFanOnlyStatus(String fanUuid, String newStatus);
+    void updateFanOnlyConnectionId(String fanUuid, String connectionId);
 
     Boolean deleteFanStatus(String fanUuid);
 
