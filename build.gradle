@@ -80,6 +80,11 @@ dependencies {
     //s3
     implementation 'io.awspring.cloud:spring-cloud-aws-starter:3.4.0'
     implementation 'software.amazon.awssdk:s3:2.25.29'
+
+    // Apache POI를 사용하여 Excel 파일 처리
+    implementation 'org.apache.poi:poi:5.2.3'
+    implementation 'org.apache.poi:poi-ooxml:5.2.3'
+
 }
 
 bootJar {

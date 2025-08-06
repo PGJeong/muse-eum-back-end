@@ -41,10 +41,10 @@ public class Event {
     @Column(nullable = false)
     private int calltime;
 
-    @Column()
+    @Column(nullable = false)
     private String notice;
 
-    @Column()
+    @Column(nullable = false)
     private String description;
 
     @Enumerated(EnumType.STRING)
