@@ -2,6 +2,7 @@ package com.muse_eum.app.auth.controller;
 
 import com.muse_eum.app.auth.dto.ArtistListResponseDto;
 import com.muse_eum.app.auth.dto.ArtistSignupRequestDto;
+import com.muse_eum.app.auth.dto.ChangePasswordRequestDto;
 import com.muse_eum.app.auth.dto.EmailRequestDto;
 import com.muse_eum.app.auth.dto.EmailVerificationRequestDto;
 import com.muse_eum.app.auth.dto.FanSignupRequestDto;
@@ -238,6 +239,16 @@ public class AuthController {
         UpdateArtistAccountRequestDto request = new UpdateArtistAccountRequestDto(profileImg);
         authService.updateArtistAccount(userDetails.getUuid(), request);
 
+        return new BaseResponse<>();
+    }
+
+    @PutMapping("/user/password")
+    @Operation(summary = "비밀번호 변경")
+    @PreAuthorize("hasAnyRole('FAN', 'MANAGER', 'ARTIST')")
+    public BaseResponse<Void> changePassword(@RequestBody ChangePasswordRequestDto request,
+                                             @AuthenticationPrincipal CustomUserDetails userDetails) {
+        authService.changePassword(userDetails.getUuid(), request);
+        
         return new BaseResponse<>();
     }
 
