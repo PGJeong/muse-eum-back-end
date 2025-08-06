@@ -1,0 +1,106 @@
+package com.muse_eum.app.common.WebClient.openvidu;
+
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.muse_eum.app.common.WebClient.openvidu.dto.ConnectionObjectDto;
+import com.muse_eum.app.common.WebClient.openvidu.dto.SessionObjectDto;
+import com.muse_eum.app.common.entity.BaseResponseStatus;
+import com.muse_eum.app.common.exception.BaseException;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
+
+import java.util.Map;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class OpenViduClient {
+    private final WebClient openViduWebClient;
+
+    public SessionObjectDto createSession(String customSessionId) {
+        Map<String, String> body = Map.of("customSessionId", customSessionId);
+//        log.info("✨✨✨✨✨ customSessionId: {}  ✨✨✨✨✨", customSessionId);
+
+        try {
+            SessionObjectDto sessionObject = openViduWebClient.post()
+                    .uri("/sessions")
+                    .bodyValue(body)
+                    .retrieve()
+                    .bodyToMono(SessionObjectDto.class)
+                    .block();
+            log.info("Session is created: {}", customSessionId);
+            return sessionObject;
+        } catch (WebClientResponseException.Conflict e) { // 409. 이미 세션 id 가 존재할 때
+            // 이미 같은 customSessionId 세션이 있으면 OpenVidu가 409를 돌려줌 :contentReference[oaicite:0]{index=0}
+            log.info("Session id already exists : {}, {}", customSessionId , e.getResponseBodyAsString());
+            e.printStackTrace();
+            return getSession(customSessionId);
+        } catch (WebClientResponseException e) {
+            log.error("WebClientResponseException {} : ", e.getResponseBodyAsString());
+            e.printStackTrace();
+            throw e;
+        }
+    }
+
+    public SessionObjectDto getSession(String customSessionId) {
+            return openViduWebClient.get()
+                    .uri("/sessions/{id}", customSessionId)
+                    .retrieve()
+                    .bodyToMono(SessionObjectDto.class)
+                    .block();
+//        try {
+//        } catch(WebClientResponseException.NotFound e) {
+//            throw e;
+//        }
+    }
+
+    public ConnectionObjectDto createConnection(String sessionId, String role, String data) {
+            Map<String, Object> body = Map.of(
+                    "role", role,
+                    "data", "userUuid" + data);
+            log.info("커넥션 생성 시 session id: {}" , sessionId);
+            return openViduWebClient.post()
+                    .uri("/sessions/{id}/connection", sessionId)
+                    .bodyValue(body)
+                    .retrieve()
+                    .bodyToMono(ConnectionObjectDto.class)
+                    .block();
+//        try {
+//        } catch (WebClientResponseException.NotFound e) {           // 404 → 세션 없음
+//            log.warn("OpenVidu session {} not found (404)", sessionId);
+//            throw e;
+//
+//        } catch (WebClientResponseException.Forbidden e) {          // 403 → 세션 닫힘
+//            log.warn("OpenVidu 403 when creating connection: {}", e.getMessage());
+//            throw e;
+//
+//        } catch (WebClientResponseException e) {                    // 그 밖의 4xx / 5xx
+//            log.error("OpenVidu REST error: {}", e.getMessage());
+//            throw e;
+//        }
+    }
+
+    public void closeSession(String sessionId) {
+            openViduWebClient.delete()
+                    .uri("/sessions/{id}", sessionId)
+                    .retrieve()
+                    .toBodilessEntity()   // 응답 바디 필요 없음
+                    .block();             // 동기 블록
+
+            log.debug("OpenVidu 세션 종료 완료: {}", sessionId);
+//        try {
+//        } catch (WebClientResponseException.NotFound e) {        // 404: 이미 종료 또는 존재하지 않음
+//            log.info("종료하려는 세션이 존재하지 않음(404): {} message: {}", sessionId, e.getMessage());
+//            throw e;
+//        } catch (WebClientResponseException.Forbidden e) {       // 403: 세션이 이미 closed 상태
+//            log.warn("세션이 이미 닫혀 있거나 권한 없음(403): {}, message: {}", sessionId, e.getMessage());
+//            throw new BaseException(BaseResponseStatus.FORBIDDEN_SESSION);
+//        } catch (WebClientResponseException e) {                 // 기타 4xx/5xx
+//            log.error("OpenVidu 세션 종료 실패: {} message: {}", sessionId, e.getMessage());
+//            throw new BaseException(BaseResponseStatus.OPENVIDU_API_ERROR);
+//        }
+    }
+}

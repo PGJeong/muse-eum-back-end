@@ -1,5 +1,8 @@
 package com.muse_eum.app.auth.service;
 
+import com.muse_eum.app.auth.dto.ArtistInfoDto;
+import com.muse_eum.app.auth.dto.ArtistListResponseDto;
+import com.muse_eum.app.auth.dto.ArtistSignupRequestDto;
 import com.muse_eum.app.auth.dto.FanSignupRequestDto;
 import com.muse_eum.app.auth.dto.LoginRequestDto;
 import com.muse_eum.app.auth.dto.LoginResponseDto;
@@ -7,9 +10,13 @@ import com.muse_eum.app.auth.dto.ManagerSignupRequestDto;
 import com.muse_eum.app.auth.dto.SignupResponseDto;
 import com.muse_eum.app.auth.entity.RefreshToken;
 import com.muse_eum.app.auth.jwt.JwtTokenProvider;
+import com.muse_eum.app.auth.repository.ArtistProfileRepository;
 import com.muse_eum.app.auth.repository.FanProfileRepository;
 import com.muse_eum.app.auth.repository.ManagerProfileRepository;
 import com.muse_eum.app.auth.repository.UserRepository;
+import com.muse_eum.app.auth.utils.NicknameGenerator;
+import com.muse_eum.app.auth.utils.PasswordGenerator;
+import com.muse_eum.app.common.domain.ArtistProfile;
 import com.muse_eum.app.common.domain.FanProfile;
 import com.muse_eum.app.common.domain.ManagerProfile;
 import com.muse_eum.app.common.domain.User;
@@ -17,8 +24,12 @@ import com.muse_eum.app.common.entity.BaseResponseStatus;
 import com.muse_eum.app.common.enums.Provider;
 import com.muse_eum.app.common.enums.UserType;
 import com.muse_eum.app.common.exception.BaseException;
+import com.muse_eum.app.photobook.service.S3Uploader;
+import java.io.IOException;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,20 +38,18 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class AuthService {
 
+    private final S3Uploader s3Uploader;
+    private final RedisTemplate<String, Object> redisTemplate;
     private final JwtTokenProvider jwtTokenProvider;
     private final PasswordEncoder passwordEncoder;
     private final UserRepository userRepository;
     private final FanProfileRepository fanProfileRepository;
     private final ManagerProfileRepository managerProfileRepository;
+    private final ArtistProfileRepository artistProfileRepository;
     private final RefreshTokenService refreshTokenService;
+    private final EmailVerificationService emailVerificationService;
 
-    private static final String[] ADJECTIVES = {
-            "행복한", "아름다운", "빠른", "귀여운", "용감한", "상냥한", "기발한", "조용한", "지혜로운", "화려한"
-    };
-
-    private static final String[] NOUNS = {
-            "고양이", "호랑이", "펭귄", "사자", "토끼", "곰", "고래", "햄스터", "여우", "수달"
-    };
+    private static final String IMAGE_UPLOAD_DIR = "profile/image";
 
     // 통합 로그인
     public LoginResponseDto login(LoginRequestDto request) {
@@ -124,10 +133,25 @@ public class AuthService {
     @Transactional
     public SignupResponseDto fanSignup(FanSignupRequestDto request) {
         if (userRepository.existsByEmail(request.getEmail())) {
-            throw new BaseException(BaseResponseStatus.DISABLED_USER);
+            throw new BaseException(BaseResponseStatus.DUPLICATED_USER);
         }
 
+        // 계정 등록 전 이메일 인증여부 검증
+        String verified = (String) redisTemplate.opsForValue().get("email_verified:" + request.getEmail());
+
+        if (!"true".equals(verified)) {
+            throw new BaseException(BaseResponseStatus.EMAIL_NOT_VERIFIED);
+        }
+
+        // UUID 생성
         String uuid = UUID.randomUUID().toString();
+
+        // 닉네임 생성
+        String nickname = NicknameGenerator.generateUniqueNickname();
+
+        while (fanProfileRepository.existsByNickname(nickname)) {
+            nickname = NicknameGenerator.generateUniqueNickname();
+        }
 
         // User Entity 생성 및 저장
         User user = User.builder()
@@ -144,7 +168,7 @@ public class AuthService {
         // FanProfile Entity 생성 및 저장
         FanProfile fanProfile = FanProfile.builder()
                 .uuid(uuid)
-                .nickname(generateUniqueNickname())
+                .nickname(nickname)
                 .language(request.getLanguage())
                 .phone(request.getPhone())
                 .birthDate(request.getBirthDate())
@@ -152,30 +176,43 @@ public class AuthService {
 
         fanProfileRepository.save(fanProfile);
 
+        // 회원가입 후 인증상태 삭제
+        redisTemplate.delete("email_verified:" + request.getEmail());
+
         return SignupResponseDto.builder().uuid(uuid).build();
-    }
-
-    private String generateUniqueNickname() {
-        while (true) {
-            String adjective = ADJECTIVES[(int) (Math.random() * ADJECTIVES.length)];
-            String noun = NOUNS[(int) (Math.random() * NOUNS.length)];
-            String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 4);
-            String nickname = adjective + noun + suffix;
-
-            if (!fanProfileRepository.existsByNickname(nickname)) {
-                return nickname;
-            }
-        }
     }
 
     // 매니저 회원가입
     @Transactional
     public SignupResponseDto managerSignup(ManagerSignupRequestDto request) {
         if (userRepository.existsByEmail(request.getEmail())) {
-            throw new BaseException(BaseResponseStatus.DISABLED_USER);
+            throw new BaseException(BaseResponseStatus.DUPLICATED_USER);
         }
 
+        // 계정 등록 전 이메일 인증여부 검증
+        String verified = (String) redisTemplate.opsForValue().get("email_verified:" + request.getEmail());
+
+        if (!"true".equals(verified)) {
+            throw new BaseException(BaseResponseStatus.EMAIL_NOT_VERIFIED);
+        }
+
+        // UUID 생성
         String uuid = UUID.randomUUID().toString();
+
+        // 프로필 이미지 S3 업로드 및 URL 받기
+        String profileImgUrl;
+
+        if (request.getProfileImg() != null && !request.getProfileImg().isEmpty()) {
+            // 파일이 존재하면
+            try {
+                profileImgUrl = s3Uploader.upload(request.getProfileImg(), IMAGE_UPLOAD_DIR);
+            } catch (IOException e) {
+                throw new BaseException(BaseResponseStatus.S3_UPLOAD_FAILED);
+            }
+        } else {
+            // 파일이 없으면 기본 프로필 이미지 저장
+            profileImgUrl = "https://museeum-bucket.s3.ap-northeast-2.amazonaws.com/photobooks/profile/image+(1).png";
+        }
 
         // User Entity 생성 및 저장
         User user = User.builder()
@@ -189,16 +226,110 @@ public class AuthService {
 
         userRepository.save(user);
 
-        // FanProfile Entity 생성 및 저장
+        // ManagerProfile Entity 생성 및 저장
         ManagerProfile managerProfile = ManagerProfile.builder()
                 .uuid(uuid)
                 .agencyName(request.getAgencyName())
                 .groupName(request.getGroupName())
-                .profileImg(request.getProfileImg())
+                .profileImg(profileImgUrl)
                 .build();
 
         managerProfileRepository.save(managerProfile);
 
+        // 회원가입 후 인증상태 삭제
+        redisTemplate.delete("email_verified:" + request.getEmail());
+
         return SignupResponseDto.builder().uuid(uuid).build();
+    }
+
+    // 아티스트 계정생성
+    @Transactional
+    public SignupResponseDto artistSignup(ArtistSignupRequestDto request, String managerUuid) {
+        if (userRepository.existsByEmail(request.getEmail())) {
+            throw new BaseException(BaseResponseStatus.DUPLICATED_USER);
+        }
+
+        // UUID 생성
+        String uuid = UUID.randomUUID().toString();
+
+        // 프로필 이미지 S3 업로드 및 URL 받기
+        String profileImgUrl;
+
+        if (request.getProfileImg() != null && !request.getProfileImg().isEmpty()) {
+            // 파일이 존재하면
+            try {
+                profileImgUrl = s3Uploader.upload(request.getProfileImg(), IMAGE_UPLOAD_DIR);
+            } catch (IOException e) {
+                throw new BaseException(BaseResponseStatus.S3_UPLOAD_FAILED);
+            }
+        } else {
+            // 파일이 없으면 기본 프로필 이미지 저장
+            profileImgUrl = "https://museeum-bucket.s3.ap-northeast-2.amazonaws.com/photobooks/profile/image+(1).png";
+        }
+
+        // 비밀번호 생성
+        String password = PasswordGenerator.generate();
+
+        // User Entity 생성 및 저장
+        User user = User.builder()
+                .uuid(uuid)
+                .name(request.getName())
+                .email(request.getEmail())
+                .password(passwordEncoder.encode(password))
+                .type(UserType.ARTIST)
+                .provider(Provider.NONE)
+                .build();
+
+        userRepository.save(user);
+
+        // ArtistProfile Entity 생성 및 저장
+        ArtistProfile artistProfile = ArtistProfile.builder()
+                .uuid(uuid)
+                .managerUuid(managerUuid)
+                .profileImg(profileImgUrl)
+                .build();
+
+        artistProfileRepository.save(artistProfile);
+
+        // 비밀번호 이메일 전송
+        emailVerificationService.sendPassword(user.getEmail(), password);
+
+        return SignupResponseDto.builder().uuid(uuid).build();
+    }
+
+    // 아티스트 목록조회
+    public ArtistListResponseDto inquiryArtists(String managerUuid) {
+        // 매니저 프로필 조회
+        ManagerProfile managerProfile = managerProfileRepository.findByUuid(managerUuid)
+                .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_USER));
+
+        // 해당 매니저의 아티스트 프로필 조회
+        List<ArtistProfile> artistProfiles = artistProfileRepository.findAllByManagerUuid(managerUuid);
+
+        List<ArtistInfoDto> artistDtoList = artistProfiles.stream()
+                .map(artist -> {
+                    // 아티스트 계정 정보 조회 (User)
+                    User user = userRepository.findByUuid(artist.getUuid())
+                            .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_USER));
+                    return ArtistInfoDto.builder()
+                            .uuid(user.getUuid())
+                            .name(user.getName())
+                            .email(user.getEmail())
+                            .profileImg(artist.getProfileImg())
+                            .build();
+                })
+                .toList();
+
+        // ArtistListResponseDto 객체 리턴
+        return ArtistListResponseDto.builder()
+                .agencyName(managerProfile.getAgencyName())
+                .groupName(managerProfile.getGroupName())
+                .content(artistDtoList)
+                .build();
+    }
+
+    // 이메일 중복확인
+    public boolean checkEmailDuplicate(String email) {
+        return userRepository.existsByEmail(email);
     }
 }

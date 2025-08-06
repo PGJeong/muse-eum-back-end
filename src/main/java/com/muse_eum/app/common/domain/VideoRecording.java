@@ -1,10 +1,11 @@
 package com.muse_eum.app.common.domain;
 
-import com.muse_eum.app.common.enums.UserType;
 import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDateTime;
+import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 @Entity
 @Table(name = "video_recordings")
@@ -13,6 +14,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@EntityListeners(AuditingEntityListener.class)
 public class VideoRecording {
 
     @Id
@@ -34,16 +36,13 @@ public class VideoRecording {
     @Column(name = "file_url", nullable = false)
     private String fileUrl;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "user_type", nullable = false)
-    private UserType userType;
-
+    @CreatedDate
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
     @Column(nullable = false)
-    private String duration;
+    private Double duration;
 
     @Column(nullable = false)
-    private String size;
+    private Long size;
 }

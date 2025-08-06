@@ -1,12 +1,17 @@
 package com.muse_eum.app.auth.controller;
 
+import com.muse_eum.app.auth.dto.ArtistListResponseDto;
+import com.muse_eum.app.auth.dto.ArtistSignupRequestDto;
+import com.muse_eum.app.auth.dto.EmailRequestDto;
+import com.muse_eum.app.auth.dto.EmailVerificationRequestDto;
 import com.muse_eum.app.auth.dto.FanSignupRequestDto;
 import com.muse_eum.app.auth.dto.LoginRequestDto;
 import com.muse_eum.app.auth.dto.LoginResponseDto;
 import com.muse_eum.app.auth.dto.ManagerSignupRequestDto;
 import com.muse_eum.app.auth.dto.SignupResponseDto;
+import com.muse_eum.app.auth.jwt.CustomUserDetails;
 import com.muse_eum.app.auth.service.AuthService;
-import com.muse_eum.app.auth.service.RefreshTokenService;
+import com.muse_eum.app.auth.service.EmailVerificationService;
 import com.muse_eum.app.common.entity.BaseResponse;
 import com.muse_eum.app.common.entity.BaseResponseStatus;
 import com.muse_eum.app.common.exception.BaseException;
@@ -15,13 +20,19 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.CookieValue;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -32,7 +43,7 @@ public class AuthController {
     private long refreshTokenValidityInMilliseconds;
 
     private final AuthService authService;
-    private final RefreshTokenService refreshTokenService;
+    private final EmailVerificationService emailVerificationService;
 
     @PostMapping("/login")
     @Operation(summary = "통합 로그인")
@@ -100,6 +111,32 @@ public class AuthController {
                 .body(new BaseResponse<>(loginResponse));
     }
 
+    @PostMapping("/verify/email/check_duplicate")
+    @Operation(summary = "이메일 중복확인")
+    public BaseResponse<Void> checkEmailDuplicate(@RequestBody EmailRequestDto request) {
+        if (authService.checkEmailDuplicate(request.getEmail())) {
+            throw new BaseException(BaseResponseStatus.DUPLICATED_USER);
+        }
+
+        return new BaseResponse<>();
+    }
+
+    @PostMapping("/verify/email/send_code")
+    @Operation(summary = "이메일 인증코드 발송")
+    public BaseResponse<Void> sendVerificationCode(@RequestBody EmailRequestDto request) {
+        emailVerificationService.sendVerificationCode(request.getEmail());
+
+        return new BaseResponse<>();
+    }
+
+    @PostMapping("/verify/email/check_code")
+    @Operation(summary = "이메일 인증코드 검증")
+    public BaseResponse<Void> verifyCode(@RequestBody EmailVerificationRequestDto request) {
+        emailVerificationService.verifyCode(request.getEmail(), request.getCode());
+
+        return new BaseResponse<>();
+    }
+
     @PostMapping("/signup/fan")
     @Operation(summary = "팬 회원가입")
     public BaseResponse<SignupResponseDto> fanSignup(@RequestBody FanSignupRequestDto request) {
@@ -108,11 +145,44 @@ public class AuthController {
         return new BaseResponse<>(signupResponse);
     }
 
-    @PostMapping("/signup/manager")
+    @PostMapping(value = "/signup/manager", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "매니저 회원가입")
-    public BaseResponse<SignupResponseDto> fanSignup(@RequestBody ManagerSignupRequestDto request) {
+    public BaseResponse<SignupResponseDto> managerSignup(
+            @RequestPart("name") String name,
+            @RequestPart("email") String email,
+            @RequestPart("password") String password,
+            @RequestPart("agencyName") String agencyName,
+            @RequestPart("groupName") String groupName,
+            @RequestPart(value = "profileImg", required = false) MultipartFile profileImg
+    ) {
+        ManagerSignupRequestDto request = new ManagerSignupRequestDto(name, email, password, agencyName, groupName,
+                profileImg);
         SignupResponseDto signupResponse = authService.managerSignup(request);
 
         return new BaseResponse<>(signupResponse);
+    }
+
+    @PostMapping(value = "/signup/artist", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "아티스트 계정생성")
+    @PreAuthorize("hasRole('MANAGER')")
+    public BaseResponse<SignupResponseDto> artistSignup(
+            @RequestPart("name") String name,
+            @RequestPart("email") String email,
+            @RequestPart(value = "profileImg", required = false) MultipartFile profileImg,
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        ArtistSignupRequestDto request = new ArtistSignupRequestDto(name, email, profileImg);
+        SignupResponseDto signupResponse = authService.artistSignup(request, userDetails.getUuid());
+
+        return new BaseResponse<>(signupResponse);
+    }
+
+    @GetMapping("/inquiry/artist_list")
+    @Operation(summary = "아티스트 목록조회")
+    @PreAuthorize("hasRole('MANAGER')")
+    public BaseResponse<ArtistListResponseDto> inquiryArtists(@AuthenticationPrincipal CustomUserDetails userDetails) {
+        ArtistListResponseDto artistListResponse = authService.inquiryArtists(userDetails.getUuid());
+
+        return new BaseResponse<>(artistListResponse);
     }
 }

@@ -1,9 +1,12 @@
 package com.muse_eum.app.event.controller;
 
 import com.muse_eum.app.artist.dto.request.TranscriptionRequest;
+import com.muse_eum.app.auth.jwt.CustomUserDetails;
 import com.muse_eum.app.common.entity.BaseResponse;
 import com.muse_eum.app.event.dto.request.EventRegistOrUpdateRequestDto;
 import com.muse_eum.app.event.dto.request.VerificationRequestDto;
+import com.muse_eum.app.event.service.EventService;
+import com.muse_eum.app.room.dto.response.WaitingRoomResponseDto;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,11 +24,8 @@ import java.util.Map;
 @Slf4j
 @RequestMapping("/api/v1/events")
 public class EventApiController {
-//    @Operation(summary = "대기실 생성")
-//    @PostMapping("/{eventId}/waiting-rooms")
-//    public BaseResponse<?> registWaitingRoom(@AuthenticationPrincipal UserDetails user) {
-//
-//    }
+
+    private final EventService eventService;
 
     @Operation(summary = "신분증과 회원정보 일치 여부 조회")
     @GetMapping("/verify-identification")
@@ -54,7 +54,7 @@ public class EventApiController {
         // 행사 상세 정보 조회 로직
         Map<String, Object> event = Map.of(
                 "managerUuid", "string",
-                "name", "신영",
+                "name", "태희와 아이들 미니 1집 팬사인회",
                 "imageUrl", "test_image.jpeg",
                 "startAt", "2025-01-01T12:00:00",
                 "endAt", "2025-01-01T15:00:00",
@@ -71,9 +71,9 @@ public class EventApiController {
     @GetMapping
     public BaseResponse<?> searchAllEvents(@RequestParam(value = "search", required = false) String eventName) {
         List<Map<String, Object>> content = List.of(
-                Map.of("id", 11, "name", "태희의 팬사인회", "imageUrl", "https://image.ssafy.com/events/lth.jpg",
+                Map.of("id", 1, "name", "태희의 팬사인회", "imageUrl", "https://image.ssafy.com/events/lth.jpg",
                         "startAt", "2025-08-01T15:00:00", "endAt", "2025-08-01T16:00:00", "status", "WAITING"),
-                Map.of("id", 12, "name", "태진아 팬사인회", "imageUrl", "https://image.ssafy.com/events/tja.jpg",
+                Map.of("id", 2, "name", "태진아 팬사인회", "imageUrl", "https://image.ssafy.com/events/tja.jpg",
                         "startAt", "2025-08-01T15:00:00", "endAt", "2025-08-01T16:00:00", "status", "ENDED")
         );
         Map<String, Object> response = Map.of(
@@ -97,9 +97,9 @@ public class EventApiController {
 //        if(user.getType() == "MANAGER") {} //  매니저일 때 행사 목록 
         // else {} // 팬일 때 행사 목록 
         List<Map<String, Object>> content = List.of(
-                Map.of("id", 11, "name", "태희의 팬사인회", "imageUrl", "https://image.ssafy.com/events/lth.jpg",
+                Map.of("id", 1, "name", "태희의 팬사인회", "imageUrl", "https://image.ssafy.com/events/lth.jpg",
                         "startAt", "2025-08-01T15:00:00", "endAt", "2025-08-01T16:00:00", "status", "WAITING"),
-                Map.of("id", 12, "name", "태진아 팬사인회", "imageUrl", "https://image.ssafy.com/events/tja.jpg",
+                Map.of("id", 2, "name", "태진아 팬사인회", "imageUrl", "https://image.ssafy.com/events/tja.jpg",
                         "startAt", "2025-08-01T15:00:00", "endAt", "2025-08-01T16:00:00", "status", "ENDED")
         );
         return new BaseResponse<>(Map.of("content", content, "nextCursor", 12, "hasNext", true, "pageSize", 10));
@@ -135,11 +135,11 @@ public class EventApiController {
             @AuthenticationPrincipal UserDetails user
     ) {
         List<Map<String, Object>> content = List.of(
-                Map.of("artistUuid", "cbf2aa31-xxxx-xxxx-xxxx-bd2c0c24c131", "name", "태희",
+                Map.of("artistUuid", "44444444-4444-4444-4444-444444444444", "name", "태희",
                         "profileImg", "https://image.ssafy.com/artists/lth.jpg", "order", 1),
-                Map.of("artistUuid", "cbf2aa31-xxxx-xxxx-xxxx-bd2c0c24c131", "name", "유진",
+                Map.of("artistUuid", "55555555-5555-5555-5555-555555555555", "name", "유진",
                         "profileImg", "https://image.ssafy.com/artists/tja.jpg", "order", 2),
-                Map.of("artistUuid", "cbf2aa31-xxxx-xxxx-xxxx-bd2c0c24c131", "name", "가람",
+                Map.of("artistUuid", "66666666-6666-6666-6666-666666666666", "name", "가람",
                         "profileImg", "https://image.ssafy.com/artists/tja.jpg", "order", 3)
         );
         return new BaseResponse<>(Map.of("content", content, "groupName", "이태희와 아이들"));
