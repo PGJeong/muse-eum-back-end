@@ -9,21 +9,20 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public class RedissonConfig {
-    @Value("${data.redis.host}")
+    @Value("${spring.data.redis.host:NOT_FOUND}")
     private String redisHost;
 
-    @Value("${data.redis.port}")
+    @Value("${spring.data.redis.port:NOT_FOUND}")
     private String redisPort;
 
-    @Value("${data.redis.password}")
+    @Value("${spring.data.redis.password:}")
     private String redisPassword;
 
-    // redis://i13e204.p.ssafy.io:6379
 
     @Bean
     public RedissonClient redissonClient() {
         Config config = new Config();
-        String address = "redis://" + redisHost + ":" + redisPort;
+        String address =  "redis://" + redisHost + ":" + redisPort;
         config.useSingleServer()
                 .setAddress(address)
                 .setConnectionPoolSize(10)
