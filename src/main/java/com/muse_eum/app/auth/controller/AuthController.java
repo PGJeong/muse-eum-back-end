@@ -32,7 +32,6 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -197,12 +196,14 @@ public class AuthController {
         return new BaseResponse<>();
     }
 
-    @DeleteMapping("/artist-manage/update/{artistUuid}")
+    @PutMapping(value = "/artist-manage/update/{artistUuid}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "아티스트 계정수정")
     @PreAuthorize("hasRole('MANAGER')")
     public BaseResponse<Void> updateArtistAccount(@PathVariable String artistUuid,
-                                                  @ModelAttribute UpdateArtistAccountRequestDto request,
+                                                  @RequestPart(value = "name", required = false) String name,
+                                                  @RequestPart(value = "profileImg", required = false) MultipartFile profileImg,
                                                   @AuthenticationPrincipal CustomUserDetails userDetails) {
+        UpdateArtistAccountRequestDto request = new UpdateArtistAccountRequestDto(name, profileImg);
         authService.updateArtistAccount(userDetails, artistUuid, request);
 
         return new BaseResponse<>();
@@ -242,10 +243,11 @@ public class AuthController {
     @PutMapping(value = "/user/manager", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "회원정보 수정(매니저)")
     @PreAuthorize("hasRole('MANAGER')")
-    public BaseResponse<Void> updateManagerAccount(@RequestPart("agencyName") String agencyName,
-                                                   @RequestPart("groupName") String groupName,
-                                                   @RequestPart("profileImg") MultipartFile profileImg,
-                                                   @AuthenticationPrincipal CustomUserDetails userDetails) {
+    public BaseResponse<Void> updateManagerAccount(
+            @RequestPart(value = "agencyName", required = false) String agencyName,
+            @RequestPart(value = "groupName", required = false) String groupName,
+            @RequestPart(value = "profileImg", required = false) MultipartFile profileImg,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
         UpdateManagerAccountRequestDto request = new UpdateManagerAccountRequestDto(agencyName, groupName, profileImg);
         authService.updateManagerAccount(userDetails.getUuid(), request);
 
@@ -255,8 +257,10 @@ public class AuthController {
     @PutMapping(value = "/user/artist", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "회원정보 수정(아티스트)")
     @PreAuthorize("hasRole('ARTIST')")
-    public BaseResponse<Void> updateArtistAccount(@ModelAttribute UpdateArtistAccountRequestDto request,
+    public BaseResponse<Void> updateArtistAccount(@RequestPart(value = "name", required = false) String name,
+                                                  @RequestPart(value = "profileImg", required = false) MultipartFile profileImg,
                                                   @AuthenticationPrincipal CustomUserDetails userDetails) {
+        UpdateArtistAccountRequestDto request = new UpdateArtistAccountRequestDto(name, profileImg);
         authService.updateArtistAccount(userDetails, userDetails.getUuid(), request);
 
         return new BaseResponse<>();
