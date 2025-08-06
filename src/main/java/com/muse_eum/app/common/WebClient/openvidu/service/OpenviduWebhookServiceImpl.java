@@ -1,7 +1,12 @@
 package com.muse_eum.app.common.WebClient.openvidu.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.muse_eum.app.common.WebClient.openvidu.dto.OpenViduWebhookDto;
+import com.muse_eum.app.common.enums.UserType;
 import com.muse_eum.app.common.redis.service.VideoSessionService;
+import com.muse_eum.app.common.scheduler.VideoSessionScheduler;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -11,7 +16,8 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class OpenviduWebhookServiceImpl implements OpenViduWebhookService{
     private final VideoSessionService videoSessionService;
-    private static final String ROLE_PUBLISHER = "PUBLISHER";
+    private final ObjectMapper objectMapper;
+    public VideoSessionScheduler videoSessionScheduler;
 
     /**
      * 참가자 세션 참가 webhook 받으면
@@ -19,15 +25,25 @@ public class OpenviduWebhookServiceImpl implements OpenViduWebhookService{
      */
     @Override
     public void handleParticipantJoin(OpenViduWebhookDto payload) {
-//        String fanUuid = payload.getConnection().getServerData();
-//        videoSessionService.updateVideoSessionStatusEnteredFan(eventId, artistUuid,);
-        if(payload.getConnection().getRole().equals(ROLE_PUBLISHER)) {
-            String sessionId = payload.getSession().getCustomSessionId();
-            String connectionId = payload.getConnection().getConnectionId();
-            String fanUuid = payload.getConnection().getServerData();
+        try {
+            String serverData = payload.getConnection().getServerData();
 
-            videoSessionService.updateVideoSessionStatusEnteredFan(sessionId, fanUuid, connectionId);
-            log.info("[JOIN] {} → {}", fanUuid, sessionId);
+            // serverData가 JSON 형태라면 파싱
+            JsonNode dataNode = objectMapper.readTree(serverData);
+            String serviceRole = dataNode.get("serviceRole").asText();
+
+            if (serviceRole.equals(UserType.FAN.toString())) {
+                String sessionId = payload.getSession().getCustomSessionId();
+                String connectionId = payload.getConnection().getConnectionId();
+                String fanUuid = dataNode.get("userUuid").asText();
+
+                videoSessionService.updateVideoSessionStatusEnteredFan(sessionId, fanUuid, connectionId);
+                log.info("[JOIN] {} → {}", fanUuid, sessionId);
+                // 스케줄러 실행
+//                videoSessionScheduler.scheduleCallTimeEnd( );
+            }
+        } catch (JsonProcessingException e) {
+            log.error("Failed to parse serverData JSON: {}", e.getMessage());
         }
 
     }

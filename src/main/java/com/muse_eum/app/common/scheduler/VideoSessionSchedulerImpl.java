@@ -75,6 +75,8 @@ public class VideoSessionSchedulerImpl implements VideoSessionScheduler {
                 openViduClient.closeSession(sessionId);
                 log.info("OpenVidu 세션 종료 완료 - sessionId: {}", sessionId);
 
+
+
                 // 2. 비디오 세션 상태 변경 (팬 퇴장)
                 videoSessionService.updateVideoSessionStatusOutFan(sessionId);
                 log.info("비디오 세션 상태 업데이트 완료 - sessionId: {}", sessionId);
