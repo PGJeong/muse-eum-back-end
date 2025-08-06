@@ -520,12 +520,9 @@ public class AuthService {
     public boolean checkGroupNameDuplicate(String groupName) {
         return managerProfileRepository.existsByGroupName(groupName);
     }
-<<<<<<< HEAD
 
     // 닉네임 중복확인
     public boolean checkNicknameDuplicate(String nickname) {
         return fanProfileRepository.existsByNickname(nickname);
     }
-=======
->>>>>>> 7fd5233 (✨ feat: 그룹명 중복확인 API 구현)
 }
