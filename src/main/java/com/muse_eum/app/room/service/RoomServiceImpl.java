@@ -8,6 +8,7 @@ import com.muse_eum.app.common.domain.EventArtist;
 import com.muse_eum.app.common.domain.EventFan;
 import com.muse_eum.app.common.entity.BaseResponseStatus;
 import com.muse_eum.app.common.enums.SessionStatus;
+import com.muse_eum.app.common.enums.UserType;
 import com.muse_eum.app.common.exception.BaseException;
 import com.muse_eum.app.common.redis.RedisKeyGenerator;
 import com.muse_eum.app.common.redis.dto.FanStatusDto;
@@ -93,13 +94,13 @@ public class RoomServiceImpl implements RoomService {
             SessionObjectDto sessionDto = openViduClient.getSession(waitingSessionId); // openvidu에 세션 정보 조회
             Optional<WaitingRoomSessionDto> sessionInfo = waitingRoomSessionService.getWaitingRoomSession(eventId); // redis에서 세션 정보 조회
             if(sessionInfo.isPresent()) {  // Redis 세션이 이미 존재할 때 (openvidu에는 존재)
-                ConnectionObjectDto connection = openViduClient.createConnection(waitingSessionId, ROLE_PUBLISHER, managerUuid);
+                ConnectionObjectDto connection = openViduClient.createConnection(waitingSessionId, ROLE_PUBLISHER, managerUuid, UserType.MANAGER.toString());
                 return WaitingRoomResponseDto.builder()
                         .connection(connection)
                         .waitingRoomInfo(sessionInfo.get())
                         .build();
             } else { // Redis 세션이 없을 때 (openvidu에는 존재)
-                ConnectionObjectDto connection = openViduClient.createConnection(waitingSessionId, ROLE_PUBLISHER, managerUuid);
+                ConnectionObjectDto connection = openViduClient.createConnection(waitingSessionId, ROLE_PUBLISHER, managerUuid, UserType.MANAGER.toString());
                 WaitingRoomSessionDto waitingRoomSessionDto = WaitingRoomSessionDto.active(eventId, managerUuid, waitingSessionId);
                 waitingRoomSessionService.createWaitingRoomSession(eventId, waitingRoomSessionDto);
                 return WaitingRoomResponseDto.builder()
@@ -113,7 +114,7 @@ public class RoomServiceImpl implements RoomService {
                 // OpenVidu 대기실 세션 생성
                 SessionObjectDto newWaitingRoomSession = openViduClient.createSession(waitingSessionId);
                 // 매니저 세션 연결 토큰 요청
-                ConnectionObjectDto connection = openViduClient.createConnection(waitingSessionId, ROLE_PUBLISHER, managerUuid);
+                ConnectionObjectDto connection = openViduClient.createConnection(waitingSessionId, ROLE_PUBLISHER, managerUuid, UserType.MANAGER.toString());
                 // Redis에 대기실 세션 생성
                 WaitingRoomSessionDto waitingRoomSessionDto = WaitingRoomSessionDto.active(eventId, managerUuid, waitingSessionId);
                 waitingRoomSessionService.createWaitingRoomSession(eventId, waitingRoomSessionDto);
@@ -141,7 +142,7 @@ public class RoomServiceImpl implements RoomService {
                 .getVideoSession(eventId, artistUuid)
                 .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_SESSION));
         try {
-            ConnectionObjectDto connection = openViduClient.createConnection(sessionDto.getRoomId(),ROLE_PUBLISHER, artistUuid);
+            ConnectionObjectDto connection = openViduClient.createConnection(sessionDto.getRoomId(),ROLE_PUBLISHER, artistUuid, UserType.ARTIST.toString());
             // Redis 상태 업데이트
             // 세션 상태 변경과 아티스트 입장 후 활성화 시간은 webhook으로 실제 세션에 입장했을 때 변경한다.
     //        sessionDto.setStatus(SessionStatus.ACTIVE);
@@ -174,7 +175,7 @@ public class RoomServiceImpl implements RoomService {
                 .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_SESSION));
         try {
             // connection token 요청
-            ConnectionObjectDto connection = openViduClient.createConnection(sessionDto.getRoomId(),ROLE_PUBLISHER, fanUuid);
+            ConnectionObjectDto connection = openViduClient.createConnection(sessionDto.getRoomId(),ROLE_PUBLISHER, fanUuid, UserType.FAN.toString());
             String token = connection.getToken();
 
             // redis 상태 업데이트
@@ -216,7 +217,7 @@ public class RoomServiceImpl implements RoomService {
         try {
             // 외부 시스템 호출 (openvidu, redis) - 예외 발생 시
             // openvidu - connection 연결 요청 후 토큰 받아오기
-            ConnectionObjectDto connection = openViduClient.createConnection(waitingRoom.getWaitingRoomId(), ROLE_PUBLISHER, fanUuid);
+            ConnectionObjectDto connection = openViduClient.createConnection(waitingRoom.getWaitingRoomId(), ROLE_PUBLISHER, fanUuid, UserType.FAN.toString());
 
             // redis 작업
             waitingRoomQueueService.addFanToQueue(eventId, fanUuid, eventFan.getFanOrder()); // 팬 대기실 큐에 추가

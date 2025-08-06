@@ -1,7 +1,9 @@
 package com.muse_eum.app.common.WebClient.openvidu;
 
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.muse_eum.app.common.WebClient.openvidu.dto.ConnectionObjectDto;
 import com.muse_eum.app.common.WebClient.openvidu.dto.SessionObjectDto;
 import com.muse_eum.app.common.entity.BaseResponseStatus;
@@ -19,6 +21,7 @@ import java.util.Map;
 @Slf4j
 public class OpenViduClient {
     private final WebClient openViduWebClient;
+    private final ObjectMapper objectMapper;
 
     public SessionObjectDto createSession(String customSessionId) {
         Map<String, String> body = Map.of("customSessionId", customSessionId);
@@ -57,10 +60,12 @@ public class OpenViduClient {
 //        }
     }
 
-    public ConnectionObjectDto createConnection(String sessionId, String role, String data) {
+    public ConnectionObjectDto createConnection(String sessionId, String role, String userUuid, String serviceRole)  {
+        try {
+            Map<String, Object> data = Map.of("userUuid", userUuid, "serviceRole", serviceRole);
             Map<String, Object> body = Map.of(
                     "role", role,
-                    "data", "userUuid" + data);
+                    "data", objectMapper.writeValueAsString(data));
             log.info("커넥션 생성 시 session id: {}" , sessionId);
             return openViduWebClient.post()
                     .uri("/sessions/{id}/connection", sessionId)
@@ -68,6 +73,9 @@ public class OpenViduClient {
                     .retrieve()
                     .bodyToMono(ConnectionObjectDto.class)
                     .block();
+        } catch(JsonProcessingException e) {
+            throw new IllegalStateException("JSON 직렬화 실패", e);
+        }
 //        try {
 //        } catch (WebClientResponseException.NotFound e) {           // 404 → 세션 없음
 //            log.warn("OpenVidu session {} not found (404)", sessionId);
