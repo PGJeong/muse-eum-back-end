@@ -5,11 +5,9 @@ import com.muse_eum.app.auth.dto.ArtistSignupRequestDto;
 import com.muse_eum.app.auth.dto.EmailRequestDto;
 import com.muse_eum.app.auth.dto.EmailVerificationRequestDto;
 import com.muse_eum.app.auth.dto.FanSignupRequestDto;
-import com.muse_eum.app.auth.dto.GroupNameRequestDto;
 import com.muse_eum.app.auth.dto.LoginRequestDto;
 import com.muse_eum.app.auth.dto.LoginResponseDto;
 import com.muse_eum.app.auth.dto.ManagerSignupRequestDto;
-import com.muse_eum.app.auth.dto.NicknameRequestDto;
 import com.muse_eum.app.auth.dto.SignupResponseDto;
 import com.muse_eum.app.auth.dto.UpdateArtistAccountRequestDto;
 import com.muse_eum.app.auth.dto.UpdateFanAccountRequestDto;
@@ -254,8 +252,8 @@ public class AuthController {
 
     @GetMapping("/check-duplicate/email")
     @Operation(summary = "이메일 중복확인")
-    public BaseResponse<Void> checkEmailDuplicate(@RequestParam EmailRequestDto request) {
-        if (authService.checkEmailDuplicate(request.getEmail())) {
+    public BaseResponse<Void> checkEmailDuplicate(@RequestParam String email) {
+        if (authService.checkEmailDuplicate(email)) {
             throw new BaseException(BaseResponseStatus.DUPLICATED_USER);
         }
 
@@ -264,8 +262,8 @@ public class AuthController {
 
     @GetMapping("/check-duplicate/group-name")
     @Operation(summary = "그룹명 중복확인")
-    public BaseResponse<Void> checkGroupNameDuplicate(@RequestParam GroupNameRequestDto request) {
-        if (authService.checkGroupNameDuplicate(request.getGroupName())) {
+    public BaseResponse<Void> checkGroupNameDuplicate(@RequestParam String groupName) {
+        if (authService.checkGroupNameDuplicate(groupName)) {
             throw new BaseException(BaseResponseStatus.DUPLICATED_GROUP);
         }
 
@@ -274,8 +272,8 @@ public class AuthController {
 
     @GetMapping("/check-duplicate/nickname")
     @Operation(summary = "닉네임 중복확인")
-    public BaseResponse<Void> checkNicknameDuplicate(@RequestParam NicknameRequestDto request) {
-        if (authService.checkNicknameDuplicate(request.getNickname())) {
+    public BaseResponse<Void> checkNicknameDuplicate(@RequestParam String nickname) {
+        if (authService.checkNicknameDuplicate(nickname)) {
             throw new BaseException(BaseResponseStatus.DUPLICATED_NICKNAME);
         }
 
