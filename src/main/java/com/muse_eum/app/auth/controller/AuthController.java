@@ -37,6 +37,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
@@ -120,7 +121,7 @@ public class AuthController {
                 .body(new BaseResponse<>(loginResponse));
     }
 
-    @PostMapping("/verify/email/send_code")
+    @PostMapping("/verify/email/send-code")
     @Operation(summary = "이메일 인증코드 발송")
     public BaseResponse<Void> sendVerificationCode(@RequestBody EmailRequestDto request) {
         emailVerificationService.sendVerificationCode(request.getEmail());
@@ -128,7 +129,7 @@ public class AuthController {
         return new BaseResponse<>();
     }
 
-    @PostMapping("/verify/email/check_code")
+    @PostMapping("/verify/email/check-code")
     @Operation(summary = "이메일 인증코드 검증")
     public BaseResponse<Void> verifyCode(@RequestBody EmailVerificationRequestDto request) {
         emailVerificationService.verifyCode(request.getEmail(), request.getCode());
@@ -241,7 +242,7 @@ public class AuthController {
         return new BaseResponse<>();
     }
 
-    @GetMapping("/inquiry/artist_list")
+    @GetMapping("/inquiry/artist-list")
     @Operation(summary = "아티스트 목록조회")
     @PreAuthorize("hasRole('MANAGER')")
     public BaseResponse<ArtistListResponseDto> inquiryArtists(@AuthenticationPrincipal CustomUserDetails userDetails) {
@@ -250,9 +251,9 @@ public class AuthController {
         return new BaseResponse<>(artistListResponse);
     }
 
-    @PostMapping("/verify/email/check_duplicate")
+    @GetMapping("/verify/email/check-duplicate")
     @Operation(summary = "이메일 중복확인")
-    public BaseResponse<Void> checkEmailDuplicate(@RequestBody EmailRequestDto request) {
+    public BaseResponse<Void> checkEmailDuplicate(@RequestParam EmailRequestDto request) {
         if (authService.checkEmailDuplicate(request.getEmail())) {
             throw new BaseException(BaseResponseStatus.DUPLICATED_USER);
         }
@@ -260,9 +261,9 @@ public class AuthController {
         return new BaseResponse<>();
     }
 
-    @PostMapping("/verify/groupName/check_duplicate")
+    @GetMapping("/verify/groupName/check-duplicate")
     @Operation(summary = "그룹명 중복확인")
-    public BaseResponse<Void> checkGroupNameDuplicate(@RequestBody GroupNameRequestDto request) {
+    public BaseResponse<Void> checkGroupNameDuplicate(@RequestParam GroupNameRequestDto request) {
         if (authService.checkGroupNameDuplicate(request.getGroupName())) {
             throw new BaseException(BaseResponseStatus.DUPLICATED_GROUP);
         }
