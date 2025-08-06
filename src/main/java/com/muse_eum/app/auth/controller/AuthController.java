@@ -32,6 +32,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -162,6 +163,15 @@ public class AuthController {
         return new BaseResponse<>(signupResponse);
     }
 
+    @DeleteMapping("/user")
+    @Operation(summary = "회원탈퇴(팬, 매니저)")
+    @PreAuthorize("hasAnyRole('FAN', 'MANAGER')")
+    public BaseResponse<Void> deleteAccount(@AuthenticationPrincipal CustomUserDetails userDetails) {
+        authService.deleteAccount(userDetails.getUuid());
+
+        return new BaseResponse<>();
+    }
+
     @PostMapping(value = "/artist-manage/signup", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "아티스트 계정생성")
     @PreAuthorize("hasRole('MANAGER')")
@@ -177,15 +187,6 @@ public class AuthController {
         return new BaseResponse<>(signupResponse);
     }
 
-    @DeleteMapping("/user")
-    @Operation(summary = "회원탈퇴(팬, 매니저)")
-    @PreAuthorize("hasAnyRole('FAN', 'MANAGER')")
-    public BaseResponse<Void> deleteAccount(@AuthenticationPrincipal CustomUserDetails userDetails) {
-        authService.deleteAccount(userDetails.getUuid());
-
-        return new BaseResponse<>();
-    }
-
     @DeleteMapping("/artist-manage/delete/{artistUuid}")
     @Operation(summary = "아티스트 계정삭제")
     @PreAuthorize("hasRole('MANAGER')")
@@ -194,6 +195,26 @@ public class AuthController {
         authService.deleteArtistAccount(userDetails.getUuid(), artistUuid);
 
         return new BaseResponse<>();
+    }
+
+    @DeleteMapping("/artist-manage/update/{artistUuid}")
+    @Operation(summary = "아티스트 계정수정")
+    @PreAuthorize("hasRole('MANAGER')")
+    public BaseResponse<Void> updateArtistAccount(@PathVariable String artistUuid,
+                                                  @ModelAttribute UpdateArtistAccountRequestDto request,
+                                                  @AuthenticationPrincipal CustomUserDetails userDetails) {
+        authService.updateArtistAccount(userDetails, artistUuid, request);
+
+        return new BaseResponse<>();
+    }
+
+    @GetMapping("/artist-manage/artist-list")
+    @Operation(summary = "아티스트 목록조회")
+    @PreAuthorize("hasRole('MANAGER')")
+    public BaseResponse<ArtistListResponseDto> inquiryArtists(@AuthenticationPrincipal CustomUserDetails userDetails) {
+        ArtistListResponseDto artistListResponse = authService.inquiryArtists(userDetails.getUuid());
+
+        return new BaseResponse<>(artistListResponse);
     }
 
     @GetMapping("/user")
@@ -234,10 +255,9 @@ public class AuthController {
     @PutMapping(value = "/user/artist", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "회원정보 수정(아티스트)")
     @PreAuthorize("hasRole('ARTIST')")
-    public BaseResponse<Void> updateArtistAccount(@RequestPart("profileImg") MultipartFile profileImg,
+    public BaseResponse<Void> updateArtistAccount(@ModelAttribute UpdateArtistAccountRequestDto request,
                                                   @AuthenticationPrincipal CustomUserDetails userDetails) {
-        UpdateArtistAccountRequestDto request = new UpdateArtistAccountRequestDto(profileImg);
-        authService.updateArtistAccount(userDetails.getUuid(), request);
+        authService.updateArtistAccount(userDetails, userDetails.getUuid(), request);
 
         return new BaseResponse<>();
     }
@@ -252,14 +272,6 @@ public class AuthController {
         return new BaseResponse<>();
     }
 
-    @GetMapping("/artist-manage/artist-list")
-    @Operation(summary = "아티스트 목록조회")
-    @PreAuthorize("hasRole('MANAGER')")
-    public BaseResponse<ArtistListResponseDto> inquiryArtists(@AuthenticationPrincipal CustomUserDetails userDetails) {
-        ArtistListResponseDto artistListResponse = authService.inquiryArtists(userDetails.getUuid());
-
-        return new BaseResponse<>(artistListResponse);
-    }
 
     @GetMapping("/check-duplicate/email")
     @Operation(summary = "이메일 중복확인")
