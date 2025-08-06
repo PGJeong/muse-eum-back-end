@@ -1,39 +1,32 @@
 package com.muse_eum.app.common.utils;
 
+import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
-import lombok.NoArgsConstructor;
 
 import java.util.List;
 
 
 @Getter
-@NoArgsConstructor
+@Builder
+@AllArgsConstructor
 public class CursorPage<T> {
 
     private List<T> content;
     private Long nextCursor;
     private Boolean hasNext;
     private Integer pageSize;
-    private Integer page;
+    private Integer pageNo;
 
-    public boolean hasNext() {
-        return nextCursor != null;
-    }
+    public static <T, U> CursorPage<T> toCursorPage(CursorPage<U> cursorPage, List<T> content) {
 
-    @Builder
-    public CursorPage(
-            List<T> content,
-            Long nextCursor,
-            Boolean hasNext,
-            Integer pageSize,
-            Integer page
-    ) {
-        this.content = content;
-        this.nextCursor = nextCursor;
-        this.hasNext = hasNext;
-        this.pageSize = pageSize;
-        this.page = page;
+        return CursorPage.<T>builder()
+                .content(content)
+                .nextCursor(cursorPage.getNextCursor())
+                .hasNext(cursorPage.getHasNext())
+                .pageSize(cursorPage.getPageSize())
+                .pageNo(cursorPage.getPageNo())
+                .build();
     }
 
 }

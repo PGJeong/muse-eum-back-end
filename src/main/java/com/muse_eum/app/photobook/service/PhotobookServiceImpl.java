@@ -8,6 +8,7 @@ import com.muse_eum.app.common.entity.BaseResponse;
 import com.muse_eum.app.common.entity.BaseResponseStatus;
 import com.muse_eum.app.common.enums.UserType;
 import com.muse_eum.app.common.exception.BaseException;
+import com.muse_eum.app.common.utils.CursorPage;
 import com.muse_eum.app.event.repository.EventRepository;
 import com.muse_eum.app.photobook.dto.in.PhotobookCreateRequestDto;
 import com.muse_eum.app.photobook.dto.out.PhotobookResponseDto;
@@ -46,5 +47,12 @@ public class PhotobookServiceImpl implements PhotobookService {
     @Override
     public List<PhotobookResponseDto> getPhotobookList(String uuid, String keyword) {
         return photobookRepositoryCustom.findPhotobooks(uuid, keyword);
+    }
+
+    @Override
+    public CursorPage<PhotobookResponseDto> getPhotobookByPage(
+            String uuid, String keyword, String sortBy, Long lastId,
+            Integer pageSize, Integer pageNo) {
+        return photobookRepositoryCustom.getPhotobookByPage(keyword, sortBy, lastId, pageSize, pageNo);
     }
 }
