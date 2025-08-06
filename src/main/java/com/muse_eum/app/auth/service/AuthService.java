@@ -515,4 +515,9 @@ public class AuthService {
     public boolean checkEmailDuplicate(String email) {
         return userRepository.existsByEmail(email);
     }
+
+    // 그룹명 중복확인
+    public boolean checkGroupNameDuplicate(String groupName) {
+        return managerProfileRepository.existsByGroupName(groupName);
+    }
 }

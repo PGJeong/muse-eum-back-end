@@ -8,4 +8,6 @@ public interface ManagerProfileRepository extends JpaRepository<ManagerProfile, 
     Optional<ManagerProfile> findByUuid(String uuid);
 
     void deleteByUuid(String uuid);
+
+    boolean existsByGroupName(String groupName);
 }

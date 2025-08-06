@@ -5,6 +5,7 @@ import com.muse_eum.app.auth.dto.ArtistSignupRequestDto;
 import com.muse_eum.app.auth.dto.EmailRequestDto;
 import com.muse_eum.app.auth.dto.EmailVerificationRequestDto;
 import com.muse_eum.app.auth.dto.FanSignupRequestDto;
+import com.muse_eum.app.auth.dto.GroupNameRequestDto;
 import com.muse_eum.app.auth.dto.LoginRequestDto;
 import com.muse_eum.app.auth.dto.LoginResponseDto;
 import com.muse_eum.app.auth.dto.ManagerSignupRequestDto;
@@ -117,16 +118,6 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.OK)
                 .header(HttpHeaders.SET_COOKIE, newRefreshTokenCookie.toString())
                 .body(new BaseResponse<>(loginResponse));
-    }
-
-    @PostMapping("/verify/email/check_duplicate")
-    @Operation(summary = "이메일 중복확인")
-    public BaseResponse<Void> checkEmailDuplicate(@RequestBody EmailRequestDto request) {
-        if (authService.checkEmailDuplicate(request.getEmail())) {
-            throw new BaseException(BaseResponseStatus.DUPLICATED_USER);
-        }
-
-        return new BaseResponse<>();
     }
 
     @PostMapping("/verify/email/send_code")
@@ -257,5 +248,25 @@ public class AuthController {
         ArtistListResponseDto artistListResponse = authService.inquiryArtists(userDetails.getUuid());
 
         return new BaseResponse<>(artistListResponse);
+    }
+
+    @PostMapping("/verify/email/check_duplicate")
+    @Operation(summary = "이메일 중복확인")
+    public BaseResponse<Void> checkEmailDuplicate(@RequestBody EmailRequestDto request) {
+        if (authService.checkEmailDuplicate(request.getEmail())) {
+            throw new BaseException(BaseResponseStatus.DUPLICATED_USER);
+        }
+
+        return new BaseResponse<>();
+    }
+
+    @PostMapping("/verify/groupName/check_duplicate")
+    @Operation(summary = "그룹명 중복확인")
+    public BaseResponse<Void> checkGroupNameDuplicate(@RequestBody GroupNameRequestDto request) {
+        if (authService.checkGroupNameDuplicate(request.getGroupName())) {
+            throw new BaseException(BaseResponseStatus.DUPLICATED_GROUP);
+        }
+
+        return new BaseResponse<>();
     }
 }
