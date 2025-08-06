@@ -1,5 +1,6 @@
 package com.muse_eum.app.event.service;
 
+import com.muse_eum.app.auth.repository.ArtistProfileRepository;
 import com.muse_eum.app.auth.repository.FanProfileRepository;
 import com.muse_eum.app.auth.repository.UserRepository;
 import com.muse_eum.app.common.domain.Event;
@@ -8,10 +9,13 @@ import com.muse_eum.app.common.domain.User;
 import com.muse_eum.app.common.entity.BaseResponseStatus;
 import com.muse_eum.app.common.enums.ImageType;
 import com.muse_eum.app.common.exception.BaseException;
+import com.muse_eum.app.common.repository.EventArtistRepository;
 import com.muse_eum.app.common.repository.EventFansRepository;
 import com.muse_eum.app.common.utils.CursorPage;
+import com.muse_eum.app.event.dto.in.ArtistEventRequestDto;
 import com.muse_eum.app.event.dto.in.EventFanRequestDto;
 import com.muse_eum.app.event.dto.in.EventRequestDto;
+import com.muse_eum.app.event.dto.out.ArtistEventResponseDto;
 import com.muse_eum.app.event.dto.out.EventInfoResponseDto;
 import com.muse_eum.app.event.dto.out.EventResponseDto;
 import com.muse_eum.app.event.repository.EventRepository;
@@ -45,7 +49,7 @@ public class EventServiceImpl implements EventService {
     private final UserRepository userRepository;
     private final EventFansRepository eventFansRepository;
     private final FanProfileRepository fanProfileRepository;
-    private final PhotobookRepository photobookRepository;
+    private final EventArtistRepository eventArtistRepository;
 
     private static final String IMAGE_UPLOAD_DIR = "event/images";
     private final PhotobookService photobookService;
@@ -94,6 +98,20 @@ public class EventServiceImpl implements EventService {
         Event event = eventRepository.findById(eventId).orElseThrow(
                 () -> new BaseException(BaseResponseStatus.NO_EXIST_EVENT));
         return event.getNotice();
+    }
+
+    @Override
+    public void createEventArtists(Long eventId, ArtistEventRequestDto requestDto) {
+        eventArtistRepository.save(requestDto.toEntity(eventId));
+    }
+
+    @Override
+    public ArtistEventResponseDto getEventArtists(Long eventId, String uuid) {
+        if (!userRepository.existsByUuid(uuid)) {
+            throw new BaseException(BaseResponseStatus.NO_EXIST_USER);
+        }
+
+        return null;
     }
 
     public void creatEventFanFromExcel(MultipartFile file, Long eventId) {

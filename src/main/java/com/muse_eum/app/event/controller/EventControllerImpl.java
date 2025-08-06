@@ -3,7 +3,9 @@ package com.muse_eum.app.event.controller;
 import com.muse_eum.app.auth.jwt.CustomUserDetails;
 import com.muse_eum.app.common.entity.BaseResponse;
 import com.muse_eum.app.common.utils.CursorPage;
+import com.muse_eum.app.event.dto.in.ArtistEventRequestDto;
 import com.muse_eum.app.event.dto.in.EventRequestDto;
+import com.muse_eum.app.event.dto.out.ArtistEventResponseDto;
 import com.muse_eum.app.event.dto.out.EventInfoResponseDto;
 import com.muse_eum.app.event.dto.out.EventResponseDto;
 import com.muse_eum.app.event.service.EventService;
@@ -97,9 +99,23 @@ public class EventControllerImpl implements EventController {
         return new BaseResponse<>(eventService.getEventNoticeById(eventId));
     }
 
+    @Override
+    @Operation(summary = "행사 참여 아티스트 목록 등록")
+    @PostMapping("/{eventId}/artists")
+    @PreAuthorize("hasAnyRole('MANAGER')")
+    public BaseResponse<Void> createEventArtists(
+            @PathVariable Long eventId,
+            @AuthenticationPrincipal CustomUserDetails user,
+            @RequestBody ArtistEventRequestDto requestDto
+    ) {
+        eventService.createEventArtists(eventId, requestDto);
+        return new BaseResponse<>();
+    }
+
+    @Override
     @Operation(summary = "행사 참여 아티스트 목록 조회")
     @GetMapping("/{eventId}/artists")
-    public BaseResponse<?> getEventArtists(
+    public BaseResponse<ArtistEventResponseDto> getEventArtists(
             @PathVariable Long eventId,
             @AuthenticationPrincipal CustomUserDetails user
     ) {
@@ -140,13 +156,7 @@ public class EventControllerImpl implements EventController {
 //
 
 //
-//    @Operation(summary = "행사 참여 아티스트 목록 등록")
-//    @PostMapping("/{eventId}/artists")
-//    public BaseResponse<?> registEventArtists(@PathVariable Long eventId,
-//                                              @AuthenticationPrincipal CustomUserDetails user) {
-//
-//        return new BaseResponse<>("행사 참여 아티스트 등록 완료");
-//    }
+
 //
 //    @Operation(summary = "행사 정보 수정")
 //    @PutMapping("/{eventId}")

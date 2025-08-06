@@ -3,7 +3,9 @@ package com.muse_eum.app.event.controller;
 import com.muse_eum.app.auth.jwt.CustomUserDetails;
 import com.muse_eum.app.common.entity.BaseResponse;
 import com.muse_eum.app.common.utils.CursorPage;
+import com.muse_eum.app.event.dto.in.ArtistEventRequestDto;
 import com.muse_eum.app.event.dto.in.EventRequestDto;
+import com.muse_eum.app.event.dto.out.ArtistEventResponseDto;
 import com.muse_eum.app.event.dto.out.EventInfoResponseDto;
 import com.muse_eum.app.event.dto.out.EventResponseDto;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -11,6 +13,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 
 public interface EventController {
@@ -36,4 +39,8 @@ public interface EventController {
     BaseResponse<Void> createEvent(CustomUserDetails user, EventRequestDto requestDto);
 
     BaseResponse<String> getEventNoticeById(Long eventId);
+
+    BaseResponse<Void> createEventArtists(Long eventId, CustomUserDetails user, ArtistEventRequestDto requestDto);
+
+    BaseResponse<ArtistEventResponseDto> getEventArtists(Long eventId, CustomUserDetails user);
 }
