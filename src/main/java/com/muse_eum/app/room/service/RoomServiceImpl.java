@@ -146,7 +146,7 @@ public class RoomServiceImpl implements RoomService {
             // Redis 상태 업데이트
             // 세션 상태 변경과 아티스트 입장 후 활성화 시간은 webhook으로 실제 세션에 입장했을 때 변경한다.
     //        sessionDto.setStatus(SessionStatus.ACTIVE);
-            sessionDto.setConnectionId(connection.getConnectionId());  // 필요 시 저장
+            sessionDto.setArtistConnectionId(connection.getConnectionId());  // 필요 시 저장
             sessionDto.setCreatedAt(connection.getCreateAt());
             videoSessionService.updateVideoSession(eventId, artistUuid, sessionDto);
 
@@ -331,7 +331,7 @@ public class RoomServiceImpl implements RoomService {
                     .artistUuid(artist.getArtistUuid())
                     .status(SessionStatus.WAITING)
                     .createdAt(newSession.getCreatedAt())
-                    .recording(newSession.getRecording())
+//                    .recording(newSession.getRecording())
                     .build();
             videoSessionService.createVideoSession(eventId, artist.getArtistUuid(), sessionDto);
 
