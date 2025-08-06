@@ -17,6 +17,7 @@ public class VideoSessionDto {
     private String roomId;
     private Long eventId;
     private String artistUuid;
+    private String fanUuid;
     private SessionStatus status;
     private String connectionId;
     private Long createdAt;
@@ -34,6 +35,7 @@ public class VideoSessionDto {
         map.put("createdAt", createdAt);
         map.put("activeAt", activeAt);
         map.put("recording", recording);
+        map.put("fanUuid", fanUuid);
         return map;
     }
 }
