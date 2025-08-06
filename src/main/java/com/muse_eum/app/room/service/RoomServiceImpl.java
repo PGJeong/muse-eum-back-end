@@ -14,10 +14,7 @@ import com.muse_eum.app.common.redis.RedisKeyGenerator;
 import com.muse_eum.app.common.redis.dto.FanStatusDto;
 import com.muse_eum.app.common.redis.dto.VideoSessionDto;
 import com.muse_eum.app.common.redis.dto.WaitingRoomSessionDto;
-import com.muse_eum.app.common.redis.service.FanStatusService;
-import com.muse_eum.app.common.redis.service.VideoSessionService;
-import com.muse_eum.app.common.redis.service.WaitingRoomQueueServiceImpl;
-import com.muse_eum.app.common.redis.service.WaitingRoomSessionService;
+import com.muse_eum.app.common.redis.service.*;
 import com.muse_eum.app.common.repository.EventArtistRepository;
 import com.muse_eum.app.event.repository.EventRepository;
 import com.muse_eum.app.common.repository.EventFansRepository;
@@ -48,6 +45,7 @@ public class RoomServiceImpl implements RoomService {
     private final FanStatusService fanStatusService;
     private final WaitingRoomSessionService waitingRoomSessionService;
     private final WaitingRoomQueueServiceImpl waitingRoomQueueService;
+    private final VideoSessionIdListService videoSessionIdListService;
 
     // openvidu
     private final OpenViduClient openViduClient;
@@ -320,7 +318,6 @@ public class RoomServiceImpl implements RoomService {
     private SessionDto createAndStoreSession(Long eventId, EventArtist artist) {
         // 세션 ID 생성
         String sessionId = RedisKeyGenerator.generateVideoSessionKey(eventId, artist.getArtistUuid());
-
         try {
             // OpenVidu 세션 생성
             SessionObjectDto newSession = openViduClient.createSession(sessionId);
@@ -334,7 +331,7 @@ public class RoomServiceImpl implements RoomService {
 //                    .recording(newSession.getRecording())
                     .build();
             videoSessionService.createVideoSession(eventId, artist.getArtistUuid(), sessionDto);
-
+            videoSessionIdListService.addKeyToList(eventId, sessionId);
             // 리턴할 dto 값 생성
             return SessionDto.builder()
                     .roomId(sessionId)

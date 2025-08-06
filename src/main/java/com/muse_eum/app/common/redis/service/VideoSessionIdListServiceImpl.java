@@ -1,0 +1,80 @@
+package com.muse_eum.app.common.redis.service;
+
+
+import com.muse_eum.app.common.redis.RedisHandler;
+import com.muse_eum.app.common.redis.RedisKeyGenerator;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+@Service
+@Slf4j
+@RequiredArgsConstructor
+public class VideoSessionIdListServiceImpl implements VideoSessionIdListService{
+    private final RedisHandler redisHandler;
+
+    @Override
+    public void addKeyToList(Long eventId, String VideoSessionId) {
+        String key = RedisKeyGenerator.generateVideoSessionIdListKey(eventId);
+        redisHandler.rightPushList(key, VideoSessionId);
+        log.info("비디오 세션 ID 추가 성공: eventId={}, videoSessionId={}", eventId, VideoSessionId);
+    }
+
+    @Override
+    public String getVideoSessionKeyInList(Long eventId, Integer index) {
+        String key = RedisKeyGenerator.generateVideoSessionIdListKey(eventId);
+        List<Object> elements = redisHandler.getListRange(key, index, index);
+
+        if (elements != null && !elements.isEmpty()) {
+            String videoSessionId = (String) elements.get(0);
+            log.info("비디오 세션 키 조회 성공: eventId={}, index={}, videoSessionId={}",
+                    eventId, index, videoSessionId);
+            return videoSessionId;
+        }
+
+        log.warn("비디오 세션 키 조회 실패: eventId={}, index={} - 해당 인덱스에 데이터 없음", eventId, index);
+        return null;
+    }
+
+    @Override
+    public String getFirstVideoSessionKey(Long eventId) {
+        String key = RedisKeyGenerator.generateVideoSessionIdListKey(eventId);
+        Object firstElement = redisHandler.getListFirstElement(key);
+
+        if (firstElement != null) {
+            String videoSessionId = (String) firstElement;
+            log.info("첫 번째 비디오 세션 키 조회 성공: eventId={}, videoSessionId={}", eventId, videoSessionId);
+            return videoSessionId;
+        }
+
+        log.warn("첫 번째 비디오 세션 키 조회 실패: eventId={} - 리스트가 비어있음", eventId);
+        return null;
+    }
+
+    @Override
+    public Boolean deleteVideoSessionIdList(Long eventId, Integer index) {
+        String key = RedisKeyGenerator.generateVideoSessionIdListKey(eventId);
+
+        // 먼저 해당 인덱스의 값을 조회
+        String videoSessionId = getVideoSessionKeyInList(eventId, index);
+        if (videoSessionId == null) {
+            log.warn("삭제할 비디오 세션 ID가 존재하지 않음: eventId={}, index={}", eventId, index);
+            return false;
+        }
+
+        // 해당 값을 리스트에서 제거 (첫 번째로 일치하는 것만 제거)
+        Long removedCount = redisHandler.removeListElement(key, 1, videoSessionId);
+
+        if (removedCount != null && removedCount > 0) {
+            log.info("비디오 세션 ID 삭제 성공: eventId={}, index={}, videoSessionId={}",
+                    eventId, index, videoSessionId);
+            return true;
+        } else {
+            log.warn("비디오 세션 ID 삭제 실패: eventId={}, index={}, videoSessionId={}",
+                    eventId, index, videoSessionId);
+            return false;
+        }
+    }
+}

@@ -9,6 +9,7 @@ public class RedisKeyGenerator {
 
     private static final String CHAT_SESSION_PREFIX = "chat_session";
     private static final String VIDEO_SESSION_PREFIX = "video_session";
+    private static final String VIDEO_SESSION_ID_LIST_PREFIX = "video_session_id_list";
     private static final String AUTH_VERIFIED_PREFIX = "auth_verified";
     private static final String WAITINGROOM_QUEUE_PREFIX = "waiting_room_queue";
     private static final String MEETINGROOM_QUEUE_PREFIX = "meeting_room_queue";
@@ -31,6 +32,12 @@ public class RedisKeyGenerator {
         return new StringBuilder(VIDEO_SESSION_PREFIX)
                 .append("-").append(eventId)
                 .append("-").append(artistUuid)
+                .toString();
+    }
+
+    public static String generateVideoSessionIdListKey(Long eventId) {
+        return new StringBuilder(VIDEO_SESSION_ID_LIST_PREFIX)
+                .append("-").append(eventId)
                 .toString();
     }
 
