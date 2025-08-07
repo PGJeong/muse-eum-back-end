@@ -9,14 +9,14 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 
 @Entity
-@Table(name = "smile_detection_images")
+@Table(name = "smile_detection_select")
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
 @EntityListeners(AuditingEntityListener.class)
-public class SmileDetectionImage {
+public class SmileDetectionSelect {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
