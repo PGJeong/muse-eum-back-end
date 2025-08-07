@@ -5,41 +5,18 @@ import io.swagger.v3.oas.annotations.Operation;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.multipart.MultipartFile;
 
 @RequiredArgsConstructor
 @RestController
 @Slf4j
 @RequestMapping("/api/v1/artists")
 public class ArtistApiController {
-    @Operation(summary = "아티스트 계정 삭제(매니저)")
-    @DeleteMapping("/{artistUUID}")
-    public BaseResponse<?> deleteArtist(@PathVariable String artistUUID, @AuthenticationPrincipal UserDetails user) {
-        return new BaseResponse<>("삭제 완료");
-    }
-
-    @Operation(summary = "아티스트 계정 정보 수정(매니저)")
-    @PutMapping(value = "/{artistUUID}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public BaseResponse<?> updateArtistProfile(
-            @PathVariable String artistUUID,
-            @RequestPart String name,
-            @RequestPart String email,
-            @RequestPart MultipartFile profileImg,
-            @AuthenticationPrincipal UserDetails user
-    ) {
-        return new BaseResponse<>("수정 완료");
-    }
-
     @Operation(summary = "아티스트 그룹 이미지 조회 (대기실)")
     @GetMapping("/group-image")
     public BaseResponse<?> searchGroupImage() {
