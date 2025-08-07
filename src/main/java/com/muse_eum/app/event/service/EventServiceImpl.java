@@ -96,6 +96,13 @@ public class EventServiceImpl implements EventService {
         }
         Event created = eventRepository.save(requestDto.toEntity(imageUrl, uuid));
 
+        creatEventFanFromExcel(requestDto.getFanList(), created.getId());
+        int order = 1;
+        for(String artistUuid : requestDto.getArtistUuids()) {
+            ArtistEventRequestDto dto = ArtistEventRequestDto.toDto(artistUuid, order++);
+            eventArtistRepository.save(dto.toEntity(created.getId()));
+        }
+
         creatEventFanFromExcel(requestDto.getFanList(), created.getId(), imageUrl);
 
     }
