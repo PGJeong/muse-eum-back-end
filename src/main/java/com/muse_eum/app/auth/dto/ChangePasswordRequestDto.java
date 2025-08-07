@@ -10,7 +10,9 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-public class GroupNameRequestDto {
-    @NotBlank(message = "그룹명은 필수입니다.")
-    private String groupName;
+public class ChangePasswordRequestDto {
+    @NotBlank
+    String oldPassword;
+    @NotBlank
+    String newPassword;
 }

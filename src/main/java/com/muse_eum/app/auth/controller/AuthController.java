@@ -2,14 +2,13 @@ package com.muse_eum.app.auth.controller;
 
 import com.muse_eum.app.auth.dto.ArtistListResponseDto;
 import com.muse_eum.app.auth.dto.ArtistSignupRequestDto;
+import com.muse_eum.app.auth.dto.ChangePasswordRequestDto;
 import com.muse_eum.app.auth.dto.EmailRequestDto;
 import com.muse_eum.app.auth.dto.EmailVerificationRequestDto;
 import com.muse_eum.app.auth.dto.FanSignupRequestDto;
-import com.muse_eum.app.auth.dto.GroupNameRequestDto;
 import com.muse_eum.app.auth.dto.LoginRequestDto;
 import com.muse_eum.app.auth.dto.LoginResponseDto;
 import com.muse_eum.app.auth.dto.ManagerSignupRequestDto;
-import com.muse_eum.app.auth.dto.NicknameRequestDto;
 import com.muse_eum.app.auth.dto.SignupResponseDto;
 import com.muse_eum.app.auth.dto.UpdateArtistAccountRequestDto;
 import com.muse_eum.app.auth.dto.UpdateFanAccountRequestDto;
@@ -163,8 +162,17 @@ public class AuthController {
         return new BaseResponse<>(signupResponse);
     }
 
-    @PostMapping(value = "/signup/artist", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @Operation(summary = "계정생성(아티스트)")
+    @DeleteMapping("/user")
+    @Operation(summary = "회원탈퇴(팬, 매니저)")
+    @PreAuthorize("hasAnyRole('FAN', 'MANAGER')")
+    public BaseResponse<Void> deleteAccount(@AuthenticationPrincipal CustomUserDetails userDetails) {
+        authService.deleteAccount(userDetails.getUuid());
+
+        return new BaseResponse<>();
+    }
+
+    @PostMapping(value = "/artist-manage/signup", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "아티스트 계정생성")
     @PreAuthorize("hasRole('MANAGER')")
     public BaseResponse<SignupResponseDto> artistSignup(
             @RequestPart("name") String name,
@@ -178,23 +186,36 @@ public class AuthController {
         return new BaseResponse<>(signupResponse);
     }
 
-    @DeleteMapping("/user")
-    @Operation(summary = "회원탈퇴(팬, 매니저)")
-    @PreAuthorize("hasAnyRole('FAN', 'MANAGER')")
-    public BaseResponse<Void> deleteAccount(@AuthenticationPrincipal CustomUserDetails userDetails) {
-        authService.deleteAccount(userDetails.getUuid());
-
-        return new BaseResponse<>();
-    }
-
-    @DeleteMapping("/user/{artistUuid}")
-    @Operation(summary = "계정삭제(아티스트)")
+    @DeleteMapping("/artist-manage/delete/{artistUuid}")
+    @Operation(summary = "아티스트 계정삭제")
     @PreAuthorize("hasRole('MANAGER')")
     public BaseResponse<Void> deleteArtistAccount(@PathVariable String artistUuid,
                                                   @AuthenticationPrincipal CustomUserDetails userDetails) {
         authService.deleteArtistAccount(userDetails.getUuid(), artistUuid);
 
         return new BaseResponse<>();
+    }
+
+    @PutMapping(value = "/artist-manage/update/{artistUuid}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "아티스트 계정수정")
+    @PreAuthorize("hasRole('MANAGER')")
+    public BaseResponse<Void> updateArtistAccount(@PathVariable String artistUuid,
+                                                  @RequestPart(value = "name", required = false) String name,
+                                                  @RequestPart(value = "profileImg", required = false) MultipartFile profileImg,
+                                                  @AuthenticationPrincipal CustomUserDetails userDetails) {
+        UpdateArtistAccountRequestDto request = new UpdateArtistAccountRequestDto(name, profileImg);
+        authService.updateArtistAccount(userDetails, artistUuid, request);
+
+        return new BaseResponse<>();
+    }
+
+    @GetMapping("/artist-manage/artist-list")
+    @Operation(summary = "아티스트 목록조회")
+    @PreAuthorize("hasRole('MANAGER')")
+    public BaseResponse<ArtistListResponseDto> inquiryArtists(@AuthenticationPrincipal CustomUserDetails userDetails) {
+        ArtistListResponseDto artistListResponse = authService.inquiryArtists(userDetails.getUuid());
+
+        return new BaseResponse<>(artistListResponse);
     }
 
     @GetMapping("/user")
@@ -222,10 +243,11 @@ public class AuthController {
     @PutMapping(value = "/user/manager", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "회원정보 수정(매니저)")
     @PreAuthorize("hasRole('MANAGER')")
-    public BaseResponse<Void> updateManagerAccount(@RequestPart("agencyName") String agencyName,
-                                                   @RequestPart("groupName") String groupName,
-                                                   @RequestPart("profileImg") MultipartFile profileImg,
-                                                   @AuthenticationPrincipal CustomUserDetails userDetails) {
+    public BaseResponse<Void> updateManagerAccount(
+            @RequestPart(value = "agencyName", required = false) String agencyName,
+            @RequestPart(value = "groupName", required = false) String groupName,
+            @RequestPart(value = "profileImg", required = false) MultipartFile profileImg,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
         UpdateManagerAccountRequestDto request = new UpdateManagerAccountRequestDto(agencyName, groupName, profileImg);
         authService.updateManagerAccount(userDetails.getUuid(), request);
 
@@ -235,27 +257,30 @@ public class AuthController {
     @PutMapping(value = "/user/artist", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "회원정보 수정(아티스트)")
     @PreAuthorize("hasRole('ARTIST')")
-    public BaseResponse<Void> updateArtistAccount(@RequestPart("profileImg") MultipartFile profileImg,
+    public BaseResponse<Void> updateArtistAccount(@RequestPart(value = "name", required = false) String name,
+                                                  @RequestPart(value = "profileImg", required = false) MultipartFile profileImg,
                                                   @AuthenticationPrincipal CustomUserDetails userDetails) {
-        UpdateArtistAccountRequestDto request = new UpdateArtistAccountRequestDto(profileImg);
-        authService.updateArtistAccount(userDetails.getUuid(), request);
+        UpdateArtistAccountRequestDto request = new UpdateArtistAccountRequestDto(name, profileImg);
+        authService.updateArtistAccount(userDetails, userDetails.getUuid(), request);
 
         return new BaseResponse<>();
     }
 
-    @GetMapping("/inquiry/artist-list")
-    @Operation(summary = "아티스트 목록조회")
-    @PreAuthorize("hasRole('MANAGER')")
-    public BaseResponse<ArtistListResponseDto> inquiryArtists(@AuthenticationPrincipal CustomUserDetails userDetails) {
-        ArtistListResponseDto artistListResponse = authService.inquiryArtists(userDetails.getUuid());
+    @PutMapping("/user/password")
+    @Operation(summary = "비밀번호 변경")
+    @PreAuthorize("hasAnyRole('FAN', 'MANAGER', 'ARTIST')")
+    public BaseResponse<Void> changePassword(@RequestBody ChangePasswordRequestDto request,
+                                             @AuthenticationPrincipal CustomUserDetails userDetails) {
+        authService.changePassword(userDetails.getUuid(), request);
 
-        return new BaseResponse<>(artistListResponse);
+        return new BaseResponse<>();
     }
+
 
     @GetMapping("/check-duplicate/email")
     @Operation(summary = "이메일 중복확인")
-    public BaseResponse<Void> checkEmailDuplicate(@RequestParam EmailRequestDto request) {
-        if (authService.checkEmailDuplicate(request.getEmail())) {
+    public BaseResponse<Void> checkEmailDuplicate(@RequestParam String email) {
+        if (authService.checkEmailDuplicate(email)) {
             throw new BaseException(BaseResponseStatus.DUPLICATED_USER);
         }
 
@@ -264,8 +289,8 @@ public class AuthController {
 
     @GetMapping("/check-duplicate/group-name")
     @Operation(summary = "그룹명 중복확인")
-    public BaseResponse<Void> checkGroupNameDuplicate(@RequestParam GroupNameRequestDto request) {
-        if (authService.checkGroupNameDuplicate(request.getGroupName())) {
+    public BaseResponse<Void> checkGroupNameDuplicate(@RequestParam String groupName) {
+        if (authService.checkGroupNameDuplicate(groupName)) {
             throw new BaseException(BaseResponseStatus.DUPLICATED_GROUP);
         }
 
@@ -274,8 +299,8 @@ public class AuthController {
 
     @GetMapping("/check-duplicate/nickname")
     @Operation(summary = "닉네임 중복확인")
-    public BaseResponse<Void> checkNicknameDuplicate(@RequestParam NicknameRequestDto request) {
-        if (authService.checkNicknameDuplicate(request.getNickname())) {
+    public BaseResponse<Void> checkNicknameDuplicate(@RequestParam String nickname) {
+        if (authService.checkNicknameDuplicate(nickname)) {
             throw new BaseException(BaseResponseStatus.DUPLICATED_NICKNAME);
         }
 

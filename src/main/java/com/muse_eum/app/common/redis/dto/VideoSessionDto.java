@@ -17,11 +17,13 @@ public class VideoSessionDto {
     private String roomId;
     private Long eventId;
     private String artistUuid;
+    private String artistName;
+    private String currentFanUuid;
     private SessionStatus status;
-    private String connectionId;
+    private String artistConnectionId;
     private Long createdAt;
     private Long activeAt;
-    private Boolean recording;
+    private Integer remainingFanCnt;
 
     // Map으로 변환
     public Map<String, Object> toMap() {
@@ -30,10 +32,11 @@ public class VideoSessionDto {
         map.put("eventId", eventId);
         map.put("artistUuid", artistUuid);
         map.put("status", status);
-        map.put("connectionId", connectionId);
+        map.put("artistConnectionId", artistConnectionId);
         map.put("createdAt", createdAt);
         map.put("activeAt", activeAt);
-        map.put("recording", recording);
+        map.put("remainingFanCnt", remainingFanCnt);
+        map.put("currentFanUuid", currentFanUuid);
         return map;
     }
 }

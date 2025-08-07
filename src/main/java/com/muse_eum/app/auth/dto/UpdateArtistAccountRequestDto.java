@@ -9,5 +9,6 @@ import org.springframework.web.multipart.MultipartFile;
 @Setter
 @AllArgsConstructor
 public class UpdateArtistAccountRequestDto {
+    private String name;
     private MultipartFile profileImg;
 }

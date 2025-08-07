@@ -66,6 +66,10 @@ public class RedisHandler {
         return (!elements.isEmpty()) ? elements.get(0) : null;
     }
 
+    public Long getListSize(String key) {
+        return redisTemplate.opsForList().size(key); 
+    }
+
     // Sorted Set operations
     public Boolean addZSet(String key, Object value, double score) {
         return redisTemplate.opsForZSet().add(key, value, score);
