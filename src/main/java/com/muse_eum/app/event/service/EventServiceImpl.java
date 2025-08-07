@@ -57,10 +57,10 @@ public class EventServiceImpl implements EventService {
 
     @Override
     public CursorPage<EventResponseDto> getAllEvents(
-            String keyword, String sortBy, Long lastId,
+            String keyword, String sortBy, String status, Long lastId,
             Integer pageSize, Integer pageNo
     ) {
-        return eventRepositoryCustom.getEventByPage(keyword, sortBy, lastId, pageSize, pageNo);
+        return eventRepositoryCustom.getEventByPage(keyword, sortBy, status, lastId, pageSize, pageNo);
     }
 
     @Override
@@ -73,7 +73,7 @@ public class EventServiceImpl implements EventService {
 
     @Override
     public CursorPage<EventResponseDto> getMyEvents(
-            String keyword, String uuid, String sortBy, Long lastId,
+            String keyword, String uuid, String sortBy, String status, Long lastId,
             Integer pageSize, Integer pageNo
     ) {
         String role = "";
@@ -82,7 +82,7 @@ public class EventServiceImpl implements EventService {
         } else {
             role = "MANAGER";
         }
-        return eventRepositoryCustom.getMyEventByPage(role, uuid, keyword, sortBy, lastId, pageSize, pageNo);
+        return eventRepositoryCustom.getMyEventByPage(role, uuid, keyword, sortBy, status, lastId, pageSize, pageNo);
     }
 
     @Override

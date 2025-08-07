@@ -55,16 +55,34 @@ public class Event {
 
     public void updateInfo(EventUpdateRequestDto requestDto) {
         log.info("수정 : {}", requestDto.getName());
-        if (requestDto.getName() != null) this.name = requestDto.getName();
-        if (requestDto.getStartAt() != null) this.startAt = requestDto.getStartAt();
-        if (requestDto.getEndAt() != null) this.endAt = requestDto.getEndAt();
-        if (requestDto.getBreakTime() != null) this.breaktime = requestDto.getBreakTime();
-        if (requestDto.getCallTime() != null) this.calltime = requestDto.getCallTime();
-        if (requestDto.getNotice() != null) this.notice = requestDto.getNotice();
-        if (requestDto.getDescription() != null) this.description = requestDto.getDescription();
+        if (requestDto.getName() != null) {
+            this.name = requestDto.getName();
+        }
+        if (requestDto.getStartAt() != null) {
+            this.startAt = requestDto.getStartAt();
+        }
+        if (requestDto.getEndAt() != null) {
+            this.endAt = requestDto.getEndAt();
+        }
+        if (requestDto.getBreakTime() != null) {
+            this.breaktime = requestDto.getBreakTime();
+        }
+        if (requestDto.getCallTime() != null) {
+            this.calltime = requestDto.getCallTime();
+        }
+        if (requestDto.getNotice() != null) {
+            this.notice = requestDto.getNotice();
+        }
+        if (requestDto.getDescription() != null) {
+            this.description = requestDto.getDescription();
+        }
     }
 
     public void updateImage(String imageUrl) {
         this.imageUrl = imageUrl;
+    }
+
+    public void updateStatus(EventStatus status) {
+        this.status = status;
     }
 }

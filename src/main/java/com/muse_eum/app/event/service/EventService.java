@@ -20,6 +20,7 @@ public interface EventService {
     CursorPage<EventResponseDto> getAllEvents(
             String keyword,
             String sortBy,
+            String status,
             Long lastId,
             Integer pageSize,
             Integer pageNo
@@ -31,6 +32,7 @@ public interface EventService {
             String keyword,
             String uuid,
             String sortBy,
+            String status,
             Long lastId,
             Integer pageSize,
             Integer pageNo

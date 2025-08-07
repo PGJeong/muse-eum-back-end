@@ -43,11 +43,17 @@ public class EventControllerImpl implements EventController {
                     schema = @Schema(allowableValues = {"latest", "oldest"})
             )
             @RequestParam(defaultValue = "latest", value = "sortBy", required = false) String sortBy,
+            @Parameter(
+                    description = "행사 상태별 조회(전체, 대기중, 진행중, 완료)",
+                    schema = @Schema(allowableValues = {"ALL", "WAITING", "ONGOING", "ENDED"})
+            )
+            @RequestParam(defaultValue = "ALL", value = "status", required = false) String status,
             @RequestParam(value = "nextCursor", required = false) Long lastId,
             @RequestParam(value = "pageSize", required = false) Integer pageSize,
             @RequestParam(value = "pageNo", required = false) Integer pageNo
     ) {
-        CursorPage<EventResponseDto> cursorPage = eventService.getAllEvents(keyword, sortBy, lastId, pageSize, pageNo);
+        CursorPage<EventResponseDto> cursorPage = eventService.getAllEvents(
+                keyword, sortBy, status, lastId, pageSize, pageNo);
         return new BaseResponse<>(
                 CursorPage.toCursorPage(cursorPage, cursorPage.getContent()));
     }
@@ -71,12 +77,17 @@ public class EventControllerImpl implements EventController {
                     schema = @Schema(allowableValues = {"latest", "oldest"})
             )
             @RequestParam(defaultValue = "latest", value = "sortBy", required = false) String sortBy,
+            @Parameter(
+                    description = "행사 상태별 조회(전체, 대기중, 진행중, 완료)",
+                    schema = @Schema(allowableValues = {"ALL", "WAITING", "ONGOING", "ENDED"})
+            )
+            @RequestParam(defaultValue = "ALL", value = "status", required = false) String status,
             @RequestParam(value = "nextCursor", required = false) Long lastId,
             @RequestParam(value = "pageSize", required = false) Integer pageSize,
             @RequestParam(value = "pageNo", required = false) Integer pageNo
     ) {
         CursorPage<EventResponseDto> cursorPage = eventService.getMyEvents(
-                keyword, user.getUuid(), sortBy, lastId, pageSize, pageNo);
+                keyword, user.getUuid(), sortBy, status, lastId, pageSize, pageNo);
         return new BaseResponse<>(
                 CursorPage.toCursorPage(cursorPage, cursorPage.getContent()));
     }

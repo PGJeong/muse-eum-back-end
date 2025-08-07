@@ -11,6 +11,7 @@ public interface EventRepositoryCustom {
     CursorPage<EventResponseDto> getEventByPage(
             String keyword,
             String sortBy,
+            String status,
             Long lastId,
             Integer pageSize,
             Integer pageNo
@@ -21,6 +22,7 @@ public interface EventRepositoryCustom {
             String uuid,
             String keyword,
             String sortBy,
+            String status,
             Long lastId,
             Integer pageSize,
             Integer pageNo
