@@ -4,6 +4,7 @@ import com.muse_eum.app.auth.dto.ArtistInfoDto;
 import com.muse_eum.app.auth.dto.ArtistListResponseDto;
 import com.muse_eum.app.auth.dto.ArtistSignupRequestDto;
 import com.muse_eum.app.auth.dto.ArtistUserInfoResponseDto;
+import com.muse_eum.app.auth.dto.ChangePasswordRequestDto;
 import com.muse_eum.app.auth.dto.FanSignupRequestDto;
 import com.muse_eum.app.auth.dto.FanUserInfoResponseDto;
 import com.muse_eum.app.auth.dto.LoginRequestDto;
@@ -15,6 +16,7 @@ import com.muse_eum.app.auth.dto.UpdateArtistAccountRequestDto;
 import com.muse_eum.app.auth.dto.UpdateFanAccountRequestDto;
 import com.muse_eum.app.auth.dto.UpdateManagerAccountRequestDto;
 import com.muse_eum.app.auth.entity.RefreshToken;
+import com.muse_eum.app.auth.jwt.CustomUserDetails;
 import com.muse_eum.app.auth.jwt.JwtTokenProvider;
 import com.muse_eum.app.auth.repository.ArtistProfileRepository;
 import com.muse_eum.app.auth.repository.FanProfileRepository;
@@ -416,6 +418,7 @@ public class AuthService {
     @Transactional
     public void updateFanAccount(String uuid, UpdateFanAccountRequestDto request) {
         // 영속 상태의 JPA 엔티티(영속성 컨텍스트)에서 setter를 호출하면, 별도로 save() 메서드를 호출하지 않아도 DB 변경 가능
+        // @Transactional 필수
 
         FanProfile fanProfile = fanProfileRepository.findByUuid(uuid)
                 .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_USER));
@@ -437,6 +440,7 @@ public class AuthService {
     @Transactional
     public void updateManagerAccount(String uuid, UpdateManagerAccountRequestDto request) {
         // 영속 상태의 JPA 엔티티(영속성 컨텍스트)에서 setter를 호출하면, 별도로 save() 메서드를 호출하지 않아도 DB 변경 가능
+        // @Transactional 필수
 
         ManagerProfile managerProfile = managerProfileRepository.findByUuid(uuid)
                 .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_USER));
@@ -462,11 +466,28 @@ public class AuthService {
 
     // 회원정보 수정(아티스트)
     @Transactional
-    public void updateArtistAccount(String uuid, UpdateArtistAccountRequestDto request) {
+    public void updateArtistAccount(CustomUserDetails userDetails, String artistUuid,
+                                    UpdateArtistAccountRequestDto request) {
         // 영속 상태의 JPA 엔티티(영속성 컨텍스트)에서 setter를 호출하면, 별도로 save() 메서드를 호출하지 않아도 DB 변경 가능
+        // @Transactional 필수
 
-        ArtistProfile artistProfile = artistProfileRepository.findByUuid(uuid)
+        User user = userRepository.findByUuid(artistUuid)
                 .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_USER));
+
+        ArtistProfile artistProfile = artistProfileRepository.findByUuid(artistUuid)
+                .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_USER));
+
+        // 아티스트 계정은 본인 또는 매니저만 가능
+        // 매니저인 경우 소속 검증
+        if (userDetails.getType() == UserType.MANAGER) {
+            if (!artistProfile.getManagerUuid().equals(userDetails.getUuid())) {
+                throw new BaseException(BaseResponseStatus.NO_ACCESS_AUTHORITY);
+            }
+        }
+
+        if (request.getName() != null && !request.getName().isBlank()) {
+            user.setName(request.getName());
+        }
 
         // 프로필 이미지 S3 업로드 및 URL 받기
         if (request.getProfileImg() != null && !request.getProfileImg().isEmpty()) {
@@ -478,6 +499,23 @@ public class AuthService {
                 throw new BaseException(BaseResponseStatus.S3_UPLOAD_FAILED);
             }
         }
+    }
+
+    // 비밀번호 변경
+    @Transactional
+    public void changePassword(String uuid, ChangePasswordRequestDto request) {
+        User user = userRepository.findByUuid(uuid)
+                .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_USER));
+
+        // 현재 비밀번호가 틀린 경우
+        // 오류: passwordEncoder.encode()는 암호화를 매번 다르게 하기 때문에, passwordEncoder.matches(rawPassword, encodedPassword)를 사용해야
+        if (!passwordEncoder.matches(request.getOldPassword(), user.getPassword())) {
+            throw new BaseException(BaseResponseStatus.PASSWORD_MATCH_FAILED);
+        }
+
+        // 영속 상태의 JPA 엔티티(영속성 컨텍스트)에서 setter를 호출하면, 별도로 save() 메서드를 호출하지 않아도 DB 변경 가능
+        // @Transactional 필수
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
     }
 
     // 아티스트 목록조회
