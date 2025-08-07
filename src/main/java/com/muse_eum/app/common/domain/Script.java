@@ -31,7 +31,7 @@ public class Script {
     @Column(name = "fan_uuid", length = 36, nullable = false)
     private String fanUuid;
 
-    @Column()
+    @Column
     private String content;
 
     @LastModifiedDate
