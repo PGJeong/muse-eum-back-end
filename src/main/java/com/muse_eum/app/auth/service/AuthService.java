@@ -563,4 +563,13 @@ public class AuthService {
     public boolean checkNicknameDuplicate(String nickname) {
         return fanProfileRepository.existsByNickname(nickname);
     }
+
+    // 그룹 프로필 이미지 조회
+    public String inquiryGroupProfileImg(String managerUuid) {
+        // 매니저 프로필 조회
+        ManagerProfile managerProfile = managerProfileRepository.findByUuid(managerUuid)
+                .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_USER));
+
+        return managerProfile.getProfileImg();
+    }
 }
