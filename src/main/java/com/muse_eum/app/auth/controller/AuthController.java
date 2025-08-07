@@ -275,8 +275,7 @@ public class AuthController {
 
         return new BaseResponse<>();
     }
-
-
+    
     @GetMapping("/check-duplicate/email")
     @Operation(summary = "이메일 중복확인")
     public BaseResponse<Void> checkEmailDuplicate(@RequestParam String email) {
