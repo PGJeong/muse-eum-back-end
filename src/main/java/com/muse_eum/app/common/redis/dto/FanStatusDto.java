@@ -15,7 +15,6 @@ public class FanStatusDto {
     private String currentMeetingSession;
     private String currentArtistUuid;
     private String currentArtistName;
-    private LocalDateTime sessionStartTime;
     private String nextArtistUuid;
     private String nextArtistName;
     private int remainingFans;
@@ -26,7 +25,6 @@ public class FanStatusDto {
         map.put("currentMeetingSession", currentMeetingSession);
         map.put("currentArtistUuid", currentArtistUuid);
         map.put("currentArtistName", currentArtistName);
-        map.put("sessionStartTime", sessionStartTime);
         map.put("nextArtistUuid", nextArtistUuid);
         map.put("nextArtistName", nextArtistName);
         map.put("remainingFans", remainingFans);
