@@ -2,6 +2,7 @@ package com.muse_eum.app.common.redis.service;
 
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.muse_eum.app.common.enums.SessionStatus;
 import com.muse_eum.app.common.redis.RedisHandler;
 import com.muse_eum.app.common.redis.RedisKeyGenerator;
 import com.muse_eum.app.common.redis.dto.VideoSessionDto;
@@ -45,12 +46,36 @@ public class VideoSessionServiceImpl implements VideoSessionService {
         return Optional.of(dto);
     }
 
+    /**
+     * 팬 입장 시 상태 변경
+     */
     @Override
-    public void updateVideoSessionStatus(Long eventId, String artistUuid, String fanUuid, String newStatus) {
+    public void updateVideoSessionStatusEnteredFan(Long eventId, String artistUuid, String fanUuid, String connectionId) {
         String key = RedisKeyGenerator.generateVideoSessionKey(eventId, artistUuid);
-        // Redis Hash에서 'status' 필드만 업데이트 (VideoSessionDto에 status 필드가 있다고 가정)
-        redisHandler.putHashField(key, "status", newStatus);
-        log.info("Video session status updated for event {}, artist {}, fan {} to: {}", eventId, artistUuid, fanUuid, newStatus);
+        updateVideoSessionStatusEnteredFan(key, fanUuid, connectionId);
+    }
+
+    @Override
+    public void updateVideoSessionStatusEnteredFan(String key, String fanUuid, String connectionId) {
+        redisHandler.putHashField(key, "status", SessionStatus.ACTIVE);
+        redisHandler.putHashField(key, "fanUuid", fanUuid);
+        redisHandler.putHashField(key, "connectionId", connectionId);
+        log.info("Video session status updated for session {}, fan {} to: {}", key, fanUuid, SessionStatus.ACTIVE);
+    }
+
+    /**
+     * 팬 영상통화 연결 종료 시 상태 변경
+     */
+    @Override
+    public void updateVideoSessionStatusOutFan(Long eventId, String artistUuid) {
+        String key = RedisKeyGenerator.generateVideoSessionKey(eventId, artistUuid);
+        updateVideoSessionStatusOutFan(key);
+    }
+
+    @Override
+    public void updateVideoSessionStatusOutFan(String key) {
+        redisHandler.putHashField(key, "status", SessionStatus.WAITING);
+        redisHandler.putHashField(key, "fanUuid", null);
     }
 
     @Override
