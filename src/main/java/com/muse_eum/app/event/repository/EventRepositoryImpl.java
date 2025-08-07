@@ -6,6 +6,7 @@ import com.muse_eum.app.common.domain.QEventArtist;
 import com.muse_eum.app.common.domain.QEventFan;
 import com.muse_eum.app.common.domain.QFanProfile;
 import com.muse_eum.app.common.domain.QUser;
+import com.muse_eum.app.common.enums.EventStatus;
 import com.muse_eum.app.common.utils.CursorPage;
 import com.muse_eum.app.event.dto.out.ArtistEventResponseDto;
 import com.muse_eum.app.event.dto.out.EventResponseDto;
@@ -39,11 +40,16 @@ public class EventRepositoryImpl implements EventRepositoryCustom {
 
     @Override
     public CursorPage<EventResponseDto> getEventByPage(
-            String keyword, String sortBy, Long lastId, Integer pageSize, Integer pageNo) {
+            String keyword, String sortBy, String status, Long lastId, Integer pageSize, Integer pageNo) {
         BooleanBuilder builder = new BooleanBuilder();
+        if (!status.equals("ALL")) {
+            EventStatus targetStatus = EventStatus.valueOf(status);
+            builder.and(event.status.eq(targetStatus));
+        }
 
         Optional.ofNullable(keyword)
                 .ifPresent(word -> builder.and(event.name.containsIgnoreCase(keyword)));
+
         if (sortBy.equals("latest")) {
             Optional.ofNullable(lastId)
                     .ifPresent(id -> builder.and(event.id.lt(id)));
@@ -85,10 +91,14 @@ public class EventRepositoryImpl implements EventRepositoryCustom {
 
     @Override
     public CursorPage<EventResponseDto> getMyEventByPage(
-            String role, String uuid, String keyword, String sortBy, Long lastId,
-            Integer pageSize, Integer pageNo) {
+            String role, String uuid, String keyword, String sortBy, String status,
+            Long lastId, Integer pageSize, Integer pageNo) {
 
         BooleanBuilder builder = new BooleanBuilder();
+        if (!status.equals("ALL")) {
+            EventStatus targetStatus = EventStatus.valueOf(status);
+            builder.and(event.status.eq(targetStatus));
+        }
         if (role.equals("FAN")) {
             builder.and(eventFan.fanUuid.eq(uuid));
         } else {

@@ -25,6 +25,7 @@ public interface EventController {
     BaseResponse<CursorPage<EventResponseDto>> getAllEvents(
             String keyword,
             String sortBy,
+            String status,
             Long lastId,
             Integer pageSize,
             Integer pageNo
@@ -36,6 +37,7 @@ public interface EventController {
             String keyword,
             CustomUserDetails user,
             String sortBy,
+            String status,
             Long lastId,
             Integer pageSize,
             Integer pageNo
