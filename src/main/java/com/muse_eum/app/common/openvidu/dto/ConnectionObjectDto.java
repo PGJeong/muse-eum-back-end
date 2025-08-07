@@ -1,4 +1,4 @@
-package com.muse_eum.app.common.WebClient.openvidu.dto;
+package com.muse_eum.app.common.openvidu.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.Getter;

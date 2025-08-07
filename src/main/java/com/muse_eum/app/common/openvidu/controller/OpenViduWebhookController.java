@@ -1,13 +1,12 @@
-package com.muse_eum.app.common.WebClient.openvidu.controller;
+package com.muse_eum.app.common.openvidu.controller;
 
-import com.muse_eum.app.common.WebClient.openvidu.dto.OpenViduWebhookDto;
-import com.muse_eum.app.common.WebClient.openvidu.service.OpenViduWebhookService;
+import com.muse_eum.app.common.openvidu.dto.OpenViduWebhookDto;
+import com.muse_eum.app.common.openvidu.service.OpenViduWebhookService;
 import com.muse_eum.app.common.entity.BaseResponse;
 import com.muse_eum.app.common.entity.BaseResponseStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -34,7 +33,7 @@ public class OpenViduWebhookController {
 //            case "sessionDestroyed"  -> handleSessionDestroyed(eventId, artistUuid);
             default -> {}
         }
-        return new BaseResponse<>(BaseResponseStatus.SUCCESS);
+        return new BaseResponse<>();
 //        return ResponseEntity.ok().build();build
     }
 }

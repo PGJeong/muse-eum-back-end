@@ -1,6 +1,6 @@
-package com.muse_eum.app.common.WebClient.openvidu.service;
+package com.muse_eum.app.common.openvidu.service;
 
-import com.muse_eum.app.common.WebClient.openvidu.dto.OpenViduWebhookDto;
+import com.muse_eum.app.common.openvidu.dto.OpenViduWebhookDto;
 
 public interface OpenViduWebhookService {
     public void handleParticipantJoin(OpenViduWebhookDto payload);// participantJoin
