@@ -17,6 +17,7 @@ import com.muse_eum.app.common.redis.dto.VideoSessionDto;
 import com.muse_eum.app.common.redis.dto.WaitingRoomSessionDto;
 import com.muse_eum.app.common.redis.service.*;
 import com.muse_eum.app.common.repository.EventArtistRepository;
+import com.muse_eum.app.common.scheduler.VideoSessionScheduler;
 import com.muse_eum.app.event.repository.EventRepository;
 import com.muse_eum.app.common.repository.EventFansRepository;
 import com.muse_eum.app.room.dto.SessionDto;
@@ -52,13 +53,13 @@ public class RoomServiceImpl implements RoomService {
     // openvidu
     private final OpenViduClient openViduClient;
 
-    private FanWaitingQueueService fanWaitingQueueService;
-
+    private final VideoSessionScheduler videoSessionScheduler;
 
     private final int BREAK_TIME_SEC = 10;
 
     private final String ROLE_PUBLISHER = "PUBLISHER";
     private final String ROLE_SUBSCRIBER = "SUBSCRIBER";
+
 
     @Override
     @Transactional
@@ -384,7 +385,7 @@ public class RoomServiceImpl implements RoomService {
             }
 
         // 2. WaitingRoom → 첫 아티스트 큐로 팬 한 명 공급
-        String fedFan = fanWaitingQueueService.feedFirstArtistIfNeeded(eventId, session.getArtistUuid(), BREAK_TIME_SEC);
+        String fedFan = videoSessionScheduler.feedFirstArtistIfNeeded(eventId, session.getArtistUuid(), BREAK_TIME_SEC);
 
         if(fedFan == null) {
             log.info("행사 시작 시 WaitingRoom에 팬이 없음: eventId={}", eventId);
