@@ -10,11 +10,18 @@ public class ArtistEventRequestDto {
     private String artistUuid;
     private int order;
 
+    public static ArtistEventRequestDto toDto(String artistUuid, int order) {
+        return ArtistEventRequestDto.builder()
+                .artistUuid(artistUuid)
+                .order(order)
+                .build();
+    }
+
     public EventArtist toEntity(Long eventId) {
         return EventArtist.builder()
-                .artistUuid(this.artistUuid)
+                .artistUuid(artistUuid)
                 .eventId(eventId)
-                .artistOrder(this.order)
+                .artistOrder(order)
                 .build();
     }
 }
