@@ -1,7 +1,7 @@
 package com.muse_eum.app.room.controller;
 
 import com.muse_eum.app.auth.jwt.CustomUserDetails;
-import com.muse_eum.app.common.WebClient.openvidu.dto.ConnectionObjectDto;
+import com.muse_eum.app.common.openvidu.dto.ConnectionObjectDto;
 import com.muse_eum.app.common.entity.BaseResponse;
 import com.muse_eum.app.common.entity.BaseResponseStatus;
 import com.muse_eum.app.room.dto.SessionResponseDto;

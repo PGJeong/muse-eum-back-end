@@ -4,6 +4,7 @@ import com.muse_eum.app.common.redis.RedisHandler;
 import com.muse_eum.app.common.redis.RedisKeyGenerator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.redisson.api.RDeque;
 import org.springframework.stereotype.Service;
 
 import java.util.Objects;
@@ -59,5 +60,17 @@ public class MeetingRoomQueueServiceImpl implements MeetingRoomQueueService {
     public Long meetingQeueSize(Long eventId, String artistUuid) {
         String key = RedisKeyGenerator.generateMeetingRoomQueueKey(eventId, artistUuid);
         return redisHandler.getListSize(key);
+    }
+
+    public String popFanFromQueue(Long eventId, String artistUuid) {
+        String key = RedisKeyGenerator.generateMeetingRoomQueueKey(eventId, artistUuid);
+        Object popped = redisHandler.popLeft(key);   // 조회 + 삭제 = 1회 왕복
+        if (popped == null) {
+            log.info("아티스트 세션 대기 큐에 아무도 없음 {}, artist {}", eventId, artistUuid);
+            return null;
+        }
+        String fanUuid = (String) popped;
+        log.info("세션 대기 큐에서 가장 빠른 팬 꺼내오기 {} for event {}, artist {}", fanUuid, eventId, artistUuid);
+        return fanUuid;
     }
 }

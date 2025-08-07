@@ -27,6 +27,7 @@ public interface MeetingRoomQueueService {
      */
     Boolean deleteArtistQueue(Long eventId, String artistUuid);
 
-    Long meetingQeueSize(Long eventId, String artistUuid); 
+    Long meetingQeueSize(Long eventId, String artistUuid);
+    String popFanFromQueue(Long eventId, String artistUuid);
 
 }

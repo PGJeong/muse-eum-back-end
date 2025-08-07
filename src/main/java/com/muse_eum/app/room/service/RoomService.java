@@ -1,6 +1,6 @@
 package com.muse_eum.app.room.service;
 
-import com.muse_eum.app.common.WebClient.openvidu.dto.ConnectionObjectDto;
+import com.muse_eum.app.common.openvidu.dto.ConnectionObjectDto;
 import com.muse_eum.app.room.dto.SessionResponseDto;
 import com.muse_eum.app.room.dto.response.WaitingRoomResponseDto;
 

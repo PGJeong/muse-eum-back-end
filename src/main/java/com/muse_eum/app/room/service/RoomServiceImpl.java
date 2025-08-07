@@ -1,9 +1,9 @@
 package com.muse_eum.app.room.service;
 
 import com.muse_eum.app.auth.repository.UserRepository;
-import com.muse_eum.app.common.WebClient.openvidu.OpenViduClient;
-import com.muse_eum.app.common.WebClient.openvidu.dto.ConnectionObjectDto;
-import com.muse_eum.app.common.WebClient.openvidu.dto.SessionObjectDto;
+import com.muse_eum.app.common.openvidu.OpenViduClient;
+import com.muse_eum.app.common.openvidu.dto.ConnectionObjectDto;
+import com.muse_eum.app.common.openvidu.dto.SessionObjectDto;
 import com.muse_eum.app.common.domain.Event;
 import com.muse_eum.app.common.domain.EventArtist;
 import com.muse_eum.app.common.domain.EventFan;

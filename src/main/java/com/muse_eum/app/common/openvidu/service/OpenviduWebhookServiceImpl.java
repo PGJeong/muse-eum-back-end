@@ -1,9 +1,9 @@
-package com.muse_eum.app.common.WebClient.openvidu.service;
+package com.muse_eum.app.common.openvidu.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.muse_eum.app.common.WebClient.openvidu.dto.OpenViduWebhookDto;
+import com.muse_eum.app.common.openvidu.dto.OpenViduWebhookDto;
 import com.muse_eum.app.common.entity.BaseResponseStatus;
 import com.muse_eum.app.common.enums.UserType;
 import com.muse_eum.app.common.exception.BaseException;
@@ -13,7 +13,6 @@ import com.muse_eum.app.common.redis.service.FanStatusService;
 import com.muse_eum.app.common.redis.service.VideoSessionIdListService;
 import com.muse_eum.app.common.redis.service.VideoSessionService;
 import com.muse_eum.app.common.scheduler.VideoSessionScheduler;
-import com.muse_eum.app.event.repository.EventRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;

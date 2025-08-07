@@ -80,6 +80,10 @@ public class RedisHandler {
         return redisTemplate.opsForList().range(key, 0, -1);
     }
 
+    public Object popLeft(String key) {
+        return redisTemplate.opsForList().leftPop(key);
+    }
+
     // Sorted Set operations
     public Boolean addZSet(String key, Object value, double score) {
         return redisTemplate.opsForZSet().add(key, value, score);

@@ -50,9 +50,10 @@ public class FanStatusServiceImpl implements FanStatusService {
     }
 
     @Override
-    public void updateFanOnlyConnectionId(String fanUuid, String connectionId) {
+    public void updateFanOnlyConnection(String fanUuid, String connectionId, String connectionToken) {
         String key = RedisKeyGenerator.generateFanStatusKey(fanUuid);
         redisHandler.putHashField(key, "connectionId", connectionId);
+        redisHandler.putHashField(key, "connectionToken", connectionToken);
         log.info("Fan {} current connection id updated to: {}", fanUuid, connectionId);
     }
 

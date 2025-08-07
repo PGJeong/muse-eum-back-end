@@ -1,11 +1,10 @@
-package com.muse_eum.app.common.WebClient.openvidu;
+package com.muse_eum.app.common.openvidu;
 
 
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.muse_eum.app.common.WebClient.openvidu.dto.ConnectionObjectDto;
-import com.muse_eum.app.common.WebClient.openvidu.dto.SessionObjectDto;
+import com.muse_eum.app.common.openvidu.dto.ConnectionObjectDto;
+import com.muse_eum.app.common.openvidu.dto.SessionObjectDto;
 import com.muse_eum.app.common.entity.BaseResponseStatus;
 import com.muse_eum.app.common.exception.BaseException;
 import lombok.RequiredArgsConstructor;
