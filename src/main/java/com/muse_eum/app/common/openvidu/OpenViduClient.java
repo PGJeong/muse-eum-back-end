@@ -37,10 +37,10 @@ public class OpenViduClient {
             return sessionObject;
         } catch (WebClientResponseException.Conflict e) { // 409. 이미 세션 id 가 존재할 때
             // 이미 같은 customSessionId 세션이 있으면 OpenVidu가 409를 돌려줌 :contentReference[oaicite:0]{index=0}
-            log.error("Session id already exists : {}, {}", customSessionId , e.getResponseBodyAsString());
+            log.error("이미 생성된 세션 아이디 : {}, {}", customSessionId , e.getResponseBodyAsString(), e);
             return getSession(customSessionId);
         } catch (WebClientResponseException e) {
-            log.error("WebClientResponseException {} : ", e.getResponseBodyAsString());
+            log.error("WebClientResponseException {} : ", e.getResponseBodyAsString(), e);
             throw e;
         }
     }
@@ -72,23 +72,22 @@ public class OpenViduClient {
                     .block();
         } catch(JsonProcessingException e) {
             throw new IllegalStateException("JSON 직렬화 실패", e);
+        } catch (WebClientResponseException.NotFound e) {           // 404 → 세션 없음
+            log.error("OpenVidu session {} not found (404) error: {}", sessionId, e.getResponseBodyAsString(), e);
+            throw e;
+
+        } catch (WebClientResponseException.Forbidden e) {          // 403 → 세션 닫힘
+            log.error("OpenVidu 403 when creating connection: error: {}", e.getResponseBodyAsString(), e);
+            throw e;
+
+        } catch (WebClientResponseException e) {                    // 그 밖의 4xx / 5xx
+            log.error("OpenVidu REST error: {}", e.getResponseBodyAsString(), e);
+            throw e;
         }
-//        try {
-//        } catch (WebClientResponseException.NotFound e) {           // 404 → 세션 없음
-//            log.warn("OpenVidu session {} not found (404)", sessionId);
-//            throw e;
-//
-//        } catch (WebClientResponseException.Forbidden e) {          // 403 → 세션 닫힘
-//            log.warn("OpenVidu 403 when creating connection: {}", e.getMessage());
-//            throw e;
-//
-//        } catch (WebClientResponseException e) {                    // 그 밖의 4xx / 5xx
-//            log.error("OpenVidu REST error: {}", e.getMessage());
-//            throw e;
-//        }
     }
 
     public void closeSession(String sessionId) {
+        try {
             openViduWebClient.delete()
                     .uri("/sessions/{id}", sessionId)
                     .retrieve()
@@ -96,17 +95,17 @@ public class OpenViduClient {
                     .block();             // 동기 블록
 
             log.info("OpenVidu 세션 종료 완료: {}", sessionId);
-//        try {
-//        } catch (WebClientResponseException.NotFound e) {        // 404: 이미 종료 또는 존재하지 않음
-//            log.info("종료하려는 세션이 존재하지 않음(404): {} message: {}", sessionId, e.getMessage());
-//            throw e;
-//        } catch (WebClientResponseException.Forbidden e) {       // 403: 세션이 이미 closed 상태
-//            log.warn("세션이 이미 닫혀 있거나 권한 없음(403): {}, message: {}", sessionId, e.getMessage());
-//            throw new BaseException(BaseResponseStatus.FORBIDDEN_SESSION);
-//        } catch (WebClientResponseException e) {                 // 기타 4xx/5xx
-//            log.error("OpenVidu 세션 종료 실패: {} message: {}", sessionId, e.getMessage());
-//            throw new BaseException(BaseResponseStatus.OPENVIDU_API_ERROR);
-//        }
+
+        } catch (WebClientResponseException.NotFound e) {        // 404: 이미 종료 또는 존재하지 않음
+            log.error("종료하려는 세션이 존재하지 않음(404): {} message: {}", sessionId, e.getResponseBodyAsString(), e);
+            throw new BaseException(BaseResponseStatus.NO_EXIST_SESSION);
+        } catch (WebClientResponseException.Forbidden e) {       // 403: 세션이 이미 closed 상태
+            log.error("세션이 이미 닫혀 있거나 권한 없음(403): {}, message: {}", sessionId, e.getResponseBodyAsString(), e);
+            throw new BaseException(BaseResponseStatus.FORBIDDEN_SESSION);
+        } catch (WebClientResponseException e) {                 // 기타 4xx/5xx
+            log.error("OpenVidu 세션 종료 실패: {} message: {}", sessionId, e.getResponseBodyAsString(), e);
+            throw new BaseException(BaseResponseStatus.OPENVIDU_API_ERROR);
+        }
     }
 
     public void closeConnection(String sessionId, String connectionId) {
@@ -119,14 +118,16 @@ public class OpenViduClient {
 
             log.info("OpenVidu 연결 종료 완료 - Session: {}, Connection: {}", sessionId, connectionId);
         } catch (WebClientResponseException.NotFound e) {
-            log.error("종료하려는 연결이 존재하지 않음(404) - Session: {}, Connection: {}", sessionId, connectionId);
+            log.error("종료하려는 연결이 존재하지 않음(404) - Session: {}, Connection: {}, Error: {}",
+                    sessionId, connectionId, e.getResponseBodyAsString(), e);
             // 이미 종료된 연결이므로 예외를 다시 던지지 않음
         } catch (WebClientResponseException.Forbidden e) {
-            log.error("연결 종료 권한 없음(403) - Session: {}, Connection: {}", sessionId, connectionId);
+            log.error("연결 종료 권한 없음(403) - Session: {}, Connection: {}, Error: {}",
+                    sessionId, connectionId, e.getResponseBodyAsString(), e);
             throw new BaseException(BaseResponseStatus.FORBIDDEN_SESSION);
         } catch (WebClientResponseException e) {
             log.error("OpenVidu 연결 종료 실패 - Session: {}, Connection: {}, Error: {}",
-                    sessionId, connectionId, e.getResponseBodyAsString());
+                    sessionId, connectionId, e.getResponseBodyAsString(), e);
             throw new BaseException(BaseResponseStatus.OPENVIDU_API_ERROR);
         }
     }

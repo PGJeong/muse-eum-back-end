@@ -134,12 +134,12 @@ public class RoomServiceImpl implements RoomService {
             } catch(WebClientResponseException we) {
                 log.error("Create waiting room failed (BaseException). eventId={}, sessionId={}, {}",
                         eventId, waitingSessionId, we.getResponseBodyAsString());
-                throw new BaseException(BaseResponseStatus.OPENVIDU_API_ERROR);
+                throw e;
             }
             catch(RuntimeException re) {
                 log.error("Create waiting room failed (Runtime). eventId={}, sessionId={}",
                         eventId, waitingSessionId, re);
-                throw new BaseException(BaseResponseStatus.INTERNAL_SERVER_ERROR);
+                throw re;
             }
         }
     }
@@ -161,10 +161,6 @@ public class RoomServiceImpl implements RoomService {
             log.info("Artist {} joined session {} (event {})", artistUuid, sessionDto.getRoomId(), eventId);
             return connection;
 
-        } catch(WebClientResponseException e) {
-            log.error("Create waiting room failed (BaseException). eventId={}, sessionId={},\n error: {}",
-                    eventId, sessionDto.getRoomId(), e.getResponseBodyAsString());
-            throw new BaseException(BaseResponseStatus.OPENVIDU_API_ERROR);
         } catch(RedisConnectionException e) {
             log.error("Create waiting room failed (Redis). eventId={}, sessionId={}",
                     eventId, sessionDto.getRoomId(), e);
@@ -194,10 +190,6 @@ public class RoomServiceImpl implements RoomService {
 
             // 세션 상태와 입장 후 활성화 시간은 웹훅으로 실제 세션에 입장했을 때 변경
             return connection;
-        } catch(WebClientResponseException e) {
-            log.error("Create connection for fan failed (BaseException). eventId={}, sessionId={},\n error: {}",
-                    eventId, sessionDto.getRoomId(), e.getResponseBodyAsString());
-            throw new BaseException(BaseResponseStatus.OPENVIDU_API_ERROR);
         } catch(RedisConnectionException e) {
             log.error("Create waiting room failed (Redis). eventId={}, sessionId={}",
                     eventId, sessionDto.getRoomId(), e);
@@ -244,10 +236,6 @@ public class RoomServiceImpl implements RoomService {
 
             return connection;
 
-        } catch(WebClientResponseException e) {
-            log.error("Create waiting room token for fan is failed (BaseException). eventId={}, sessionId={},\n error: {}",
-                    eventId, waitingRoom.getWaitingRoomId(), e.getResponseBodyAsString());
-            throw new BaseException(BaseResponseStatus.OPENVIDU_API_ERROR);
         } catch(RedisConnectionException e) {
             log.error("Create waiting room failed (Redis). eventId={}, sessionId={}",
                     eventId, waitingRoom.getWaitingRoomId(), e);
@@ -255,7 +243,7 @@ public class RoomServiceImpl implements RoomService {
         } catch(RuntimeException e) {
             log.error("대기실 입장 중 오류 발생 : {}", e.getMessage());
             if(addToQueue) waitingRoomQueueService.removeFanFromQueue(eventId, fanUuid);
-            throw new BaseException(BaseResponseStatus.INTERNAL_SERVER_ERROR);
+            throw e;
         }
     }
 
@@ -282,55 +270,36 @@ public class RoomServiceImpl implements RoomService {
             throw new BaseException(BaseResponseStatus.FORBIDDEN_EVENT);
         }
         // REDIS에 해당 대기실 세션이 있는 경우
-        waitingRoomSessionService.getWaitingRoomSession(eventId).ifPresentOrElse(
-                session -> {
-                    try {
-                        openViduClient.closeSession(session.getWaitingRoomId());
-                        waitingRoomSessionService.deleteWaitingRoomSession(eventId);
-                        waitingRoomQueueService.deleteWaitingRoomQueue(eventId);
-                    } catch (WebClientResponseException.NotFound e) {        // 404: 이미 종료 또는 존재하지 않음
-                        log.warn("종료하려는 세션이 존재하지 않음(404): status={}, body={}", e.getStatusCode(), e.getResponseBodyAsString(), e);
-                        throw new BaseException(BaseResponseStatus.OPENVIDU_SESSION_NOT_FOUND);
-                    } catch (WebClientResponseException.Forbidden e) {       // 403: 세션이 이미 closed 상태
-                        log.warn("세션이 이미 닫혀 있거나 권한 없음(403): status={}, body={}", e.getStatusCode(), e.getResponseBodyAsString(), e);
-                        throw new BaseException(BaseResponseStatus.OPENVIDU_SESSION_FORBIDDEN);
-                    } catch (WebClientResponseException e) {                 // 기타 4xx/5xx
-                        log.error("OpenVidu 세션 종료 실패: status={}, body={}", e.getStatusCode(), e.getResponseBodyAsString(), e);
-                        throw new BaseException(BaseResponseStatus.OPENVIDU_API_ERROR);
-                    } catch(RuntimeException e) {
-                        log.error("Internal Server error: {}", e.getMessage(), e);
-                        throw new BaseException(BaseResponseStatus.INTERNAL_SERVER_ERROR);
-                    }
-                },
-                () ->  log.warn("대기실 세션 종료 중, 해당 대기실 세션이 존재하지 않습니다. eventId: {}, managerUuid: {}", eventId, managerUuid)
-        );
+        WaitingRoomSessionDto waitingRoomSession = waitingRoomSessionService.getWaitingRoomSession(eventId)
+                .orElseThrow(() -> {
+                    log.warn("대기실 세션 종료 중, 해당 대기실 세션이 존재하지 않습니다. eventId: {}, managerUuid: {}", eventId, managerUuid);
+                    throw new BaseException(BaseResponseStatus.NO_EXIST_SESSION);
+                });
+        try {
+            openViduClient.closeSession(waitingRoomSession.getWaitingRoomId());
+            waitingRoomSessionService.deleteWaitingRoomSession(eventId);
+            waitingRoomQueueService.deleteWaitingRoomQueue(eventId);
+        } catch(RuntimeException e) {
+            log.error("Internal Server error: {}", e.getMessage(), e);
+            throw e;
+        }
     }
 
     private void closeSession(Long eventId, String artistUuid) {
-        videoSessionService.getVideoSession(eventId, artistUuid).ifPresentOrElse(
-                session -> {
-                    try {
-                        String sessionId = session.getRoomId();
-                        openViduClient.closeSession(sessionId); // openvidu 세션 종료
-                    } catch (WebClientResponseException.NotFound e) {        // 404: 이미 종료 또는 존재하지 않음
-                        log.warn("종료하려는 세션이 존재하지 않음(404): status={}, body={}", e.getStatusCode(), e.getResponseBodyAsString(), e);
-                        throw new BaseException(BaseResponseStatus.OPENVIDU_SESSION_NOT_FOUND);
-                    } catch (WebClientResponseException.Forbidden e) {       // 403: 세션이 이미 closed 상태
-                        log.warn("세션이 이미 닫혀 있거나 권한 없음(403): status={}, body={}", e.getStatusCode(), e.getResponseBodyAsString(), e);
-                        throw new BaseException(BaseResponseStatus.OPENVIDU_SESSION_FORBIDDEN);
-                    } catch (WebClientResponseException e) {                 // 기타 4xx/5xx
-                        log.error("OpenVidu 세션 종료 실패: status={}, body={}", e.getStatusCode(), e.getResponseBodyAsString(), e);
-                        throw new BaseException(BaseResponseStatus.OPENVIDU_API_ERROR);
-                    } catch(RuntimeException e) {
-                        log.error("Internal Server error: {}", e.getMessage(), e);
-                        throw new BaseException(BaseResponseStatus.INTERNAL_SERVER_ERROR);
-                    } finally {
-                        videoSessionService.deleteVideoSession(eventId, artistUuid); // REDIS 세션 정보 삭제
-                        log.info("REDIS 세션 정보 삭제 완료: eventId: {}, artistUuid: {}", eventId, artistUuid);
-                    }
-                },
-                () ->  log.info("세션 종료 중, 해당 세션이 존재하지 않습니다. eventId: {}, artistUuid: {}", eventId, artistUuid)
-        );
+       VideoSessionDto session = videoSessionService.getVideoSession(eventId, artistUuid).orElseThrow(() -> {
+                    log.info("세션 종료 중, 해당 세션이 존재하지 않습니다. eventId: {}, artistUuid: {}", eventId, artistUuid);
+                    throw new BaseException(BaseResponseStatus.NO_EXIST_SESSION);
+                });
+       try {
+           String sessionId = session.getRoomId();
+           openViduClient.closeSession(sessionId); // openvidu 세션 종료
+       } catch(RuntimeException e) {
+           log.error("Internal Server error: {}", e.getMessage(), e);
+           throw e;
+       } finally {
+           videoSessionService.deleteVideoSession(eventId, artistUuid); // REDIS 세션 정보 삭제
+           log.info("REDIS 세션 정보 삭제 완료: eventId: {}, artistUuid: {}", eventId, artistUuid);
+       }
     }
 
     private SessionDto createAndStoreSession(Long eventId, EventArtist artist, String artistName) {
@@ -357,10 +326,6 @@ public class RoomServiceImpl implements RoomService {
                     .artistUuid(artist.getArtistUuid())
                     .order(artist.getArtistOrder())
                     .build();
-        } catch(WebClientResponseException e) {
-            log.error("Create waiting room failed (BaseException). eventId={}, sessionId={},\n error: {}",
-                    eventId, sessionId, e.getResponseBodyAsString());
-            throw new BaseException(BaseResponseStatus.OPENVIDU_API_ERROR);
         } catch(RedisConnectionException e) {
             log.error("Create waiting room failed (Redis). eventId={}, sessionId={}",
                     eventId, sessionId, e);
