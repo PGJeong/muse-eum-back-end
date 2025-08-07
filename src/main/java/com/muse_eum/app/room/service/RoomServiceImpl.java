@@ -394,7 +394,7 @@ public class RoomServiceImpl implements RoomService {
         }
     }
 
-    private String feedFirstArtistIfNeeded(Long eventId, String firstArtistUuid, int breakSec) {
+    public String feedFirstArtistIfNeeded(Long eventId, String firstArtistUuid, int breakSec) {
         String waitingRoomQueueKey = RedisKeyGenerator.generateWaitingRoomQueueKey(eventId);
         String artistKey  = RedisKeyGenerator.generateMeetingRoomQueueKey(eventId, firstArtistUuid);
 

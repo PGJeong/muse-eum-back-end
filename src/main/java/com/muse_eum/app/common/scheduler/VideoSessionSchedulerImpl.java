@@ -6,12 +6,15 @@ import com.muse_eum.app.common.entity.BaseResponseStatus;
 import com.muse_eum.app.common.enums.SessionStatus;
 import com.muse_eum.app.common.enums.UserType;
 import com.muse_eum.app.common.exception.BaseException;
+import com.muse_eum.app.common.redis.RedisKeyGenerator;
 import com.muse_eum.app.common.redis.dto.FanStatusDto;
 import com.muse_eum.app.common.redis.dto.VideoSessionDto;
 import com.muse_eum.app.common.redis.service.FanStatusService;
 import com.muse_eum.app.common.redis.service.MeetingRoomQueueService;
+import com.muse_eum.app.common.redis.service.VideoSessionIdListService;
 import com.muse_eum.app.common.redis.service.VideoSessionService;
 import com.muse_eum.app.common.sse.service.SseEmitterService;
+import com.muse_eum.app.room.service.RoomService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RLock;
@@ -34,9 +37,12 @@ public class VideoSessionSchedulerImpl implements VideoSessionScheduler {
     private final OpenViduClient openViduClient;
     private final SseEmitterService sseEmitterService;
     private final VideoSessionService videoSessionService;
+    private final VideoSessionIdListService videoSessionIdListService;
     private final MeetingRoomQueueService meetingRoomQueueService;
     private final FanStatusService fanStatusService;
+    private final RoomService roomService;
     private static final String ROLE_PUBLISHER = "PUBLISHER";
+    private static final int BREAK_TIME = 10;
 
 
     /* … (생략된 필드 및 의존성 주입) … */
@@ -87,9 +93,9 @@ public class VideoSessionSchedulerImpl implements VideoSessionScheduler {
     }
 
     @Override
-    public void startIfIdle(Long eventId, String artistUuid, String sessionId, int breakTime) {
+    public void startIfIdle(Long eventId, String artistUuid, int breakTime) {
         // 세션 상태 확인
-        VideoSessionDto videoSession = videoSessionService.getVideoSession(sessionId)
+        VideoSessionDto videoSession = videoSessionService.getVideoSession(eventId, artistUuid)
                 .orElseThrow(() -> new IllegalStateException("세션이 존재하지 않음"));
 
         if(videoSession.getStatus() != SessionStatus.WAITING) {
@@ -109,7 +115,7 @@ public class VideoSessionSchedulerImpl implements VideoSessionScheduler {
         // 최초 통화 기동
         log.info("startIfIdle → processNextFan 호출: eventId={}, artist={}, queueSize={}",
                 eventId, artistUuid, queueSize);
-        processNextFan(eventId, artistUuid, sessionId, breakTime);
+        processNextFan(eventId, artistUuid, videoSession.getRoomId(), breakTime);
     }
 
 
@@ -132,21 +138,30 @@ public class VideoSessionSchedulerImpl implements VideoSessionScheduler {
                         sessionId, eventId, artistUuid, fanUuid);
 
                 // 1. 현재 팬 커넥션 종료 후 다음 아티스트 대기실 큐로 이동
-                fanStatusService.getFanStatus(fanUuid).ifPresentOrElse(fanStatus -> {
-                    // 커넥션 종료
-                    String connectionId = fanStatus.getConnectionId();
-                    openViduClient.closeConnection(sessionId, connectionId);
+                FanStatusDto fanStatus = fanStatusService.getFanStatus(fanUuid)
+                                .orElseThrow(() -> {
+                                    log.error("redis에서 팬 상태를 찾을 수 없음. schedulers createCallTimeEndTask fanUUid: {}", fanUuid);
+                                    throw new BaseException(BaseResponseStatus.REDIS_CONNECTION_ERROR);
+                                });
+                // 커넥션 종료
+                String connectionId = fanStatus.getConnectionId();
+                openViduClient.closeConnection(sessionId, connectionId);
 
-                    // 다음 대기 큐로 이동
-                    moveFanNextArtistWaitingQueue(eventId, fanUuid, fanStatus);
-                }, () -> {
-                    log.error("redis에서 팬 상태를 찾을 수 없음. schedulers createCallTimeEndTask fanUUid: {}", fanUuid);
-                    throw new BaseException(BaseResponseStatus.REDIS_CONNECTION_ERROR);
-                });
+                // 다음 대기 큐로 이동
+                moveFanNextArtistWaitingQueue(eventId, fanUuid, fanStatus);
+
+                String firstArtistSessionKey =
+                        videoSessionIdListService.getFirstVideoSessionKey(eventId);
+
+                // 첫 번째 아티스트라면 대기실에서 팬을 현재 아티스트 세션 대기열로 가져오는 트리거
+                if(sessionId.equals(firstArtistSessionKey)) {
+                    roomService.feedFirstArtistIfNeeded(eventId, artistUuid, BREAK_TIME);
+                }
 
                 // 2. 비디오 세션 상태 변경 (현재 팬 퇴장)
                 videoSessionService.updateVideoSessionStatusOutFan(sessionId);
                 log.info("비디오 세션 상태 업데이트 완료 - sessionId: {}", sessionId);
+
 
                 // 3. 다음 팬 처리
                 processNextFan(eventId, artistUuid, sessionId, breakTime);
@@ -238,13 +253,25 @@ public class VideoSessionSchedulerImpl implements VideoSessionScheduler {
      * 현재 팬을 다음 아티스트 대기 큐로 이동
      */
     private void moveFanNextArtistWaitingQueue(Long eventId, String fanUuid, FanStatusDto fanStatusDto) {
-        if(fanStatusDto.getNextArtistUuid() == null) {
+        String nxtArtistUuid = fanStatusDto.getNextArtistUuid();
+        if(nxtArtistUuid == null) {
             // 마지막 아티스트, 행사 종료
             log.info("마지막 아티스트. fanUuid: {}",fanUuid);
             return;
         } else {
             // 다음 대기 큐에 팬 추가
-            meetingRoomQueueService.addFanToArtistQueue(eventId, fanStatusDto.getNextArtistUuid(), fanUuid);
+            VideoSessionDto nextVideoSession = videoSessionService
+                    .getVideoSession(eventId, nxtArtistUuid)
+                    .orElseThrow(() -> {
+                        log.error("다음 아티스트 세션 상태 없음: eventId {}, fanStatus {}, nextArtist: {}", eventId, fanStatusDto.toString(), fanStatusDto.getNextArtistName());
+                        throw new BaseException(BaseResponseStatus.NO_EXIST_SESSION);
+                    });
+            meetingRoomQueueService.addFanToArtistQueue(eventId, nxtArtistUuid, fanUuid);
+            Long queueSize = meetingRoomQueueService.getMeetingQueueSize(eventId, nxtArtistUuid);
+            if(queueSize == 1) {
+//                첫 팬이라면 (세션 상태는 startIfIdle에서 체크)
+                startIfIdle(eventId, nxtArtistUuid, BREAK_TIME);
+            }
         }
     }
 

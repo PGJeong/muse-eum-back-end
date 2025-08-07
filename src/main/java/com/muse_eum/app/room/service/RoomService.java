@@ -14,4 +14,5 @@ public interface RoomService {
     public void CloseEventSession(Long eventId, String managerUuid);
     public void CloseWaitingRoomSession(Long eventId, String managerUuid);
     public void startEnterArtistSessions(Long eventId, String managerUuid);
+    String feedFirstArtistIfNeeded(Long eventId, String firstArtistUuid, int breakSec);
 }
