@@ -3,14 +3,12 @@ package com.muse_eum.app.photobook.repository;
 import com.muse_eum.app.common.domain.QEvent;
 import com.muse_eum.app.common.domain.QLivePhoto;
 import com.muse_eum.app.common.domain.QPhotobook;
-import com.muse_eum.app.common.domain.QSmileDetectionImage;
-import com.muse_eum.app.common.domain.QSmileSelection;
+import com.muse_eum.app.common.domain.QSmileDetectionFinal;
 import com.muse_eum.app.common.domain.QUser;
 import com.muse_eum.app.common.utils.CursorPage;
 import com.muse_eum.app.photobook.dto.out.LivePhotoResponseDto;
 import com.muse_eum.app.photobook.dto.out.PhotobookResponseDto;
-import com.muse_eum.app.photobook.dto.out.SmilePhotoFinalResponseDto;
-import com.muse_eum.app.photobook.dto.out.SmilePhotoResponseDto;
+import com.muse_eum.app.photobook.dto.out.SmileDetectionFinalResponseDto;
 import com.querydsl.core.BooleanBuilder;
 import com.querydsl.core.types.Projections;
 import com.querydsl.jpa.impl.JPAQueryFactory;
@@ -29,7 +27,7 @@ public class PhotobookRepositoryImpl implements PhotobookRepositoryCustom {
     private static final QEvent event = QEvent.event;
     private static final QUser user = QUser.user;
     private static final QLivePhoto livePhoto = QLivePhoto.livePhoto;
-    private static final QSmileSelection smileSelection = QSmileSelection.smileSelection;
+    private static final QSmileDetectionFinal smileDetectionFinal = QSmileDetectionFinal.smileDetectionFinal;
     private static final int DEFAULT_PAGE_SIZE = 10;
     private static final int DEFAULT_PAGE_NUMBER = 0;
 
@@ -68,18 +66,18 @@ public class PhotobookRepositoryImpl implements PhotobookRepositoryCustom {
     }
 
     @Override
-    public List<SmilePhotoFinalResponseDto> findSmileFinalPhoto(Long photobookId, String artistUuid) {
+    public List<SmileDetectionFinalResponseDto> findSmileFinalPhoto(Long photobookId, String artistUuid) {
         BooleanBuilder builder = new BooleanBuilder();
-        builder.and(smileSelection.photobookId.eq(photobookId));
+        builder.and(smileDetectionFinal.photobookId.eq(photobookId));
         if (artistUuid != null && !artistUuid.isBlank()) {
-            builder.and(smileSelection.artistUuid.eq(artistUuid));
+            builder.and(smileDetectionFinal.artistUuid.eq(artistUuid));
         }
 
         return queryFactory
-                .select(Projections.constructor(SmilePhotoFinalResponseDto.class,
-                        smileSelection.finalImageUrl, smileSelection.artistUuid, user.name))
-                .from(smileSelection)
-                .join(user).on(smileSelection.artistUuid.eq(user.uuid))
+                .select(Projections.constructor(SmileDetectionFinalResponseDto.class,
+                        smileDetectionFinal.finalImageUrl, smileDetectionFinal.artistUuid, user.name))
+                .from(smileDetectionFinal)
+                .join(user).on(smileDetectionFinal.artistUuid.eq(user.uuid))
                 .where(builder)
                 .fetch();
     }
