@@ -341,7 +341,10 @@ public class RoomServiceImpl implements RoomService {
         String firstSessionKey = videoSessionIdListService.getFirstVideoSessionKey(eventId);
         VideoSessionDto session = videoSessionService
                 .getVideoSession(firstSessionKey)
-                .orElseThrow(() -> new IllegalStateException("세션이 존재하지 않음"));
+                .orElseThrow(() -> {
+                    log.warn("아티스트 팬 세션 입장 중 비디오 세션 데이터가 redis에 없음"); 
+                    throw new BaseException(BaseResponseStatus.NO_EXIST_SESSION);
+                });
 
         if(session.getStatus() != SessionStatus.WAITING) {
                 log.warn("세션이 WAITING 상태가 아님: eventId={}, artist={}, status={}",
