@@ -8,6 +8,7 @@ import com.muse_eum.app.common.entity.BaseResponse;
 import com.muse_eum.app.common.entity.BaseResponseStatus;
 import com.muse_eum.app.common.enums.UserType;
 import com.muse_eum.app.common.exception.BaseException;
+import com.muse_eum.app.common.utils.CursorPage;
 import com.muse_eum.app.event.repository.EventRepository;
 import com.muse_eum.app.photobook.dto.in.PhotobookCreateRequestDto;
 import com.muse_eum.app.photobook.dto.out.PhotobookResponseDto;
@@ -27,6 +28,7 @@ public class PhotobookServiceImpl implements PhotobookService {
     private final PhotobookRepository photobookRepository;
     private final UserRepository userRepository;
     private final PhotobookRepositoryCustom photobookRepositoryCustom;
+    private final EventRepository eventRepository;
 
     @Override
     public Long createPhotobook(Long eventId, String uuid) {
@@ -35,6 +37,9 @@ public class PhotobookServiceImpl implements PhotobookService {
         if (user.getType() != UserType.FAN) {
             throw new BaseException(BaseResponseStatus.NO_ACCESS_AUTHORITY);
         }
+        if (!eventRepository.existsById(eventId)) {
+            throw new BaseException(BaseResponseStatus.NO_EXIST_EVENT);
+        }
         Photobook photobook = photobookRepository.save(PhotobookCreateRequestDto.toEntity(eventId, uuid));
         return photobook.getId();
     }
@@ -42,5 +47,12 @@ public class PhotobookServiceImpl implements PhotobookService {
     @Override
     public List<PhotobookResponseDto> getPhotobookList(String uuid, String keyword) {
         return photobookRepositoryCustom.findPhotobooks(uuid, keyword);
+    }
+
+    @Override
+    public CursorPage<PhotobookResponseDto> getPhotobookByPage(
+            String uuid, String keyword, String sortBy, Long lastId,
+            Integer pageSize, Integer pageNo) {
+        return photobookRepositoryCustom.getPhotobookByPage(keyword, sortBy, lastId, pageSize, pageNo);
     }
 }

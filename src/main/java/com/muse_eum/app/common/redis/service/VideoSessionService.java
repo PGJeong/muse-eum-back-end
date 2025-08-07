@@ -29,14 +29,17 @@ public interface VideoSessionService {
     /**
      * 특정 영상 통화 세션의 상태를 업데이트합니다.
      *
-     * @param newStatus 새로운 상태 ("active", "ended")
      */
-    void updateVideoSessionStatus(Long eventId, String artistUuid, String fanUuid, String newStatus);
+    void updateVideoSessionStatusEnteredFan(Long eventId, String artistUuid, String fanUuid, String connectionId);
+    void updateVideoSessionStatusEnteredFan(String key, String fanUuid, String connectionId);
 
+    void updateVideoSessionStatusOutFan(Long eventId, String artistUuid);
+
+    void updateVideoSessionStatusOutFan(String key);
     /**
      * 특정 영상 통화 세션 정보를 삭제합니다.
      *
      * @return 삭제 성공 시 - true / 실패 시 - false
      */
-    Boolean deleteVideoSession(Long eventId, String artistUuid, String fanUuid);
+    Boolean deleteVideoSession(Long eventId, String artistUuid);
 }
