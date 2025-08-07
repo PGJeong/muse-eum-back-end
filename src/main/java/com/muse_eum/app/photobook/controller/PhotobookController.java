@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
 public interface PhotobookController {
-    BaseResponse<Long> createPhotobook(Long id, CustomUserDetails userDetails);
+    BaseResponse<Long> getPhotobookByEventId(Long id, CustomUserDetails userDetails);
 
     BaseResponse<PhotobookListResponseVo> getPhotobookList(String keyword, CustomUserDetails userDetails);
 

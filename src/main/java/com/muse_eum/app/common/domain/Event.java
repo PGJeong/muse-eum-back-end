@@ -2,18 +2,20 @@ package com.muse_eum.app.common.domain;
 
 
 import com.muse_eum.app.common.enums.EventStatus;
+import com.muse_eum.app.event.dto.in.EventUpdateRequestDto;
 import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDateTime;
+import lombok.extern.slf4j.Slf4j;
 
 @Entity
 @Table(name = "events")
 @Getter
-@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@Slf4j
 public class Event {
 
     @Id
@@ -41,13 +43,28 @@ public class Event {
     @Column(nullable = false)
     private int calltime;
 
-    @Column()
+    @Column(nullable = false)
     private String notice;
 
-    @Column()
+    @Column(nullable = false)
     private String description;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private EventStatus status;
+
+    public void updateInfo(EventUpdateRequestDto requestDto) {
+        log.info("수정 : {}", requestDto.getName());
+        if (requestDto.getName() != null) this.name = requestDto.getName();
+        if (requestDto.getStartAt() != null) this.startAt = requestDto.getStartAt();
+        if (requestDto.getEndAt() != null) this.endAt = requestDto.getEndAt();
+        if (requestDto.getBreakTime() != null) this.breaktime = requestDto.getBreakTime();
+        if (requestDto.getCallTime() != null) this.calltime = requestDto.getCallTime();
+        if (requestDto.getNotice() != null) this.notice = requestDto.getNotice();
+        if (requestDto.getDescription() != null) this.description = requestDto.getDescription();
+    }
+
+    public void updateImage(String imageUrl) {
+        this.imageUrl = imageUrl;
+    }
 }
