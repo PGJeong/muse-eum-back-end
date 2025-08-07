@@ -1,6 +1,5 @@
 package com.muse_eum.app.common.sse.service;
 
-import com.muse_eum.app.common.WebClient.openvidu.dto.ConnectionObjectDto;
 import com.muse_eum.app.common.enums.SseEventType;
 import com.muse_eum.app.common.sse.dto.EventPayload;
 import com.muse_eum.app.common.sse.repository.EmitterRepository;
@@ -42,19 +41,14 @@ public class SseEmitterServiceImpl implements SseEmitterService{
     }
 
     @Override
-    public void sendNextArtistToken(Long eventId, String fanUuid, ConnectionObjectDto dto) {
+    public void sendNextArtistToken(Long eventId, String fanUuid,String token) {
         String id = generateSseEmitterId(eventId, fanUuid);
         EventPayload payload = EventPayload.builder()
                 .type(SseEventType.NEXT_ARTIST_TOKEN)
-                .data(dto)
+                .data(token)
                 .build();
         sendToClient(id, payload.getType().name(), payload);
     }
-
-//    public void broadcast(String userUuid, EventPayload eventPayload) {
-//        sendToClient(userUuid, eventPayload);
-//    }
-
     /**
      * sseEmitter를 통해 클라이언트에게 이벤트 전송
      * @param id

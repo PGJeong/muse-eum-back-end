@@ -31,6 +31,7 @@ public class VideoSessionDto {
         map.put("roomId", roomId);
         map.put("eventId", eventId);
         map.put("artistUuid", artistUuid);
+        map.put("artistName", artistName);
         map.put("status", status);
         map.put("artistConnectionId", artistConnectionId);
         map.put("createdAt", createdAt);
