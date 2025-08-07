@@ -86,6 +86,35 @@ public class VideoSessionSchedulerImpl implements VideoSessionScheduler {
         futureCache.put(sessionId + ":break", future);
     }
 
+    @Override
+    public void startIfIdle(Long eventId, String artistUuid, String sessionId, int breakTime) {
+// TODO 1) 세션 상태 확인
+
+//        VideoSessionDto vs = videoSessionService
+//                .getSession(eventId, artistUuid)
+//                .orElseThrow(() -> new IllegalStateException("세션이 존재하지 않음"));
+//
+//        if (vs.getStatus() != SessionStatus.WAITING) {
+//            log.debug("startIfIdle 무시: 세션 상태가 WAITING이 아님 ({}). eventId={}, artist={}",
+//                    vs.getStatus(), eventId, artistUuid);
+//            return;
+//        }
+//
+//        // TODO 2) 아티스트 큐에 팬이 있는지 확인
+//        Long queueSize = meetingRoomQueueService.getQueueSize(eventId, artistUuid);
+//        if (queueSize == null || queueSize == 0) {
+//            log.debug("startIfIdle 무시: ArtistQueue 비어 있음. eventId={}, artist={}",
+//                    eventId, artistUuid);
+//            return;
+//        }
+//
+//        //TODO 3) 최초 통화 기동
+//        log.info("startIfIdle → processNextFan 호출: eventId={}, artist={}, queueSize={}",
+//                eventId, artistUuid, queueSize);
+//
+//        processNextFan(eventId, artistUuid, sessionId, breakTimeSec);
+    }
+
 
     /**
      * 통화 시간 종료 태스크 생성

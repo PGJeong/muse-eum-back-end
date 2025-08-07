@@ -364,6 +364,64 @@ public class RoomServiceImpl implements RoomService {
                     eventId, sessionId, e);
             throw e;
         }
+    }
 
+    public void startEnterArtistSessions(Long eventId, String managerUuid) {
+        String firstSessionKey = videoSessionIdListService.getFirstVideoSessionKey(eventId);
+        Optional<VideoSessionDto> videoSession = videoSessionService.getVideoSession(firstSessionKey);
+        // TODO: 세션이 존재하고 WAITING 상태인지 확인
+//        if (vs.getStatus() != SessionStatus.WAITING) {
+//            log.warn("세션이 WAITING 상태가 아님: eventId={}, artist={}, status={}",
+//                    eventId, firstArtistUuid, vs.getStatus());
+//            return;
+//        }
+
+        // TODO: 첫 아티스트 큐로 팬 한 명 공급
+        // 2. WaitingRoom → 첫 아티스트 큐로 팬 한 명 공급
+//        String fedFan = feedFirstArtistIfNeeded(
+//                eventId, firstArtistUuid, BREAK_TIME_SEC);
+
+
+//        if (fedFan == null) {
+//            log.info("행사 시작 시 WaitingRoom에 팬이 없음: eventId={}", eventId);
+//        } else {
+//            log.info("행사 시작: 첫 팬 {} 을 {} 큐로 이동 완료", fedFan, firstArtistUuid);
+//        }
+
+    }
+
+    //TODO: feedFirstArtistIfNeeded
+    private void feedFirstArtistIfNeeded(Long eventId, String artistUuid, int breakSec) {
+//        String waitingKey = RedisKeyGenerator.generateWaitingRoomKey(eventId);
+//        String artistKey  = RedisKeyGenerator.generateMeetingRoomQueueKey(eventId, firstArtistUuid);
+//
+//        /* 1) WaitingRoom에서 팬 LPOP */
+//        Object fanObj = redis.leftPop(waitingKey);
+//        if (fanObj == null) {
+//            return null;  // 대기실이 비어 있음
+//        }
+//
+//        String fanUuid = (String) fanObj;
+//
+//        /* 2) ArtistQueue에 RPUSH */
+//        redis.rightPush(artistKey, fanUuid);
+//
+//        /* 3) 크기 확인 – 첫 팬인지 판단 */
+//        Long size = redis.listSize(artistKey);
+//        if (size != null && size == 1) {       // 0 → 1 로 변했을 때만
+//            VideoSessionDto session = videoSessionService
+//                    .getSession(eventId, firstArtistUuid)
+//                    .orElseThrow(() -> new IllegalStateException("세션이 존재하지 않음"));
+//
+//            videoSessionScheduler.startIfIdle(
+//                    eventId,
+//                    firstArtistUuid,
+//                    session.getSessionId(),
+//                    BREAK_TIME_SEC);
+//        }
+//
+//        log.info("WaitingRoom → ArtistQueue 이동 완료: fanUuid={}, artist={}, queueSize={}",
+//                fanUuid, firstArtistUuid, size);
+//        return fanUuid;
     }
 }
