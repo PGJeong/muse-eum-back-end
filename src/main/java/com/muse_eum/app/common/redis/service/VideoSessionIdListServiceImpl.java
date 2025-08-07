@@ -105,5 +105,22 @@ public class VideoSessionIdListServiceImpl implements VideoSessionIdListService{
         }
     }
 
+    @Override
+    public List<String> getVideoSessionIdList(Long eventId) {
+        String key = RedisKeyGenerator.generateVideoSessionIdListKey(eventId);
+        List<Object> raw = redisHandler.getList(key);         // 전체 리스트 조회
 
+        if (raw == null || raw.isEmpty()) {
+            log.warn("비디오 세션 ID 리스트가 비어있음: eventId={}", eventId);
+            return List.of();                                 // 빈 리스트 반환
+        }
+
+        // Object → String 캐스팅
+        List<String> sessionIds = raw.stream()
+                .map(String::valueOf)
+                .toList();
+
+        log.info("비디오 세션 ID 리스트 조회 성공: eventId={}, size={}", eventId, sessionIds.size());
+        return sessionIds;
+    }
 }

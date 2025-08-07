@@ -80,4 +80,10 @@ public class WaitingRoomQueueServiceImpl implements WaitingRoomQueueService {
         log.info("대기 큐에서 첫 번째 팬 pop {} for event {}", fanUuid, eventId);
         return fanUuid;
     }
+
+    @Override
+    public Long getWaitingRoomQueueSize(Long eventId) {
+        String key = RedisKeyGenerator.generateWaitingRoomQueueKey(eventId);
+        return redisHandler.getListSize(key);
+    }
 }

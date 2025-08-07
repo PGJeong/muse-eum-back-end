@@ -30,6 +30,8 @@ public interface WaitingRoomQueueService {
      * @return 삭제 성공 여부
      */
     Boolean deleteWaitingRoomQueue(Long eventId);
+
     String popFanFromWaitingRoomQueue(Long eventId);
+    Long getWaitingRoomQueueSize(Long eventId);
 
 }
