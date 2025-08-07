@@ -7,7 +7,7 @@ import com.muse_eum.app.photobook.vo.out.PhotobookResponseVo;
 import java.util.List;
 
 public interface PhotobookService {
-    Long createPhotobook(Long eventId, String uuid);
+    void createPhotobook(Long eventId, String uuid);
 
     List<PhotobookResponseDto> getPhotobookList(String uuid, String keyword);
 
@@ -19,4 +19,6 @@ public interface PhotobookService {
             Integer pageSize,
             Integer pageNo
     );
+
+    Long getPhotobookByEventId(Long eventId);
 }

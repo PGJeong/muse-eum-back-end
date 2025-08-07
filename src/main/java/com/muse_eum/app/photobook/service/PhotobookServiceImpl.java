@@ -18,6 +18,7 @@ import com.muse_eum.app.photobook.vo.out.PhotobookResponseVo;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import software.amazon.awssdk.services.s3.endpoints.internal.Value.Int;
 
@@ -31,17 +32,9 @@ public class PhotobookServiceImpl implements PhotobookService {
     private final EventRepository eventRepository;
 
     @Override
-    public Long createPhotobook(Long eventId, String uuid) {
-        User user = userRepository.findByUuid(uuid).orElseThrow(
-                () -> new BaseException(BaseResponseStatus.NO_EXIST_USER));
-        if (user.getType() != UserType.FAN) {
-            throw new BaseException(BaseResponseStatus.NO_ACCESS_AUTHORITY);
-        }
-        if (!eventRepository.existsById(eventId)) {
-            throw new BaseException(BaseResponseStatus.NO_EXIST_EVENT);
-        }
-        Photobook photobook = photobookRepository.save(PhotobookCreateRequestDto.toEntity(eventId, uuid));
-        return photobook.getId();
+    @Async
+    public void createPhotobook(Long eventId, String uuid) {
+        photobookRepository.save(PhotobookCreateRequestDto.toEntity(eventId, uuid));
     }
 
     @Override
@@ -54,5 +47,13 @@ public class PhotobookServiceImpl implements PhotobookService {
             String uuid, String keyword, String sortBy, Long lastId,
             Integer pageSize, Integer pageNo) {
         return photobookRepositoryCustom.getPhotobookByPage(keyword, sortBy, lastId, pageSize, pageNo);
+    }
+
+    @Override
+    public Long getPhotobookByEventId(Long eventId) {
+        photobookRepository.findByEventId(eventId).orElseThrow(
+                () -> new BaseException(BaseResponseStatus.NO_EXIST_PHOTOBOOK)
+        );
+        return 0L;
     }
 }
