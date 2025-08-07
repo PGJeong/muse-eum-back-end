@@ -47,4 +47,10 @@ public class MeetingRoomQueueServiceImpl implements MeetingRoomQueueService {
         log.info("Artist queue deleted for event {}, artist {}: {}", eventId, artistUuid, deleted);
         return deleted;
     }
+
+    @Override
+    public Long meetingQeueSize(Long eventId, String artistUuid) {
+        String key = RedisKeyGenerator.generateMeetingRoomQueueKey(eventId, artistUuid);
+        return redisHandler.getListSize(key);
+    }
 }

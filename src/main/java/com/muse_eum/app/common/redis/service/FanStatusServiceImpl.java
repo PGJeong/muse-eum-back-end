@@ -1,5 +1,6 @@
 package com.muse_eum.app.common.redis.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.muse_eum.app.common.redis.RedisHandler;
 import com.muse_eum.app.common.redis.RedisKeyGenerator;
 import com.muse_eum.app.common.redis.dto.FanStatusDto;
@@ -8,12 +9,14 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class FanStatusServiceImpl implements FanStatusService {
     private final RedisHandler redisHandler;
+    private final ObjectMapper objectMapper;
 
     @Override
     public void updateFanStatus(String fanUuid, FanStatusDto fanStatusDto) {
@@ -23,11 +26,18 @@ public class FanStatusServiceImpl implements FanStatusService {
     }
 
     @Override
-    public Map<Object, Object> getFanStatus(String fanUuid) {
+    public Optional<FanStatusDto> getFanStatus(String fanUuid) {
         String key = RedisKeyGenerator.generateFanStatusKey(fanUuid);
         Map<Object, Object> statusData = redisHandler.getHash(key);
+
+        if (statusData == null || statusData.isEmpty()) {
+            log.warn("No fan status found for fan {}", fanUuid);
+            return Optional.empty();
+        }
+
         log.info("Fan status retrieved for fan {}: {}", fanUuid, statusData);
-        return statusData;
+        FanStatusDto fanStatus = objectMapper.convertValue(statusData, FanStatusDto.class);
+        return Optional.of(fanStatus); 
     }
 
     @Override
