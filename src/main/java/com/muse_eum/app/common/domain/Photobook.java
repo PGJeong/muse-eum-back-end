@@ -33,4 +33,7 @@ public class Photobook {
 
     @Column(name = "event_image_url")
     private String eventImageUrl;
+
+    @Column(name = "is_selected")
+    private Boolean isSelected = false;
 }
