@@ -6,7 +6,6 @@ import io.swagger.v3.oas.annotations.info.Info;
 import io.swagger.v3.oas.annotations.security.SecurityScheme;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
-import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.servers.Server;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.models.GroupedOpenApi;
@@ -48,7 +47,7 @@ public class SwaggerConfig {
     @Bean
     public GroupedOpenApi photobookApi() {
         return GroupedOpenApi.builder()
-                .group("Photobook API")                // Swagger UI에서 선택할 그룹명
+                .group("photobook API")                // Swagger UI에서 선택할 그룹명
                 .pathsToMatch("/api/v1/photobooks/**")         // photobook 관련 API 경로 지정
                 .build();
     }
@@ -98,14 +97,6 @@ public class SwaggerConfig {
         return GroupedOpenApi.builder()
                 .group("room API")                // Swagger UI에서 선택할 그룹명
                 .pathsToMatch("/api/v1/rooms/**")         // photobook 관련 API 경로 지정
-                .build();
-    }
-
-    @Bean
-    public GroupedOpenApi smtpApi() {
-        return GroupedOpenApi.builder()
-                .group("smtp API")                // Swagger UI에서 선택할 그룹명
-                .pathsToMatch("/api/v1/smtp/**")         // photobook 관련 API 경로 지정
                 .build();
     }
 }

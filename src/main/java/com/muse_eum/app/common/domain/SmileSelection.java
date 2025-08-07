@@ -7,7 +7,6 @@ import lombok.*;
 @Entity
 @Table(name = "smile_selection")
 @Getter
-@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
@@ -21,11 +20,19 @@ public class SmileSelection {
     private String artistUuid;
 
     @Column(name = "is_selected")
-    private Boolean isSelected = false;
+    private Boolean isSelected;
 
     @Column(name = "final_image_url")
     private String finalImageUrl;
 
     @Column(name = "photobook_id")
     private Long photobookId;
+
+    public void updateSelected() {
+        this.isSelected = true;
+    }
+
+    public void updateFinalImageUrl(String imageUrl) {
+        this.finalImageUrl = imageUrl;
+    }
 }

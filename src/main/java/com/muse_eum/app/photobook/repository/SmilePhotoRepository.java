@@ -7,4 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface SmilePhotoRepository extends JpaRepository<SmileDetectionImage, Long> {
     List<SmileDetectionImage> findAllByArtistUuidAndPhotobookId(String artistUuid, Long photobookId);
+    List<SmileDetectionImage> findAllByPhotobookId(Long photobookId);
+
+    Long countByPhotobookIdAndArtistUuid(Long photobookId, String artistUuid);
 }
