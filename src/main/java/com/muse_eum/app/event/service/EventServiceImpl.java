@@ -1,39 +1,40 @@
 package com.muse_eum.app.event.service;
 
-import com.muse_eum.app.auth.repository.ArtistProfileRepository;
 import com.muse_eum.app.auth.repository.FanProfileRepository;
 import com.muse_eum.app.auth.repository.UserRepository;
 import com.muse_eum.app.common.domain.Event;
+import com.muse_eum.app.common.domain.EventArtist;
 import com.muse_eum.app.common.domain.FanProfile;
 import com.muse_eum.app.common.domain.User;
 import com.muse_eum.app.common.entity.BaseResponseStatus;
-import com.muse_eum.app.common.enums.ImageType;
 import com.muse_eum.app.common.exception.BaseException;
 import com.muse_eum.app.common.repository.EventArtistRepository;
 import com.muse_eum.app.common.repository.EventFansRepository;
 import com.muse_eum.app.common.utils.CursorPage;
 import com.muse_eum.app.event.dto.in.ArtistEventRequestDto;
-import com.muse_eum.app.event.dto.in.EventFanRequestDto;
+import com.muse_eum.app.event.dto.in.FanEventRequestDto;
 import com.muse_eum.app.event.dto.in.EventRequestDto;
+import com.muse_eum.app.event.dto.in.EventUpdateRequestDto;
 import com.muse_eum.app.event.dto.out.ArtistEventResponseDto;
 import com.muse_eum.app.event.dto.out.EventInfoResponseDto;
 import com.muse_eum.app.event.dto.out.EventResponseDto;
+import com.muse_eum.app.event.dto.out.FanEventResponseDto;
 import com.muse_eum.app.event.repository.EventRepository;
 import com.muse_eum.app.event.repository.EventRepositoryCustom;
-import com.muse_eum.app.photobook.repository.PhotobookRepository;
 import com.muse_eum.app.photobook.service.PhotobookService;
 import com.muse_eum.app.photobook.service.S3Uploader;
 
 import java.io.IOException;
 import java.time.LocalDate;
 
+import java.util.List;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.usermodel.WorkbookFactory;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -75,7 +76,13 @@ public class EventServiceImpl implements EventService {
             String keyword, String uuid, String sortBy, Long lastId,
             Integer pageSize, Integer pageNo
     ) {
-        return eventRepositoryCustom.getEventByPage(uuid, keyword, sortBy, lastId, pageSize, pageNo);
+        String role = "";
+        if (fanProfileRepository.existsByUuid(uuid)) {
+            role = "FAN";
+        } else {
+            role = "MANAGER";
+        }
+        return eventRepositoryCustom.getMyEventByPage(role, uuid, keyword, sortBy, lastId, pageSize, pageNo);
     }
 
     @Override
@@ -101,17 +108,58 @@ public class EventServiceImpl implements EventService {
     }
 
     @Override
-    public void createEventArtists(Long eventId, ArtistEventRequestDto requestDto) {
-        eventArtistRepository.save(requestDto.toEntity(eventId));
+    public void createEventArtists(Long eventId, List<ArtistEventRequestDto> requestDto) {
+        List<EventArtist> eventArtists = requestDto.stream()
+                .map(dto -> dto.toEntity(eventId))
+                .collect(Collectors.toList());
+
+        eventArtistRepository.saveAll(eventArtists);
     }
 
     @Override
-    public ArtistEventResponseDto getEventArtists(Long eventId, String uuid) {
+    public List<ArtistEventResponseDto> getEventArtists(Long eventId, String uuid) {
         if (!userRepository.existsByUuid(uuid)) {
             throw new BaseException(BaseResponseStatus.NO_EXIST_USER);
         }
 
-        return null;
+        return eventRepositoryCustom.getEventArtists(eventId);
+    }
+
+    @Override
+    @Transactional
+    public void updateEvent(String uuid, Long eventId, EventUpdateRequestDto requestDto) {
+        Event event = eventRepository.findById(eventId).orElseThrow(
+                () -> new BaseException(BaseResponseStatus.NO_EXIST_EVENT));
+        if (!event.getManagerUuid().equals(uuid)) {
+            throw new BaseException(BaseResponseStatus.NO_ACCESS_AUTHORITY);
+        }
+        event.updateInfo(requestDto);
+    }
+
+    @Override
+    @Transactional
+    public void updateEventImage(String uuid, Long eventId, MultipartFile image) {
+        Event event = eventRepository.findById(eventId).orElseThrow(
+                () -> new BaseException(BaseResponseStatus.NO_EXIST_EVENT));
+        if (!event.getManagerUuid().equals(uuid)) {
+            throw new BaseException(BaseResponseStatus.NO_ACCESS_AUTHORITY);
+        }
+        if (image != null && !image.isEmpty()) {
+            try {
+                String imageUrl = s3Uploader.update(event.getImageUrl(), image, IMAGE_UPLOAD_DIR);
+                event.updateImage(imageUrl);
+            } catch (IOException e) {
+                throw new BaseException(BaseResponseStatus.S3_UPLOAD_FAILED);
+            }
+        }
+    }
+
+    @Override
+    public List<FanEventResponseDto> getEventFans(Long eventId) {
+        if (!eventRepository.existsById(eventId)) {
+            throw new BaseException(BaseResponseStatus.NO_EXIST_EVENT);
+        }
+        return eventRepositoryCustom.getFanEventList(eventId);
     }
 
     public void creatEventFanFromExcel(MultipartFile file, Long eventId) {
@@ -121,7 +169,9 @@ public class EventServiceImpl implements EventService {
 
             for (int i = 1; i <= sheet.getLastRowNum(); i++) {
                 Row row = sheet.getRow(i);
-                if (row == null) continue;
+                if (row == null) {
+                    continue;
+                }
 
                 String name = row.getCell(0).getStringCellValue();
                 LocalDate birth = LocalDate.parse(row.getCell(1).getStringCellValue());
@@ -137,8 +187,8 @@ public class EventServiceImpl implements EventService {
                     throw new BaseException(BaseResponseStatus.INVALID_BIRTHDATE);
                 }
 
-                EventFanRequestDto requestDto =
-                        EventFanRequestDto.toDto(eventId, fanProfile.getUuid(), order++);
+                FanEventRequestDto requestDto =
+                        FanEventRequestDto.toDto(eventId, fanProfile.getUuid(), order++);
                 eventFansRepository.save(requestDto.toEntity());
 
                 //포토북

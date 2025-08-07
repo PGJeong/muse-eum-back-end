@@ -1,12 +1,20 @@
 package com.muse_eum.app.event.repository;
 
+import com.muse_eum.app.common.domain.QArtistProfile;
 import com.muse_eum.app.common.domain.QEvent;
+import com.muse_eum.app.common.domain.QEventArtist;
 import com.muse_eum.app.common.domain.QEventFan;
+import com.muse_eum.app.common.domain.QFanProfile;
+import com.muse_eum.app.common.domain.QUser;
 import com.muse_eum.app.common.utils.CursorPage;
+import com.muse_eum.app.event.dto.out.ArtistEventResponseDto;
 import com.muse_eum.app.event.dto.out.EventResponseDto;
+import com.muse_eum.app.event.dto.out.FanEventResponseDto;
 import com.muse_eum.app.photobook.dto.out.PhotobookResponseDto;
 import com.querydsl.core.BooleanBuilder;
+import com.querydsl.core.Query;
 import com.querydsl.core.types.Projections;
+import com.querydsl.jpa.JPQLQuery;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import java.util.List;
 import java.util.Optional;
@@ -24,6 +32,10 @@ public class EventRepositoryImpl implements EventRepositoryCustom {
 
     private static final QEvent event = QEvent.event;
     private static final QEventFan eventFan = QEventFan.eventFan;
+    private static final QEventArtist eventArtist = QEventArtist.eventArtist;
+    private static final QUser user = QUser.user;
+    private static final QArtistProfile artistProfile = QArtistProfile.artistProfile;
+    private static final QFanProfile fanProfile = QFanProfile.fanProfile;
 
     @Override
     public CursorPage<EventResponseDto> getEventByPage(
@@ -72,13 +84,16 @@ public class EventRepositoryImpl implements EventRepositoryCustom {
     }
 
     @Override
-    public CursorPage<EventResponseDto> getEventByPage(
-            String uuid, String keyword, String sortBy, Long lastId,
+    public CursorPage<EventResponseDto> getMyEventByPage(
+            String role, String uuid, String keyword, String sortBy, Long lastId,
             Integer pageSize, Integer pageNo) {
 
         BooleanBuilder builder = new BooleanBuilder();
-
-        builder.and(eventFan.fanUuid.eq(uuid));
+        if (role.equals("FAN")) {
+            builder.and(eventFan.fanUuid.eq(uuid));
+        } else {
+            builder.and(event.managerUuid.eq(uuid));
+        }
 
         Optional.ofNullable(keyword)
                 .ifPresent(word -> builder.and(event.name.containsIgnoreCase(keyword)));
@@ -97,19 +112,22 @@ public class EventRepositoryImpl implements EventRepositoryCustom {
         // offset 계산
         int offset = currentPage == 0 ? 0 : (currentPage - 1) * currentPageSize;
 
-        List<EventResponseDto> events = queryFactory
+        JPQLQuery<EventResponseDto> query = queryFactory
                 .select(Projections.constructor(EventResponseDto.class,
                         event.id, event.name, event.imageUrl, event.startAt, event.endAt, event.status))
-                .from(eventFan)
-                .join(event).on(event.id.eq(eventFan.eventId))
+                .from(event);
+
+        if (role.equals("FAN")) {
+            query = query
+                    .join(eventFan).on(event.id.eq(eventFan.eventId));
+        }
+
+        List<EventResponseDto> events = query
                 .where(builder)
-                .orderBy("latest".equals(sortBy)
-                        ? event.id.desc()
-                        : event.id.asc())
+                .orderBy("latest".equals(sortBy) ? event.id.desc() : event.id.asc())
                 .offset(offset)
                 .limit(currentPageSize + 1)
                 .fetch();
-
         // 다음 페이지의 커서 처리 및 hasNext 여부 판단
         Long nextCursor = null;
         boolean hasNext = events.size() > currentPageSize;
@@ -120,5 +138,39 @@ public class EventRepositoryImpl implements EventRepositoryCustom {
         }
 
         return new CursorPage<>(events, nextCursor, hasNext, pageSize, pageNo);
+    }
+
+    @Override
+    public List<ArtistEventResponseDto> getEventArtists(Long eventId) {
+        BooleanBuilder builder = new BooleanBuilder();
+        builder.and(eventArtist.eventId.eq(eventId));
+        return queryFactory
+                .select(Projections.constructor(ArtistEventResponseDto.class,
+                        eventArtist.artistUuid, user.name, artistProfile.profileImg, eventArtist.artistOrder))
+                .from(eventArtist)
+                .join(user).on(eventArtist.artistUuid.eq(user.uuid))
+                .join(artistProfile).on(user.uuid.eq(artistProfile.uuid))
+                .where(builder)
+                .fetch();
+    }
+
+    @Override
+    public List<FanEventResponseDto> getFanEventList(Long eventId) {
+        BooleanBuilder builder = new BooleanBuilder();
+        builder.and(eventFan.eventId.eq(eventId));
+        return queryFactory
+                .select(Projections.constructor(FanEventResponseDto.class,
+                        eventFan.fanUuid,
+                        eventFan.fanOrder,
+                        user.name,
+                        fanProfile.nickname,
+                        fanProfile.language,
+                        fanProfile.phone,
+                        fanProfile.birthDate))
+                .from(eventFan)
+                .join(fanProfile).on(eventFan.fanUuid.eq(fanProfile.uuid))
+                .join(user).on(user.uuid.eq(fanProfile.uuid))
+                .where(builder)
+                .fetch();
     }
 }

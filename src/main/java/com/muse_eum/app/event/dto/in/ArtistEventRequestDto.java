@@ -12,9 +12,9 @@ public class ArtistEventRequestDto {
 
     public EventArtist toEntity(Long eventId) {
         return EventArtist.builder()
-                .artistUuid(artistUuid)
+                .artistUuid(this.artistUuid)
                 .eventId(eventId)
-                .artistOrder(order)
+                .artistOrder(this.order)
                 .build();
     }
 }

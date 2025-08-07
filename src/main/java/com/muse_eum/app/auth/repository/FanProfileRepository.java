@@ -7,5 +7,9 @@ import java.util.Optional;
 
 public interface FanProfileRepository extends JpaRepository<FanProfile, Long> {
     boolean existsByNickname(String nickname);
+
+    boolean existsByUuid(String uuid);
+
     Optional<FanProfile> findByUuid(String uuid);
+
 }

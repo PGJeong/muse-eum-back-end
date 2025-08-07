@@ -5,21 +5,24 @@ import com.muse_eum.app.common.entity.BaseResponse;
 import com.muse_eum.app.common.utils.CursorPage;
 import com.muse_eum.app.event.dto.in.ArtistEventRequestDto;
 import com.muse_eum.app.event.dto.in.EventRequestDto;
+import com.muse_eum.app.event.dto.in.EventUpdateRequestDto;
 import com.muse_eum.app.event.dto.out.ArtistEventResponseDto;
 import com.muse_eum.app.event.dto.out.EventInfoResponseDto;
 import com.muse_eum.app.event.dto.out.EventResponseDto;
+import com.muse_eum.app.event.dto.out.FanEventResponseDto;
 import com.muse_eum.app.event.service.EventService;
-import com.nimbusds.jose.util.Base64;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RequiredArgsConstructor
 @RestController
@@ -106,7 +109,7 @@ public class EventControllerImpl implements EventController {
     public BaseResponse<Void> createEventArtists(
             @PathVariable Long eventId,
             @AuthenticationPrincipal CustomUserDetails user,
-            @RequestBody ArtistEventRequestDto requestDto
+            @RequestBody List<ArtistEventRequestDto> requestDto
     ) {
         eventService.createEventArtists(eventId, requestDto);
         return new BaseResponse<>();
@@ -115,82 +118,49 @@ public class EventControllerImpl implements EventController {
     @Override
     @Operation(summary = "행사 참여 아티스트 목록 조회")
     @GetMapping("/{eventId}/artists")
-    public BaseResponse<ArtistEventResponseDto> getEventArtists(
+    public BaseResponse<List<ArtistEventResponseDto>> getEventArtists(
             @PathVariable Long eventId,
             @AuthenticationPrincipal CustomUserDetails user
     ) {
 
+        return new BaseResponse<>(eventService.getEventArtists(eventId, user.getUuid()));
+    }
+
+    @Override
+    @Operation(summary = "행사 정보 수정")
+    @PutMapping(value = "/{eventId}")
+    @PreAuthorize("hasAnyRole('MANAGER')")
+    public BaseResponse<Void> updateEvent(
+            @AuthenticationPrincipal CustomUserDetails user,
+            @PathVariable Long eventId,
+            @RequestBody EventUpdateRequestDto requestDto
+    ) {
+        log.info("requset : {}", requestDto.getName());
+        eventService.updateEvent(user.getUuid(), eventId, requestDto);
         return new BaseResponse<>();
     }
 
-//    @Operation(summary = "신분증과 회원정보 일치 여부 조회")
-//    @GetMapping("/verify-identification")
-//    public BaseResponse<?> searchVerifyIdentification(
-//            @RequestBody VerificationRequestDto request,
-//            @AuthenticationPrincipal CustomUserDetails user
-//    ) {
-//
-//        return new BaseResponse<>(Map.of("isMatch", true));
-//    }
-//
+    @Override
+    @Operation(summary = "행사 이미지 수정")
+    @PutMapping(value = "/{eventId}/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAnyRole('MANAGER')")
+    public BaseResponse<Void> updateEventImage(
+            @AuthenticationPrincipal CustomUserDetails user,
+            @PathVariable Long eventId,
+            @RequestPart(value = "image") MultipartFile image
+    ) {
+        eventService.updateEventImage(user.getUuid(), eventId, image);
+        return new BaseResponse<>();
+    }
 
+    @Operation(summary = "행사 참가 팬 목록 조회")
+    @GetMapping("/{eventId}/fans")
+    @PreAuthorize("hasAnyRole('MANAGER')")
+    public BaseResponse<List<FanEventResponseDto>> getEventFans(@PathVariable Long eventId,
+                                                                @AuthenticationPrincipal CustomUserDetails user) {
+        return new BaseResponse<>(eventService.getEventFans(eventId));
+    }
 
-
-//
-//    @Operation(summary = "대기 정보 조회 (매니저가 팬의 대기 정보를 조회)")
-//    @GetMapping("/fans/waiting-info")
-//    public BaseResponse<?> searchWaitingInfo(
-////            @RequestBody String eventId,
-//            @AuthenticationPrincipal CustomUserDetails user) {
-//        // 팬의 대기 정보 조회
-//        List<Map<String, Object>> fanInfo = List.of(
-//                Map.of("waitingFanCount", 40, "order", 1, "fanUuid", "adfjlkjfwe:34jkh:213j"),
-//                Map.of("waitingFanCount", 40, "order", 2, "fanUuid", "adfjlkjfwe:34jkh:213j"),
-//                Map.of("waitingFanCount", 40, "order", 3, "fanUuid", "adfjlkjfwe:34jkh:213j")
-//        );
-//        return new BaseResponse<>(Map.of("eventFanCount", 50, "fanInfo", fanInfo));
-//    }
-//
-
-//
-//
-
-//
-
-//
-//    @Operation(summary = "행사 정보 수정")
-//    @PutMapping("/{eventId}")
-//    public BaseResponse<?> updateEvent(@PathVariable Long eventId,
-//                                       @RequestBody EventRegistOrUpdateRequestDto request,
-//                                       @AuthenticationPrincipal CustomUserDetails user) {
-//
-//        return new BaseResponse<>();
-//    }
-//
-//    @Operation(summary = "행사 참가 팬 목록 조회")
-//    @GetMapping("/{eventId}/fans")
-//    public BaseResponse<?> searchEventFans(@PathVariable Long eventId,
-//                                           @AuthenticationPrincipal CustomUserDetails user) {
-//        List<Map<String, Object>> data = List.of(
-//                Map.of("uuid", "f120db3a-****-****-****-9dfb6cf85f18", "name", "정필교", "email", "pilkyo2000@naver.com",
-//                        "nickname", "루피", "language", "ko", "phone", "01012345678", "birthDay", "2000-01-01", "order",
-//                        1),
-//                Map.of("uuid", "c3141b27-****-****-****-f8ebdd04e879", "name", "리승건", "email", "sglee1998@naver.com",
-//                        "nickname", "라이언", "language", "en", "phone", "01088887777", "birthDay", "1995-05-05", "order",
-//                        2)
-//        );
-//        return new BaseResponse<>(data);
-//    }
-//
-//    @Operation(summary = "행사 참가 팬 목록 등록")
-//    @PostMapping(value = "/{eventId}/fans", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-//    public BaseResponse<?> registEventFans(@PathVariable Long eventId,
-//                                           @RequestPart MultipartFile file,
-//                                           @AuthenticationPrincipal CustomUserDetails user) {
-//
-//        return new BaseResponse<>("행사 참가 팬 등록 완료");
-//    }
-//
 //    @Operation(summary = "전체 영상통화 대화 내용 전달")
 //    @PostMapping("/{eventId}/artist/{artistUuid}/transcripts")
 //    public BaseResponse<?> registTranscript(
@@ -200,12 +170,5 @@ public class EventControllerImpl implements EventController {
 //            @AuthenticationPrincipal CustomUserDetails user
 //    ) {
 //        return new BaseResponse<>("대화록 저장 성공");
-//    }
-
-//    @Operation(summary = "본인인증 오류 대응")
-//    @PostMapping("/{eventId}/waiting-room")
-//    public BaseResponse<?> handleIdentityError(@PathVariable Long eventId,
-//                                               @AuthenticationPrincipal UserDetails user) {
-//        return new BaseResponse<>();
 //    }
 }

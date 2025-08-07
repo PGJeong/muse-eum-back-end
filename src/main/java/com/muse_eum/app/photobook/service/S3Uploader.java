@@ -44,6 +44,7 @@ public class S3Uploader {
     }
 
     public void delete(String fileUrl) {
+        log.info("delete {}", fileUrl);
         String fileName = extractFileNameFromUrl(fileUrl);
         DeleteObjectRequest deleteObjectRequest = DeleteObjectRequest.builder()
                 .bucket(bucket)
