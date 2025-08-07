@@ -34,7 +34,7 @@ public class OpenViduWebhookController {
 //            case "sessionDestroyed"  -> handleSessionDestroyed(eventId, artistUuid);
             default -> {}
         }
-        return new BaseResponse<>(BaseResponseStatus.SUCCESS);
+        return new BaseResponse<>();
 //        return ResponseEntity.ok().build();build
     }
 }
