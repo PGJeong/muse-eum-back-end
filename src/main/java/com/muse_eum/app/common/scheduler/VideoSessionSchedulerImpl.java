@@ -80,18 +80,24 @@ public class VideoSessionSchedulerImpl implements VideoSessionScheduler {
                 log.info("통화 시간 종료 처리 시작 - sessionId: {}, eventId: {}, artistUuid: {}, fanUuid: {}",
                         sessionId, eventId, artistUuid, fanUuid);
 
-                // 1. OpenVidu 세션 종료 는 하면 안되지 정신차려!!!!!
-//                openViduClient.closeSession(sessionId);
-//                log.info("OpenVidu 세션 종료 완료 - sessionId: {}", sessionId);
+                // 1. 현재 팬 커넥션 종료 후 다음 아티스트 대기실 큐로 이동
+                fanStatusService.getFanStatus(fanUuid).ifPresentOrElse(fanStatus -> {
+                    // 커넥션 종료
+                    String connectionId = fanStatus.getConnectionId();
+                    openViduClient.closeConnection(sessionId, connectionId);
+
+                    // 다음 대기 큐로 이동
+                    moveFanNextArtistWaitingQueue(eventId, fanUuid, fanStatus);
+                }, () -> {
+                    log.error("redis에서 팬 상태를 찾을 수 없음. schedulers createCallTimeEndTask fanUUid: {}", fanUuid);
+                    throw new BaseException(BaseResponseStatus.REDIS_CONNECTION_ERROR);
+                });
 
                 // 2. 비디오 세션 상태 변경 (현재 팬 퇴장)
                 videoSessionService.updateVideoSessionStatusOutFan(sessionId);
                 log.info("비디오 세션 상태 업데이트 완료 - sessionId: {}", sessionId);
 
-                // 3. 현재 팬 다음 아티스트 대기실 큐로 이동
-
-
-                // 4. 다음 팬 처리
+                // 3. 다음 팬 처리
                 processNextFan(eventId, artistUuid, sessionId, breakTime);
 
             } catch (Exception e) {
@@ -158,7 +164,7 @@ public class VideoSessionSchedulerImpl implements VideoSessionScheduler {
                         upcomingFanUuid,
                         UserType.FAN.name()
                 );
-                fanStatusService.updateFanOnlyConnectionId(upcomingFanUuid, connection.getToken());
+                fanStatusService.updateFanOnlyConnectionId(upcomingFanUuid, connection.getConnectionId());
                 log.info("팬 토큰 생성 완료 - fanUuid: {}", upcomingFanUuid);
                 return connection;
             }
@@ -172,8 +178,15 @@ public class VideoSessionSchedulerImpl implements VideoSessionScheduler {
     /**
      * 현재 팬을 다음 아티스트 대기 큐로 이동
      */
-    private void moveFanNextArtistWaitingQueue(Long eventId, String fanUuid) {
-
+    private void moveFanNextArtistWaitingQueue(Long eventId, String fanUuid, FanStatusDto fanStatusDto) {
+        if(fanStatusDto.getNextArtistUuid() == null) {
+            // 마지막 아티스트, 행사 종료
+            log.info("마지막 아티스트. fanUuid: {}",fanUuid);
+            return;
+        } else {
+            // 다음 대기 큐에 팬 추가
+            meetingRoomQueueService.addFanToArtistQueue(eventId, fanStatusDto.getNextArtistUuid(), fanUuid);
+        }
 
     }
 

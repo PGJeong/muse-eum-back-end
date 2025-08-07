@@ -57,6 +57,16 @@ public class FanStatusServiceImpl implements FanStatusService {
     }
 
     @Override
+    public void updateFanEnteredSession(String fanUuid, String currentArtistUuid, String currentArtistName, String nextArtistUuid, String nextArtistName) {
+        String key = RedisKeyGenerator.generateFanStatusKey(fanUuid);
+        redisHandler.putHashField(key, "currentArtistUuid", currentArtistUuid);
+        redisHandler.putHashField(key, "currentArtistName", currentArtistName);
+        redisHandler.putHashField(key, "nextArtistUuid", nextArtistUuid);
+        redisHandler.putHashField(key, "nextArtistName", nextArtistName);
+
+    }
+
+    @Override
     public Boolean deleteFanStatus(String fanUuid) {
         String key = RedisKeyGenerator.generateFanStatusKey(fanUuid);
         Boolean deleted = redisHandler.delete(key);
