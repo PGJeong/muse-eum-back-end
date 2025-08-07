@@ -42,11 +42,11 @@ public class SseEmitterServiceImpl implements SseEmitterService{
     }
 
     @Override
-    public void sendNextArtistToken(Long eventId, String fanUuid,String connectionToken) {
+    public void sendNextArtistToken(Long eventId, String fanUuid, ConnectionObjectDto connection) {
         String id = generateSseEmitterId(eventId, fanUuid);
         EventPayload payload = EventPayload.builder()
                 .type(SseEventType.NEXT_ARTIST_TOKEN)
-                .data(connectionToken)
+                .data(connection)
                 .build();
         sendToClient(id, payload.getType().name(), payload);
     }

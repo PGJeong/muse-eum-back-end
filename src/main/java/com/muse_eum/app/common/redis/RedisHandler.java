@@ -70,6 +70,16 @@ public class RedisHandler {
         return redisTemplate.opsForList().size(key); 
     }
 
+    /**
+     * Redis 리스트의 전체 요소를 반환합니다.
+     *
+     * @param key Redis 리스트 키
+     * @return 리스트 전체 요소
+     */
+    public List<Object> getList(String key) {
+        return redisTemplate.opsForList().range(key, 0, -1);
+    }
+
     // Sorted Set operations
     public Boolean addZSet(String key, Object value, double score) {
         return redisTemplate.opsForZSet().add(key, value, score);

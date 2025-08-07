@@ -54,6 +54,33 @@ public class VideoSessionIdListServiceImpl implements VideoSessionIdListService{
     }
 
     @Override
+    public int getIdxByVideoSessionKey(String listKey, String sessionKey) {
+        List<Object> videoSessionList = redisHandler.getList(listKey);
+        // Object → String 으로 캐스팅 후 비교
+        for (int i = 0; i < videoSessionList.size(); i++) {
+            if (sessionKey.equals(String.valueOf(videoSessionList.get(i)))) {
+                return i;
+            }
+        }
+        return -1; // 못 찾았을 경우
+    }
+
+    @Override
+    public String getVideoSessionKeyByIdx(String listKey, int index) {
+        List<Object> list = redisHandler.getListRange(listKey, index, index);
+
+        if (list != null && !list.isEmpty()) {
+            String videoSessionId = (String) list.get(0);
+            log.info("비디오 세션 키 조회 성공 (by index): listKey={}, index={}, videoSessionId={}",
+                    listKey, index, videoSessionId);
+            return videoSessionId;
+        }
+
+        log.warn("비디오 세션 키 조회 실패 (by index): listKey={}, index={} - 리스트에 없음", listKey, index);
+        return null;
+    }
+
+    @Override
     public Boolean deleteVideoSessionIdList(Long eventId, Integer index) {
         String key = RedisKeyGenerator.generateVideoSessionIdListKey(eventId);
 
@@ -77,4 +104,6 @@ public class VideoSessionIdListServiceImpl implements VideoSessionIdListService{
             return false;
         }
     }
+
+
 }

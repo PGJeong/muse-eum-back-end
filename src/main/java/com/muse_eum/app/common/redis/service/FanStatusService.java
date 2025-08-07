@@ -12,8 +12,11 @@ public interface FanStatusService {
 
     void updateFanOnlyStatus(String fanUuid, String newStatus);
     void updateFanOnlyConnectionId(String fanUuid, String connectionId);
+    void updateFanEnteredSession(String fanUuid, String currentArtistUuid, String currentArtistName, String nextArtistUuid, String nextArtistName);
 
     Boolean deleteFanStatus(String fanUuid);
+
+
 
 
 }

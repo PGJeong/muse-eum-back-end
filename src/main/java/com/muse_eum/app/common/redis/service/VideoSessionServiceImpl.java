@@ -64,7 +64,7 @@ public class VideoSessionServiceImpl implements VideoSessionService {
     @Override
     public void updateVideoSessionStatusEnteredFan(String key, String fanUuid, String connectionId) {
         redisHandler.putHashField(key, "status", SessionStatus.ACTIVE);
-        redisHandler.putHashField(key, "fanUuid", fanUuid);
+        redisHandler.putHashField(key, "currentFanUuid", fanUuid);
         redisHandler.putHashField(key, "connectionId", connectionId);
         log.info("Video session status updated for session {}, fan {} to: {}", key, fanUuid, SessionStatus.ACTIVE);
     }
@@ -81,7 +81,7 @@ public class VideoSessionServiceImpl implements VideoSessionService {
     @Override
     public void updateVideoSessionStatusOutFan(String key) {
         redisHandler.putHashField(key, "status", SessionStatus.WAITING);
-        redisHandler.putHashField(key, "fanUuid", null);
+        redisHandler.putHashField(key, "currentFanUuid", null);
     }
 
     @Override
