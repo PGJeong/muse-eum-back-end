@@ -57,7 +57,7 @@ public class MeetingRoomQueueServiceImpl implements MeetingRoomQueueService {
     }
 
     @Override
-    public Long meetingQeueSize(Long eventId, String artistUuid) {
+    public Long getMeetingQueueSize(Long eventId, String artistUuid) {
         String key = RedisKeyGenerator.generateMeetingRoomQueueKey(eventId, artistUuid);
         return redisHandler.getListSize(key);
     }

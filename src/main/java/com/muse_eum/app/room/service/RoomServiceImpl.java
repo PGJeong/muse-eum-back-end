@@ -17,6 +17,7 @@ import com.muse_eum.app.common.redis.dto.VideoSessionDto;
 import com.muse_eum.app.common.redis.dto.WaitingRoomSessionDto;
 import com.muse_eum.app.common.redis.service.*;
 import com.muse_eum.app.common.repository.EventArtistRepository;
+import com.muse_eum.app.common.scheduler.VideoSessionScheduler;
 import com.muse_eum.app.event.repository.EventRepository;
 import com.muse_eum.app.common.repository.EventFansRepository;
 import com.muse_eum.app.room.dto.SessionDto;
@@ -48,9 +49,14 @@ public class RoomServiceImpl implements RoomService {
     private final WaitingRoomSessionService waitingRoomSessionService;
     private final WaitingRoomQueueServiceImpl waitingRoomQueueService;
     private final VideoSessionIdListService videoSessionIdListService;
+    private final MeetingRoomQueueService meetingRoomQueueService;
 
     // openvidu
     private final OpenViduClient openViduClient;
+
+    private final VideoSessionScheduler videoSessionScheduler;
+
+    private final int BREAK_TIME_SEC = 10;
 
     private final String ROLE_PUBLISHER = "PUBLISHER";
     private final String ROLE_SUBSCRIBER = "SUBSCRIBER";
@@ -368,60 +374,54 @@ public class RoomServiceImpl implements RoomService {
 
     public void startEnterArtistSessions(Long eventId, String managerUuid) {
         String firstSessionKey = videoSessionIdListService.getFirstVideoSessionKey(eventId);
-        Optional<VideoSessionDto> videoSession = videoSessionService.getVideoSession(firstSessionKey);
-        // TODO: 세션이 존재하고 WAITING 상태인지 확인
-//        if (vs.getStatus() != SessionStatus.WAITING) {
-//            log.warn("세션이 WAITING 상태가 아님: eventId={}, artist={}, status={}",
-//                    eventId, firstArtistUuid, vs.getStatus());
-//            return;
-//        }
+        VideoSessionDto session = videoSessionService
+                .getVideoSession(firstSessionKey)
+                .orElseThrow(() -> new IllegalStateException("세션이 존재하지 않음"));
 
-        // TODO: 첫 아티스트 큐로 팬 한 명 공급
+        if(session.getStatus() != SessionStatus.WAITING) {
+                log.warn("세션이 WAITING 상태가 아님: eventId={}, artist={}, status={}",
+                    eventId, session.getArtistName(), session.getStatus());
+                return;
+            }
+
         // 2. WaitingRoom → 첫 아티스트 큐로 팬 한 명 공급
-//        String fedFan = feedFirstArtistIfNeeded(
-//                eventId, firstArtistUuid, BREAK_TIME_SEC);
+        String fedFan = feedFirstArtistIfNeeded(eventId, session.getArtistUuid(), BREAK_TIME_SEC);
 
-
-//        if (fedFan == null) {
-//            log.info("행사 시작 시 WaitingRoom에 팬이 없음: eventId={}", eventId);
-//        } else {
-//            log.info("행사 시작: 첫 팬 {} 을 {} 큐로 이동 완료", fedFan, firstArtistUuid);
-//        }
-
+        if(fedFan == null) {
+            log.info("행사 시작 시 WaitingRoom에 팬이 없음: eventId={}", eventId);
+        } else {
+            log.info("행사 시작: 첫 팬 {} 을 {} : {} 큐로 이동 완료", fedFan, session.getArtistName(), session.getArtistUuid());
+        }
     }
 
-    //TODO: feedFirstArtistIfNeeded
-    private void feedFirstArtistIfNeeded(Long eventId, String artistUuid, int breakSec) {
-//        String waitingKey = RedisKeyGenerator.generateWaitingRoomKey(eventId);
-//        String artistKey  = RedisKeyGenerator.generateMeetingRoomQueueKey(eventId, firstArtistUuid);
-//
-//        /* 1) WaitingRoom에서 팬 LPOP */
-//        Object fanObj = redis.leftPop(waitingKey);
-//        if (fanObj == null) {
-//            return null;  // 대기실이 비어 있음
-//        }
-//
-//        String fanUuid = (String) fanObj;
-//
-//        /* 2) ArtistQueue에 RPUSH */
-//        redis.rightPush(artistKey, fanUuid);
-//
-//        /* 3) 크기 확인 – 첫 팬인지 판단 */
-//        Long size = redis.listSize(artistKey);
-//        if (size != null && size == 1) {       // 0 → 1 로 변했을 때만
-//            VideoSessionDto session = videoSessionService
-//                    .getSession(eventId, firstArtistUuid)
-//                    .orElseThrow(() -> new IllegalStateException("세션이 존재하지 않음"));
-//
-//            videoSessionScheduler.startIfIdle(
-//                    eventId,
-//                    firstArtistUuid,
-//                    session.getSessionId(),
-//                    BREAK_TIME_SEC);
-//        }
-//
-//        log.info("WaitingRoom → ArtistQueue 이동 완료: fanUuid={}, artist={}, queueSize={}",
-//                fanUuid, firstArtistUuid, size);
-//        return fanUuid;
+    private String feedFirstArtistIfNeeded(Long eventId, String firstArtistUuid, int breakSec) {
+        String waitingRoomQueueKey = RedisKeyGenerator.generateWaitingRoomQueueKey(eventId);
+        String artistKey  = RedisKeyGenerator.generateMeetingRoomQueueKey(eventId, firstArtistUuid);
+
+//       WaitingRoom에서 팬 LPOP */
+        String firstFanUuid = waitingRoomQueueService.popFanFromWaitingRoomQueue(eventId);
+        if (firstFanUuid == null) {
+            return null;  // 대기실이 비어 있음
+        }
+        // Artist 세션 대기 큐에 삽입
+        meetingRoomQueueService.addFanToArtistQueue(eventId, firstArtistUuid, firstFanUuid);
+
+//        크기 확인 – 첫 팬인지 판단
+        Long size = meetingRoomQueueService.getMeetingQueueSize(eventId, firstArtistUuid);
+        if (size != null && size == 1) {       // 0 → 1 로 변했을 때만
+            VideoSessionDto session = videoSessionService
+                    .getVideoSession(eventId, firstArtistUuid)
+                    .orElseThrow(() -> new IllegalStateException("세션이 존재하지 않음"));
+
+            videoSessionScheduler.startIfIdle(
+                    eventId,
+                    firstArtistUuid,
+                    session.getRoomId(),
+                    breakSec);
+        }
+
+        log.info("WaitingRoom → ArtistQueue 이동 완료: fanUuid={}, artist={}, queueSize={}",
+                firstFanUuid, firstArtistUuid, size);
+        return firstFanUuid;
     }
 }
