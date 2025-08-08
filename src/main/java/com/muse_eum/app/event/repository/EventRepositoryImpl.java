@@ -124,15 +124,13 @@ public class EventRepositoryImpl implements EventRepositoryCustom {
                 .from(event);
 
         if ("FAN".equals(role)) {
-            builder.and(JPAExpressions
-                    .selectOne()
+            builder.and(JPAExpressions.selectOne()
                     .from(eventFan)
                     .where(eventFan.eventId.eq(event.id)
                             .and(eventFan.fanUuid.eq(uuid)))
                     .exists());
         } else if ("ARTIST".equals(role)) {
-            builder.and(JPAExpressions
-                    .selectOne()
+            builder.and(JPAExpressions.selectOne()
                     .from(eventArtist)
                     .where(eventArtist.eventId.eq(event.id)
                             .and(eventArtist.artistUuid.eq(uuid)))
