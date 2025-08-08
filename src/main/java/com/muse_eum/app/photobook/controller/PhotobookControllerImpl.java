@@ -53,7 +53,7 @@ public class PhotobookControllerImpl implements PhotobookController {
     }
 
     @Override
-    @Operation(summary = "포토북 최신순, 오래된 순 페에지 조회")
+    @Operation(summary = "포토북 최신순, 오래된 순 페이지 조회")
     @GetMapping("/page")
     public BaseResponse<CursorPage<PhotobookResponseVo>> getPhotobookByPage(
             @AuthenticationPrincipal CustomUserDetails userDetails,
