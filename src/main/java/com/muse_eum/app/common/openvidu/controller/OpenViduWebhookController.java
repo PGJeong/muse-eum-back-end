@@ -10,7 +10,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/webhook/openvidu")
+@RequestMapping("/openvidu-webhook")
 @RequiredArgsConstructor
 @Slf4j
 public class OpenViduWebhookController {
