@@ -71,7 +71,7 @@ public class RoomApiController {
 
 
     @Operation(summary = "팬 대기실 입장 토큰 발행 ")
-    @PostMapping("/waiting-room/events/{eventId}/fans")
+    @GetMapping("/waiting-room/events/{eventId}/fans")
     public BaseResponse<ConnectionObjectDto> enterWaitingRoom(@PathVariable Long eventId,
                                             @AuthenticationPrincipal CustomUserDetails user) {
 
@@ -101,7 +101,7 @@ public class RoomApiController {
     }
 
     @Operation(summary="영상통화 세션 팬 입장 시작")
-    @PostMapping("/start")
+    @PostMapping("/events/{eventId}/start")
     public BaseResponse<?> startEnteredArtistRoom(@PathVariable Long eventId,
                                            @AuthenticationPrincipal CustomUserDetails user) {
         String managerUuid = user.getUuid();
