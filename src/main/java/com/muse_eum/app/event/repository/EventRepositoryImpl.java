@@ -15,6 +15,7 @@ import com.muse_eum.app.photobook.dto.out.PhotobookResponseDto;
 import com.querydsl.core.BooleanBuilder;
 import com.querydsl.core.Query;
 import com.querydsl.core.types.Projections;
+import com.querydsl.jpa.JPAExpressions;
 import com.querydsl.jpa.JPQLQuery;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import java.util.List;
@@ -99,13 +100,6 @@ public class EventRepositoryImpl implements EventRepositoryCustom {
             EventStatus targetStatus = EventStatus.valueOf(status);
             builder.and(event.status.eq(targetStatus));
         }
-        if (role.equals("FAN")) {
-            builder.and(eventFan.fanUuid.eq(uuid));
-        } else if (role.equals("MANAGER")) {
-            builder.and(event.managerUuid.eq(uuid));
-        } else {
-            builder.and(eventArtist.artistUuid.eq(uuid));
-        }
 
         Optional.ofNullable(keyword)
                 .ifPresent(word -> builder.and(event.name.containsIgnoreCase(keyword)));
@@ -129,10 +123,20 @@ public class EventRepositoryImpl implements EventRepositoryCustom {
                         event.id, event.name, event.imageUrl, event.startAt, event.endAt, event.status))
                 .from(event);
 
-        if (role.equals("FAN")) {
-            query = query.join(eventFan).on(event.id.eq(eventFan.eventId));
-        } else if (role.equals("ARTIST")) {
-            query = query.join(eventArtist).on(event.id.eq(eventArtist.eventId));
+        if ("FAN".equals(role)) {
+            builder.and(JPAExpressions.selectOne()
+                    .from(eventFan)
+                    .where(eventFan.eventId.eq(event.id)
+                            .and(eventFan.fanUuid.eq(uuid)))
+                    .exists());
+        } else if ("ARTIST".equals(role)) {
+            builder.and(JPAExpressions.selectOne()
+                    .from(eventArtist)
+                    .where(eventArtist.eventId.eq(event.id)
+                            .and(eventArtist.artistUuid.eq(uuid)))
+                    .exists());
+        } else if ("MANAGER".equals(role)) {
+            builder.and(event.managerUuid.eq(uuid));
         }
 
         List<EventResponseDto> events = query
