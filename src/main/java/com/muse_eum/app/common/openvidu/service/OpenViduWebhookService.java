@@ -7,5 +7,5 @@ public interface OpenViduWebhookService {
 
     public void handleParticipantLeft(OpenViduWebhookDto payload, Long eventId, String artistUuid); // particitLeft
 
-    public void handleSessionDestroyed(Long eventId, String artistUuid); // sessionDestroyed
+    public void handleSessionDestroyed(OpenViduWebhookDto payload); // sessionDestroyed
 }

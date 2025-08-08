@@ -26,6 +26,7 @@ public interface MeetingRoomQueueService {
      * 특정 아티스트의 세션 대기 큐를 삭제
      */
     Boolean deleteArtistQueue(Long eventId, String artistUuid);
+    Boolean deleteArtistQueue(String key);
 
     Long getMeetingQueueSize(Long eventId, String artistUuid);
     String popFanFromQueue(Long eventId, String artistUuid);

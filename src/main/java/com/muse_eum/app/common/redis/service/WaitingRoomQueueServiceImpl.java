@@ -63,8 +63,14 @@ public class WaitingRoomQueueServiceImpl implements WaitingRoomQueueService {
     @Override
     public Boolean deleteWaitingRoomQueue(Long eventId) {
         String key = RedisKeyGenerator.generateWaitingRoomQueueKey(eventId);
-        Boolean deleted = redisHandler.delete(key);
+        Boolean deleted = deleteWaitingRoomQueue(key);
         log.info("Waiting room queue deleted for event {}: {}", eventId, deleted);
+        return deleted;
+    }
+
+    public Boolean deleteWaitingRoomQueue(String key) {
+        Boolean deleted = redisHandler.delete(key);
+        log.info("Waiting room queue deleted for event {}: {}", key, deleted);
         return deleted;
     }
 
