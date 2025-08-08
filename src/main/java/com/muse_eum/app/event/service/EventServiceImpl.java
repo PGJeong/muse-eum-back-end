@@ -1,7 +1,9 @@
 package com.muse_eum.app.event.service;
 
 import com.muse_eum.app.auth.repository.FanProfileRepository;
+import com.muse_eum.app.auth.repository.ManagerProfileRepository;
 import com.muse_eum.app.auth.repository.UserRepository;
+import com.muse_eum.app.auth.service.AuthService;
 import com.muse_eum.app.common.domain.Event;
 import com.muse_eum.app.common.domain.EventArtist;
 import com.muse_eum.app.common.domain.FanProfile;
@@ -24,6 +26,7 @@ import com.muse_eum.app.event.repository.EventRepositoryCustom;
 import com.muse_eum.app.photobook.service.PhotobookService;
 import com.muse_eum.app.photobook.service.S3Uploader;
 
+import com.muse_eum.app.script.dto.out.GroupImageResponseDto;
 import java.io.IOException;
 import java.time.LocalDate;
 
@@ -50,7 +53,9 @@ public class EventServiceImpl implements EventService {
     private final UserRepository userRepository;
     private final EventFansRepository eventFansRepository;
     private final FanProfileRepository fanProfileRepository;
+    private final ManagerProfileRepository managerProfileRepository;
     private final EventArtistRepository eventArtistRepository;
+    private final AuthService authService;
 
     private static final String IMAGE_UPLOAD_DIR = "event/images";
     private final PhotobookService photobookService;
@@ -79,8 +84,10 @@ public class EventServiceImpl implements EventService {
         String role = "";
         if (fanProfileRepository.existsByUuid(uuid)) {
             role = "FAN";
-        } else {
+        } else if (managerProfileRepository.existsByUuid(uuid)) {
             role = "MANAGER";
+        } else {
+            role = "ARTIST";
         }
         return eventRepositoryCustom.getMyEventByPage(role, uuid, keyword, sortBy, status, lastId, pageSize, pageNo);
     }
@@ -167,6 +174,13 @@ public class EventServiceImpl implements EventService {
             throw new BaseException(BaseResponseStatus.NO_EXIST_EVENT);
         }
         return eventRepositoryCustom.getFanEventList(eventId);
+    }
+
+    @Override
+    public String getGroupImage(Long eventId) {
+        Event event = eventRepository.findById(eventId).orElseThrow(
+                () -> new BaseException(BaseResponseStatus.NO_EXIST_EVENT));
+        return authService.inquiryGroupProfileImg(event.getManagerUuid());
     }
 
     public void creatEventFanFromExcel(MultipartFile file, Long eventId, String imageUrl) {

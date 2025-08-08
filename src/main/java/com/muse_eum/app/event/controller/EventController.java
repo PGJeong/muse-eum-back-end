@@ -10,6 +10,7 @@ import com.muse_eum.app.event.dto.out.ArtistEventResponseDto;
 import com.muse_eum.app.event.dto.out.EventInfoResponseDto;
 import com.muse_eum.app.event.dto.out.EventResponseDto;
 import com.muse_eum.app.event.dto.out.FanEventResponseDto;
+import com.muse_eum.app.script.dto.out.GroupImageResponseDto;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
@@ -58,4 +59,6 @@ public interface EventController {
             CustomUserDetails user, Long eventId, MultipartFile image);
 
     BaseResponse<List<FanEventResponseDto>> getEventFans(Long eventId, CustomUserDetails user);
+
+    BaseResponse<String> getGroupImage(Long eventId, CustomUserDetails user);
 }
