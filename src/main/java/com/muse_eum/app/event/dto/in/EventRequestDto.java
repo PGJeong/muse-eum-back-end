@@ -3,6 +3,7 @@ package com.muse_eum.app.event.dto.in;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.muse_eum.app.common.domain.Event;
 import com.muse_eum.app.common.enums.EventStatus;
+import java.util.List;
 import lombok.*;
 
 import java.time.LocalDateTime;
@@ -21,6 +22,7 @@ public class EventRequestDto {
     private String description;
     private MultipartFile image;
     private MultipartFile fanList;
+    private List<String> artistUuids;
 
     public Event toEntity(String imageUrl, String uuid) {
         return Event.builder()

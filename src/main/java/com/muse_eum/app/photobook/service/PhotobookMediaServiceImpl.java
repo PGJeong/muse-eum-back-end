@@ -2,27 +2,27 @@ package com.muse_eum.app.photobook.service;
 
 import com.muse_eum.app.common.domain.LivePhoto;
 import com.muse_eum.app.common.domain.Photobook;
-import com.muse_eum.app.common.domain.SmileDetectionImage;
-import com.muse_eum.app.common.domain.SmileSelection;
+import com.muse_eum.app.common.domain.SmileDetectionFinal;
+import com.muse_eum.app.common.domain.SmileDetectionSelect;
 import com.muse_eum.app.common.domain.VideoRecording;
 import com.muse_eum.app.common.entity.BaseResponseStatus;
 import com.muse_eum.app.common.enums.ImageType;
 import com.muse_eum.app.common.exception.BaseException;
 import com.muse_eum.app.photobook.dto.in.LivePhotoRequestDto;
+import com.muse_eum.app.photobook.dto.in.PhotobookUpdateRequestDto;
 import com.muse_eum.app.photobook.dto.in.RecordingRequestDto;
-import com.muse_eum.app.photobook.dto.in.SmilePhotoRequestDto;
-import com.muse_eum.app.photobook.dto.in.SmileSelectionReqeustDto;
-import com.muse_eum.app.photobook.dto.in.SmileSelectionUpdateDto;
+import com.muse_eum.app.photobook.dto.in.SmileDetectionSelectRequestDto;
+import com.muse_eum.app.photobook.dto.in.SmileDetectionFinalReqeustDto;
+import com.muse_eum.app.photobook.dto.in.SmileDetectionFinalUpdateDto;
 import com.muse_eum.app.photobook.dto.out.LivePhotoResponseDto;
-import com.muse_eum.app.photobook.dto.out.SmilePhotoFinalResponseDto;
+import com.muse_eum.app.photobook.dto.out.SmileDetectionFinalResponseDto;
 import com.muse_eum.app.photobook.dto.out.SmilePhotoResponseDto;
-import com.muse_eum.app.photobook.dto.out.SmilePhotoSelectedResponseDto;
 import com.muse_eum.app.photobook.dto.out.VideoRecordingResponseDto;
 import com.muse_eum.app.photobook.repository.LivePhotoRepository;
 import com.muse_eum.app.photobook.repository.PhotobookRepository;
 import com.muse_eum.app.photobook.repository.PhotobookRepositoryCustom;
-import com.muse_eum.app.photobook.repository.SmilePhotoRepository;
-import com.muse_eum.app.photobook.repository.SmileSelectionRepository;
+import com.muse_eum.app.photobook.repository.SmileDetectionSelectRepository;
+import com.muse_eum.app.photobook.repository.SmileDetectionFinalRepository;
 import com.muse_eum.app.photobook.repository.VideoRecordingRepository;
 import java.io.IOException;
 import java.util.List;
@@ -38,9 +38,9 @@ public class PhotobookMediaServiceImpl implements PhotobookMediaService {
     private final S3Uploader s3Uploader;
     private final PhotobookRepository photobookRepository;
     private final LivePhotoRepository livePhotoRepository;
-    private final SmilePhotoRepository smilePhotoRepository;
+    private final SmileDetectionSelectRepository smileDetectionSelectRepository;
     private final VideoRecordingRepository videoRecordingRepository;
-    private final SmileSelectionRepository smileSelectionRepository;
+    private final SmileDetectionFinalRepository smileDetectionFinalRepository;
     private final PhotobookRepositoryCustom photobookRepositoryCustom;
     private static final String IMAGE_UPLOAD_DIR = "photobooks/images";
     private static final String VIDEO_UPLOAD_DIR = "photobooks/videos";
@@ -70,23 +70,25 @@ public class PhotobookMediaServiceImpl implements PhotobookMediaService {
 
     @Override
     @Transactional
-    public void createSmileImage(SmilePhotoRequestDto requestDto, String uuid) {
+    public void createSmileImage(SmileDetectionSelectRequestDto requestDto, String uuid) {
         Photobook photobook = photobookRepository.findById(requestDto.getPhotobookId())
                 .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_PHOTOBOOK));
         if (!photobook.getFanUuid().equals(uuid)) {
             throw new BaseException(BaseResponseStatus.NO_PHOTOBOOK_AUTHORITY);
         }
-        if (!smileSelectionRepository.existsByArtistUuidAndPhotobookId(requestDto.getArtistUuid(),
+        if (!smileDetectionFinalRepository.existsByArtistUuidAndPhotobookId(requestDto.getArtistUuid(),
                 requestDto.getPhotobookId())) {
-            smileSelectionRepository.save(SmileSelectionReqeustDto.toEntity(requestDto));
+            SmileDetectionFinalReqeustDto dto = SmileDetectionFinalReqeustDto.toDto(requestDto.getArtistUuid(),
+                    requestDto.getPhotobookId());
+            smileDetectionFinalRepository.save(dto.toEntity());
         }
-        if (smilePhotoRepository.countByPhotobookIdAndArtistUuid(
+        if (smileDetectionSelectRepository.countByPhotobookIdAndArtistUuid(
                 requestDto.getPhotobookId(), requestDto.getArtistUuid()) == 8) {
             throw new BaseException(BaseResponseStatus.DUPLICATED_SMILE_PHOTO);
         }
         try {
             String imageUrl = s3Uploader.upload(requestDto.getImage(), IMAGE_UPLOAD_DIR);
-            smilePhotoRepository.save(requestDto.toEntity(imageUrl));
+            smileDetectionSelectRepository.save(requestDto.toEntity(imageUrl));
         } catch (IOException e) {
             throw new BaseException(BaseResponseStatus.S3_UPLOAD_FAILED);
         }
@@ -136,70 +138,55 @@ public class PhotobookMediaServiceImpl implements PhotobookMediaService {
     }
 
     @Override
-    @Transactional
-    public void deleteSmilePhoto(Long photobookId, Long smilePhotoId, String uuid) {
+    public boolean getSmileDetectionSelected(Long photobookId, String uuid) {
         Photobook photobook = photobookRepository.findById(photobookId)
                 .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_PHOTOBOOK));
         if (!photobook.getFanUuid().equals(uuid)) {
             throw new BaseException(BaseResponseStatus.NO_PHOTOBOOK_AUTHORITY);
         }
-        SmileDetectionImage smileDetectionImage = smilePhotoRepository.findById(smilePhotoId).orElseThrow(
-                () -> new BaseException(BaseResponseStatus.NO_EXIST_MEDIA));
-        if (smilePhotoRepository.countByPhotobookIdAndArtistUuid(
-                photobookId, smileDetectionImage.getArtistUuid()) == 4) {
-            throw new BaseException(BaseResponseStatus.NO_DELETE_PHOTO);
-        }
-        s3Uploader.delete(smileDetectionImage.getImageUrl());
-        smilePhotoRepository.delete(smileDetectionImage);
-        if (smilePhotoRepository.countByPhotobookIdAndArtistUuid(
-                photobookId, smileDetectionImage.getArtistUuid()) == 4) {
-            SmileSelection smileSelection = smileSelectionRepository.findByArtistUuidAndPhotobookId(
-                    smileDetectionImage.getArtistUuid(), photobookId).orElseThrow(
-                    () -> new BaseException(BaseResponseStatus.NO_EXIST_MEDIA));
-            SmileSelectionUpdateDto dto = SmileSelectionUpdateDto.toDto(smileSelection);
-            smileSelectionRepository.save(dto.updateSelected());
-        }
+        return photobook.getIsSelected();
     }
 
     @Override
-    public List<SmilePhotoSelectedResponseDto> getSmilePhotoSelected(Long photobookId, String uuid) {
+    public void updateSmileDetectionSelected(Long photobookId, String uuid) {
         Photobook photobook = photobookRepository.findById(photobookId)
                 .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_PHOTOBOOK));
         if (!photobook.getFanUuid().equals(uuid)) {
             throw new BaseException(BaseResponseStatus.NO_PHOTOBOOK_AUTHORITY);
         }
-        return smileSelectionRepository.findAllByPhotobookId(photobookId).stream()
-                .map(SmilePhotoSelectedResponseDto::toDto).toList();
+        PhotobookUpdateRequestDto requestDto = PhotobookUpdateRequestDto.toDto(photobook);
+        photobookRepository.save(requestDto.updateSelected());
     }
 
     @Override
-    public SmilePhotoResponseDto getSmileCandidates(Long photobookId, String uuid, String artistUuid) {
+    public SmilePhotoResponseDto getSmileDetectionByEight(Long photobookId, String uuid, String artistUuid) {
         Photobook photobook = photobookRepository.findById(photobookId)
                 .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_PHOTOBOOK));
         if (!photobook.getFanUuid().equals(uuid)) {
             throw new BaseException(BaseResponseStatus.NO_PHOTOBOOK_AUTHORITY);
         }
-        List<String> imageUrl = smilePhotoRepository.findAllByArtistUuidAndPhotobookId(artistUuid, photobookId)
-                .stream().map(SmileDetectionImage::getImageUrl).toList();
+        List<String> imageUrl = smileDetectionSelectRepository.findAllByArtistUuidAndPhotobookId(artistUuid,
+                        photobookId)
+                .stream().map(SmileDetectionSelect::getImageUrl).toList();
 
         return SmilePhotoResponseDto.toDto(imageUrl, photobookId, artistUuid);
     }
 
     @Override
-    public void createSmilePhotoFinal(String uuid, SmilePhotoRequestDto requestDto) {
+    public void createSmileDetectionFinal(String uuid, SmileDetectionSelectRequestDto requestDto) {
         Photobook photobook = photobookRepository.findById(requestDto.getPhotobookId())
                 .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_PHOTOBOOK));
         if (!photobook.getFanUuid().equals(uuid)) {
             throw new BaseException(BaseResponseStatus.NO_PHOTOBOOK_AUTHORITY);
         }
-        SmileSelection smileSelection = smileSelectionRepository.findByArtistUuidAndPhotobookId(
+        SmileDetectionFinal smileDetectionFinal = smileDetectionFinalRepository.findByArtistUuidAndPhotobookId(
                 requestDto.getArtistUuid(), requestDto.getPhotobookId()).orElseThrow(
                 () -> new BaseException(BaseResponseStatus.NO_EXIST_MEDIA));
-        SmileSelectionUpdateDto dto = SmileSelectionUpdateDto.toDto(smileSelection);
+        SmileDetectionFinalUpdateDto dto = SmileDetectionFinalUpdateDto.toDto(smileDetectionFinal);
         try {
             String imageUrl = s3Uploader.upload(requestDto.getImage(), IMAGE_UPLOAD_DIR);
-            SmileSelection newSmileSelection = dto.updateImageUrl(imageUrl);
-            smileSelectionRepository.save(newSmileSelection);
+            SmileDetectionFinal newSmileDetectionFinal = dto.updateImageUrl(imageUrl);
+            smileDetectionFinalRepository.save(newSmileDetectionFinal);
         } catch (IOException e) {
             throw new BaseException(BaseResponseStatus.S3_UPLOAD_FAILED);
         }
@@ -207,7 +194,7 @@ public class PhotobookMediaServiceImpl implements PhotobookMediaService {
     }
 
     @Override
-    public List<SmilePhotoFinalResponseDto> getFinalSmilePhoto(Long photobookId, String artist, String uuid) {
+    public List<SmileDetectionFinalResponseDto> getSmileDetectionFinal(Long photobookId, String artist, String uuid) {
         Photobook photobook = photobookRepository.findById(photobookId)
                 .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_PHOTOBOOK));
         if (!photobook.getFanUuid().equals(uuid)) {

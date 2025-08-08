@@ -103,7 +103,14 @@ public class EventServiceImpl implements EventService {
         }
         Event created = eventRepository.save(requestDto.toEntity(imageUrl, uuid));
 
-        creatEventFanFromExcel(requestDto.getFanList(), created.getId());
+        creatEventFanFromExcel(requestDto.getFanList(), created.getId(), imageUrl);
+        int order = 1;
+        for(String artistUuid : requestDto.getArtistUuids()) {
+            ArtistEventRequestDto dto = ArtistEventRequestDto.toDto(artistUuid, order++);
+            eventArtistRepository.save(dto.toEntity(created.getId()));
+        }
+
+        creatEventFanFromExcel(requestDto.getFanList(), created.getId(), imageUrl);
 
     }
 
@@ -176,7 +183,7 @@ public class EventServiceImpl implements EventService {
         return authService.inquiryGroupProfileImg(event.getManagerUuid());
     }
 
-    public void creatEventFanFromExcel(MultipartFile file, Long eventId) {
+    public void creatEventFanFromExcel(MultipartFile file, Long eventId, String imageUrl) {
         try (Workbook workbook = WorkbookFactory.create(file.getInputStream())) {
             Sheet sheet = workbook.getSheetAt(0);
             int order = 1;
@@ -206,7 +213,7 @@ public class EventServiceImpl implements EventService {
                 eventFansRepository.save(requestDto.toEntity());
 
                 //포토북
-                photobookService.createPhotobook(eventId, fanProfile.getUuid());
+                photobookService.createPhotobook(eventId, fanProfile.getUuid(), imageUrl);
             }
         } catch (IOException e) {
             throw new BaseException(BaseResponseStatus.EXCEL_READ_FAILED);

@@ -4,11 +4,10 @@ import com.muse_eum.app.auth.jwt.CustomUserDetails;
 import com.muse_eum.app.common.entity.BaseResponse;
 import com.muse_eum.app.photobook.dto.in.LivePhotoRequestDto;
 import com.muse_eum.app.photobook.dto.in.RecordingRequestDto;
-import com.muse_eum.app.photobook.dto.in.SmilePhotoRequestDto;
+import com.muse_eum.app.photobook.dto.in.SmileDetectionSelectRequestDto;
 import com.muse_eum.app.photobook.dto.out.LivePhotoResponseDto;
-import com.muse_eum.app.photobook.dto.out.SmilePhotoFinalResponseDto;
+import com.muse_eum.app.photobook.dto.out.SmileDetectionFinalResponseDto;
 import com.muse_eum.app.photobook.dto.out.SmilePhotoResponseDto;
-import com.muse_eum.app.photobook.dto.out.SmilePhotoSelectedResponseDto;
 import com.muse_eum.app.photobook.dto.out.VideoRecordingResponseDto;
 import com.muse_eum.app.photobook.service.PhotobookMediaService;
 import com.muse_eum.app.photobook.vo.out.LivePhotoListResponseVo;
@@ -25,6 +24,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -54,21 +54,9 @@ public class PhotobookMediaControllerImpl implements PhotobookMediaController {
     @PostMapping(value = "/captures/smile", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public BaseResponse<Void> createSmilePhoto(
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            @ModelAttribute SmilePhotoRequestDto requestDto
+            @ModelAttribute SmileDetectionSelectRequestDto requestDto
     ) {
         photobookMediaService.createSmileImage(requestDto, userDetails.getUuid());
-        return new BaseResponse<>();
-    }
-
-    @Override
-    @Operation(summary = "웃음탐지 이미지 삭제(8장)")
-    @DeleteMapping(value = "/{photobookId}/smile/{smilePhotoId}")
-    public BaseResponse<Void> deleteSmilePhoto(
-            @PathVariable Long photobookId,
-            @PathVariable Long smilePhotoId,
-            @AuthenticationPrincipal CustomUserDetails userDetails
-    ) {
-        photobookMediaService.deleteSmilePhoto(photobookId, smilePhotoId, userDetails.getUuid());
         return new BaseResponse<>();
     }
 
@@ -111,25 +99,37 @@ public class PhotobookMediaControllerImpl implements PhotobookMediaController {
     }
 
 
+    @Override
     @Operation(summary = "웃음탐지 이미지 선택여부 조회")
-    @GetMapping("/{photobookId}/smile/view-mode")
-    public BaseResponse<List<SmilePhotoSelectedResponseDto>> getSmilePhotoSelected(
+    @GetMapping("/{photobookId}/smile/status")
+    public BaseResponse<Boolean> getSmileDetectionSelected(
             @PathVariable Long photobookId,
             @AuthenticationPrincipal CustomUserDetails userDetails
     ) {
-        return new BaseResponse<>(photobookMediaService.getSmilePhotoSelected(photobookId, userDetails.getUuid()));
+        return new BaseResponse<>(photobookMediaService.getSmileDetectionSelected(photobookId, userDetails.getUuid()));
+    }
+
+    @Override
+    @Operation(summary = "웃음탐지 이미지 선택 후 상태 변경")
+    @PutMapping("/{photobookId}/smile/status")
+    public BaseResponse<Void> updateSmileDetectionSelected(
+            @PathVariable Long photobookId,
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        photobookMediaService.updateSmileDetectionSelected(photobookId, userDetails.getUuid());
+        return new BaseResponse<>();
     }
 
     @Override
     @Operation(summary = "웃음탐지 이미지 아티스트별 선택 전 조회 (8장)")
     @GetMapping("/{photobookId}/smile/candidates")
-    public BaseResponse<SmilePhotoResponseDto> getSmileCandidates(
+    public BaseResponse<SmilePhotoResponseDto> getSmileDetectionByEight(
             @PathVariable Long photobookId,
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @RequestParam String artistUuid
     ) {
         return new BaseResponse<>(
-                photobookMediaService.getSmileCandidates(photobookId, userDetails.getUuid(), artistUuid));
+                photobookMediaService.getSmileDetectionByEight(photobookId, userDetails.getUuid(), artistUuid));
 
     }
 
@@ -137,22 +137,21 @@ public class PhotobookMediaControllerImpl implements PhotobookMediaController {
     @Override
     @Operation(summary = "웃음탐지 이미지 선택 후 저장 (1장)")
     @PostMapping(value = "/smile", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public BaseResponse<Void> createSmilePhotoFinal(@AuthenticationPrincipal CustomUserDetails userDetails,
-                                                    @ModelAttribute SmilePhotoRequestDto requestDto) {
-        photobookMediaService.createSmilePhotoFinal(userDetails.getUuid(), requestDto);
+    public BaseResponse<Void> createSmileDetectionFinal(@AuthenticationPrincipal CustomUserDetails userDetails,
+                                                        @ModelAttribute SmileDetectionSelectRequestDto requestDto) {
+        photobookMediaService.createSmileDetectionFinal(userDetails.getUuid(), requestDto);
         return new BaseResponse<>();
     }
 
     @Override
     @Operation(summary = "웃음탐지 네컷사진 선택 후 조회 (각 멤버 당 1장)")
     @GetMapping("/{photobookId}/smile")
-    public BaseResponse<List<SmilePhotoFinalResponseDto>> getFinalSmilePhoto(
+    public BaseResponse<List<SmileDetectionFinalResponseDto>> getSmileDetectionFinal(
             @PathVariable Long photobookId,
             @RequestParam(value = "artist", required = false) String artist,
             @AuthenticationPrincipal CustomUserDetails userDetails
     ) {
-        return new BaseResponse<>(photobookMediaService.getFinalSmilePhoto(
-                photobookId, artist, userDetails.getUuid()));
+        return new BaseResponse<>();
     }
 
     @Operation(summary = "영상통화 녹화본 조회")

@@ -5,12 +5,12 @@ import lombok.*;
 
 
 @Entity
-@Table(name = "smile_selection")
 @Getter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class SmileSelection {
+@Table(name = "smile_detection_final")
+public class SmileDetectionFinal {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -19,20 +19,9 @@ public class SmileSelection {
     @Column(name = "artist_uuid", length = 36)
     private String artistUuid;
 
-    @Column(name = "is_selected")
-    private Boolean isSelected;
-
     @Column(name = "final_image_url")
     private String finalImageUrl;
 
     @Column(name = "photobook_id")
     private Long photobookId;
-
-    public void updateSelected() {
-        this.isSelected = true;
-    }
-
-    public void updateFinalImageUrl(String imageUrl) {
-        this.finalImageUrl = imageUrl;
-    }
 }

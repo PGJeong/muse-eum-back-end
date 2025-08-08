@@ -1,7 +1,7 @@
 package com.muse_eum.app.room.controller;
 
 import com.muse_eum.app.auth.jwt.CustomUserDetails;
-import com.muse_eum.app.common.WebClient.openvidu.dto.ConnectionObjectDto;
+import com.muse_eum.app.common.openvidu.dto.ConnectionObjectDto;
 import com.muse_eum.app.common.entity.BaseResponse;
 import com.muse_eum.app.common.entity.BaseResponseStatus;
 import com.muse_eum.app.room.dto.SessionResponseDto;
@@ -71,7 +71,7 @@ public class RoomApiController {
 
 
     @Operation(summary = "팬 대기실 입장 토큰 발행 ")
-    @PostMapping("/waiting-room/events/{eventId}/fans")
+    @GetMapping("/waiting-room/events/{eventId}/fans")
     public BaseResponse<ConnectionObjectDto> enterWaitingRoom(@PathVariable Long eventId,
                                             @AuthenticationPrincipal CustomUserDetails user) {
 
@@ -100,21 +100,14 @@ public class RoomApiController {
         return new BaseResponse<>(Map.of("fanInfo", fanInfo, "fanStatus", fanStatus));
     }
 
-//    @Operation(summary = "아티스트 세션 입장 (팬)")
-//    @GetMapping("/{roomId}")
-//    public BaseResponse<?> enterArtistRoom(@PathVariable String roomId,
-//                                           @AuthenticationPrincipal UserDetails user) {
-//        Map<String, Object> status = Map.of(
-//                "currentStatus", "IN_SESSION",
-//                "currentMeeting", "waitingroom_id",
-//                "currentArtistUuid", "asfeaffsf",
-//                "currentArtistName", "유진",
-//                "sessionStartTime", "2025-05-01 12:00:00",
-//                "nextArtistUuid", "uuid",
-//                "nextArtistName", "태희"
-//        );
-//        return new BaseResponse<>(Map.of("status", status));
-//    }
+    @Operation(summary="영상통화 세션 팬 입장 시작")
+    @PostMapping("/events/{eventId}/start")
+    public BaseResponse<?> startEnteredArtistRoom(@PathVariable Long eventId,
+                                           @AuthenticationPrincipal CustomUserDetails user) {
+        String managerUuid = user.getUuid();
+        roomService.startEnterArtistSessions(eventId, managerUuid);
+        return new BaseResponse<>();
+    }
 
     @Operation(summary = "영상 통화 세션 종료(매니저) ")
     @DeleteMapping("/events/{eventId}")
@@ -122,7 +115,7 @@ public class RoomApiController {
                                      @AuthenticationPrincipal CustomUserDetails user) {
        String managerUuid = user.getUuid();
        roomService.CloseEventSession(eventId, managerUuid);
-       return new BaseResponse<>(BaseResponseStatus.SUCCESS);
+       return new BaseResponse<>();
     }
 
     @Operation(summary = "행사 대기실 세션 종료 (매니저)")
@@ -131,6 +124,6 @@ public class RoomApiController {
                                      @AuthenticationPrincipal CustomUserDetails user) {
         String managerUuid = user.getUuid();
         roomService.CloseWaitingRoomSession(eventId, managerUuid);
-        return new BaseResponse<>(BaseResponseStatus.SUCCESS);
+        return new BaseResponse<>();
     }
 }

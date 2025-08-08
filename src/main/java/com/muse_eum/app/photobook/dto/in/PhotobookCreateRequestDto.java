@@ -8,10 +8,11 @@ import lombok.Getter;
 @Builder
 @Getter
 public class PhotobookCreateRequestDto {
-    public static Photobook toEntity(Long eventId, String uuid) {
+    public static Photobook toEntity(Long eventId, String uuid, String imageUrl) {
         return Photobook.builder()
                 .fanUuid(uuid)
                 .eventId(eventId)
+                .eventImageUrl(imageUrl)
                 .build();
     }
 }

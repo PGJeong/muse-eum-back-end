@@ -27,14 +27,13 @@ import software.amazon.awssdk.services.s3.endpoints.internal.Value.Int;
 @Slf4j
 public class PhotobookServiceImpl implements PhotobookService {
     private final PhotobookRepository photobookRepository;
-    private final UserRepository userRepository;
     private final PhotobookRepositoryCustom photobookRepositoryCustom;
-    private final EventRepository eventRepository;
 
     @Override
     @Async
-    public void createPhotobook(Long eventId, String uuid) {
-        photobookRepository.save(PhotobookCreateRequestDto.toEntity(eventId, uuid));
+    public void createPhotobook(Long eventId, String uuid, String imageUrl) {
+        photobookRepository.save(PhotobookCreateRequestDto.toEntity(eventId, uuid, imageUrl));
+
     }
 
     @Override
