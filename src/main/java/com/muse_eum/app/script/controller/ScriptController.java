@@ -1,16 +1,26 @@
 package com.muse_eum.app.script.controller;
 
+import com.muse_eum.app.auth.dto.ArtistInfoDto;
+import com.muse_eum.app.auth.dto.ArtistListResponseDto;
 import com.muse_eum.app.auth.jwt.CustomUserDetails;
 import com.muse_eum.app.common.entity.BaseResponse;
-import com.muse_eum.app.script.dto.in.ScriptUpdateRequestDto;
+import com.muse_eum.app.script.dto.in.ScriptUpdateDto;
+import com.muse_eum.app.script.dto.out.GroupImageResponseDto;
+import com.muse_eum.app.script.dto.out.ScriptResponseDto;
+import com.muse_eum.app.script.vo.out.ScriptListResponseVo;
+import com.muse_eum.app.script.vo.out.ScriptResponseVo;
+import java.util.List;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 
 public interface ScriptController {
-    //그룹이미지 조회
+
     BaseResponse<Void> createScript(Long eventId, String artistUuid, CustomUserDetails user);
 
-    BaseResponse<Void> updateScript(Long eventId, ScriptUpdateRequestDto requestDto, CustomUserDetails user);
+    BaseResponse<Void> updateScript(Long eventId, ScriptUpdateDto requestDto, CustomUserDetails user);
 
-    BaseResponse<?> getScriptList(Long eventId, String artists, CustomUserDetails user);
+    BaseResponse<ScriptListResponseVo> getScriptList(Long eventId, CustomUserDetails user);
 
-    BaseResponse<?> getScriptByArtistUuid(Long eventId, String artistUuid, CustomUserDetails user);
+    BaseResponse<ScriptResponseVo> getScriptByArtistUuid(Long eventId, String artistUuid, CustomUserDetails user);
+
+    BaseResponse<List<ArtistInfoDto>> getArtistImages(Long eventId, CustomUserDetails user);
 }

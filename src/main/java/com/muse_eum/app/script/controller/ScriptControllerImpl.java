@@ -1,10 +1,17 @@
 package com.muse_eum.app.script.controller;
 
+import com.muse_eum.app.auth.dto.ArtistInfoDto;
+import com.muse_eum.app.auth.dto.ArtistListResponseDto;
 import com.muse_eum.app.auth.jwt.CustomUserDetails;
+import com.muse_eum.app.auth.service.AuthService;
 import com.muse_eum.app.common.entity.BaseResponse;
-import com.muse_eum.app.common.entity.BaseResponseStatus;
-import com.muse_eum.app.script.dto.in.ScriptUpdateRequestDto;
+import com.muse_eum.app.script.dto.in.ScriptUpdateDto;
+import com.muse_eum.app.script.dto.out.GroupImageResponseDto;
+import com.muse_eum.app.script.dto.out.ScriptListResponseDto;
+import com.muse_eum.app.script.dto.out.ScriptResponseDto;
 import com.muse_eum.app.script.service.ScriptService;
+import com.muse_eum.app.script.vo.out.ScriptListResponseVo;
+import com.muse_eum.app.script.vo.out.ScriptResponseVo;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -20,16 +27,17 @@ import java.util.Map;
 @RequiredArgsConstructor
 @RestController
 @Slf4j
-@RequestMapping("/api/v1/events/{eventId}/scripts")
-@Tag(name = "Event API", description = "이벤트 관련 API")
+@RequestMapping("/api/v1/events")
+@Tag(name = "Script API", description = "대본 관련 API")
 public class ScriptControllerImpl implements ScriptController {
 
     private final ScriptService scriptService;
+    private final AuthService authService;
 
     @Override
     @Operation(summary = "대본 생성 ")
     @PreAuthorize("hasAnyRole('FAN')")
-    @PostMapping("/artists/{artistsUuid}")
+    @PostMapping("/{eventId}/scripts/artists/{artistsUuid}")
     public BaseResponse<Void> createScript(
             @PathVariable Long eventId,
             @PathVariable String artistsUuid,
@@ -41,50 +49,48 @@ public class ScriptControllerImpl implements ScriptController {
     @Override
     @Operation(summary = "대본 수정")
     @PreAuthorize("hasAnyRole('FAN')")
-    @PutMapping
+    @PutMapping("/{eventId}/scripts")
     public BaseResponse<Void> updateScript(
             @PathVariable Long eventId,
-            @RequestBody ScriptUpdateRequestDto requestDto,
+            @RequestBody ScriptUpdateDto requestDto,
             @AuthenticationPrincipal CustomUserDetails user) {
+        scriptService.updateScript(eventId, requestDto, user.getUuid());
         return new BaseResponse<>();
     }
 
     @Override
     @Operation(summary = "대본 목록 조회")
     @PreAuthorize("hasAnyRole('FAN')")
-    @GetMapping
-    public BaseResponse<?> getScriptList(
+    @GetMapping("/{eventId}/scripts")
+    public BaseResponse<ScriptListResponseVo> getScriptList(
             @PathVariable Long eventId,
-            @RequestParam String artists,
             @AuthenticationPrincipal CustomUserDetails user) {
-
-        List<Map<String, Object>> scripts = List.of(
-                Map.of("artistUuid", "wkejhkdh", "artistName", "태희", "content", "헤어지자고 너 누군데"),
-                Map.of("artistUuid", "wkejhkdh", "artistName", "유진", "content", "헤어지자고 나 예쁜데"),
-                Map.of("artistUuid", "wkejhkdh", "artistName", "가람", "content", "헤어지자고 난데")
-        );
-
-        return new BaseResponse<>(Map.of(
-                "eventName", "태희의 애착 인형 미니1집 팬사인회",
-                "scripts", scripts
-        ));
+        ScriptListResponseDto dto = scriptService.getScriptList(eventId, user.getUuid());
+        List<ScriptResponseVo> vos = dto.getScripts().stream().map(ScriptResponseDto::toVo).toList();
+        return new BaseResponse<>(ScriptListResponseVo.toVo(dto.getEventName(), vos));
     }
 
     @Override
     @Operation(summary = "멤버별로 작성한 대본 조회")
     @PreAuthorize("hasAnyRole('FAN')")
-    @GetMapping("/artists/{artistUuid}")
-    public BaseResponse<?> getScriptByArtistUuid(
+    @GetMapping("/{eventId}/scripts/artists/{artistUuid}")
+    public BaseResponse<ScriptResponseVo> getScriptByArtistUuid(
             @PathVariable Long eventId,
             @PathVariable String artistUuid,
             @AuthenticationPrincipal CustomUserDetails user
     ) {
-        Map<String, Object> script = Map.of(
-                "artistUuid", "qjerlk23j",
-                "artistName", "태희",
-                "content", "태희 너무 예뻐요~~ 헤어지자고? 나 오늘 완전 예쁜데 해주세요~~"
-        );
-        return new BaseResponse<>(Map.of("script", script));
+        return new BaseResponse<>(scriptService.getScriptByArtistUuid(eventId, artistUuid, user.getUuid()).toVo());
+    }
+
+    @Override
+    @Operation(summary = "행사 참여 아티스트 이미지")
+    @PreAuthorize("hasAnyRole('FAN')")
+    @GetMapping("/{eventId}/artists-image")
+    public BaseResponse<List<ArtistInfoDto>> getArtistImages(
+            @PathVariable Long eventId,
+            @AuthenticationPrincipal CustomUserDetails user
+    ) {
+        return new BaseResponse<>(scriptService.getArtistImages(eventId, user.getUuid()));
     }
 
 

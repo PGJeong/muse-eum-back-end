@@ -4,13 +4,18 @@ import com.muse_eum.app.common.domain.Script;
 import lombok.*;
 
 @Data
-public class ScriptUpdateRequestDto {
+public class ScriptUpdateDto {
     private String artistUuid;
     private String content;
 
     public Script toUpdate(Script script) {
         return Script.builder()
+                .id(script.getId())
+                .eventId(script.getEventId())
                 .artistUuid(artistUuid)
+                .fanUuid(script.getFanUuid())
+                .content(content)
+                .createdAt(script.getCreatedAt())
                 .build();
     }
 }

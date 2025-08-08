@@ -11,6 +11,7 @@ import com.muse_eum.app.event.dto.out.EventInfoResponseDto;
 import com.muse_eum.app.event.dto.out.EventResponseDto;
 import com.muse_eum.app.event.dto.out.FanEventResponseDto;
 import com.muse_eum.app.room.dto.response.WaitingRoomResponseDto;
+import com.muse_eum.app.script.dto.out.GroupImageResponseDto;
 import java.util.List;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -51,5 +52,7 @@ public interface EventService {
     void updateEventImage(String uuid, Long eventId, MultipartFile image);
 
     List<FanEventResponseDto> getEventFans(Long eventId);
+
+    String getGroupImage(Long eventId);
 
 }
