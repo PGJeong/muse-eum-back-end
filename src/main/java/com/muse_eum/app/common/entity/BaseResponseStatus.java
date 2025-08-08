@@ -119,7 +119,6 @@ public enum BaseResponseStatus {
     OPENVIDU_SESSION_NOT_FOUND(HttpStatus.INTERNAL_SERVER_ERROR, false, 2606, "OPENVIDU에 해당 세션 없음"),
     OPENVIDU_SESSION_FORBIDDEN(HttpStatus.INTERNAL_SERVER_ERROR, false, 2606, "OPENVIDU 해당 세션에 접근 불가. 권한 없음"),
 
-
     /**
      * 7000: review service error
      */
@@ -130,7 +129,7 @@ public enum BaseResponseStatus {
      * 8000: media service error
      */
     NO_EXIST_MEDIA(HttpStatus.NOT_FOUND, false, 8001, "존재하지 않는 미디어입니다."),
-
+    SCHEDULE_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, false, 8001, "존재하지 않는 미디어입니다.")
     ;
 
     private final HttpStatusCode httpStatusCode;

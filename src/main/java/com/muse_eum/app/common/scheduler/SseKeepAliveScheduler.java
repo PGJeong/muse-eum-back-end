@@ -1,5 +1,6 @@
 package com.muse_eum.app.common.scheduler;
 
+import com.muse_eum.app.common.sse.dto.EmitterWrapper;
 import com.muse_eum.app.common.sse.repository.EmitterRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,15 +19,15 @@ public class SseKeepAliveScheduler {
     // 45초마다 ping 전달
     @Scheduled(fixedRate = 45_000)
     public void sendKeepAlive() {
-        emitterRepository.forEach((id, emitter) -> sendPing(id, emitter));
+        emitterRepository.forEach(this::sendPing);
     }
 
-    private void sendPing(String id, SseEmitter emitter) {
+    private void sendPing(String id, EmitterWrapper emitter) {
         try {
-            emitter.send(SseEmitter.event().comment("keep-alive"));
+            emitter.getEmitter().send(SseEmitter.event().comment("keep-alive"));
         } catch (IOException ex) {
             log.warn("SSE keep-alive 실패 → emitter 제거: {}", id);
-            emitter.completeWithError(ex);
+            emitter.getEmitter().completeWithError(ex);
             emitterRepository.deleteById(id);
         }
     }
