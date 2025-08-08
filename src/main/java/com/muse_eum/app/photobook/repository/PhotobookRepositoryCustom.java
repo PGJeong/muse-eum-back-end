@@ -14,6 +14,7 @@ public interface PhotobookRepositoryCustom {
     List<SmileDetectionFinalResponseDto> findSmileFinalPhoto(Long photobookId, String artistUuid);
 
     CursorPage<PhotobookResponseDto> getPhotobookByPage(
+            String uuid,
             String keyword,
             String sortBy,
             Long lastId,
