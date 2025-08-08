@@ -93,8 +93,12 @@ public class VideoSessionServiceImpl implements VideoSessionService {
     @Override
     public Boolean deleteVideoSession(Long eventId, String artistUuid) {
         String key = RedisKeyGenerator.generateVideoSessionKey(eventId, artistUuid);
+        return deleteVideoSession(key);
+    }
+    @Override
+    public Boolean deleteVideoSession(String key) {
         Boolean deleted = redisHandler.delete(key);
-        log.info("Video session deleted for event {}, artist {}, deleted : {}", eventId, artistUuid, deleted);
+        log.info("Video session deleted for session Id : {}, deleted : {}", key, deleted);
         return deleted;
     }
 }
