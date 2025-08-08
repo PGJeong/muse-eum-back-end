@@ -1,6 +1,7 @@
 package com.muse_eum.app.common.sse.controller;
 
 import com.muse_eum.app.auth.jwt.CustomUserDetails;
+import com.muse_eum.app.common.enums.UserType;
 import com.muse_eum.app.common.sse.service.SseEmitterService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
@@ -10,14 +11,15 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/sse")
+@RequestMapping("/api/v1/sse")
 public class SseController {
     private final SseEmitterService sseEmitterService;
 
     @GetMapping(value = "/subscribe/events/{eventId}", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter subscribe(@PathVariable Long eventId, @AuthenticationPrincipal CustomUserDetails user) {
         String userUuid = user.getUuid();
-        return sseEmitterService.subscribe(eventId, userUuid);
+        UserType userType = user.getType();
+        return sseEmitterService.subscribe(eventId, userUuid, userType);
     }
 
     // 클라이언트가 서버에게 "~~이벤트를 다른 클라이언트(구독 중인 클라이언트)에게 보내주세요" 라고 요청하는 기능
