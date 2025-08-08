@@ -32,6 +32,9 @@ public class PhotobookServiceImpl implements PhotobookService {
     @Override
     @Async
     public void createPhotobook(Long eventId, String uuid, String imageUrl) {
+        if (photobookRepository.existsByEventId(eventId)) {
+            return;
+        }
         photobookRepository.save(PhotobookCreateRequestDto.toEntity(eventId, uuid, imageUrl));
 
     }

@@ -7,6 +7,10 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface PhotobookRepository extends JpaRepository<Photobook, Long> {
     List<Photobook> findByFanUuid(String uuid);
+
     boolean existsByFanUuid(String uuid);
+
     Optional<Photobook> findByEventId(Long eventId);
+
+    boolean existsByEventId(Long eventId);
 }
