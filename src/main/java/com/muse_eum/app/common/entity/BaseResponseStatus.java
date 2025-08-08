@@ -70,7 +70,8 @@ public enum BaseResponseStatus {
     NO_EXIST_SESSION(HttpStatus.NOT_FOUND, false, 2603, "존재하지 않는 세션입니다."),
     FORBIDDEN_SESSION(HttpStatus.FORBIDDEN, false, 2604, "이미 종료된 세션입니다."),
     DUPLICATE_WAITING_ROOM(HttpStatus.CONFLICT, false, 2605, "이미 만들어진 세션입니다"),
-    EXCEL_READ_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, false, 4003, "excel 읽는 중 오류 발생"),
+    EXCEL_READ_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, false, 4004, "excel 읽는 중 오류 발생"),
+    NO_EXIST_SCRIPT(HttpStatus.NOT_FOUND, false, 2606, "존재하지 않는 대본입니다."),
 
     /**
      * 3000: product service error

@@ -101,8 +101,10 @@ public class EventRepositoryImpl implements EventRepositoryCustom {
         }
         if (role.equals("FAN")) {
             builder.and(eventFan.fanUuid.eq(uuid));
-        } else {
+        } else if (role.equals("MANAGER")) {
             builder.and(event.managerUuid.eq(uuid));
+        } else {
+            builder.and(eventArtist.artistUuid.eq(uuid));
         }
 
         Optional.ofNullable(keyword)
@@ -128,8 +130,9 @@ public class EventRepositoryImpl implements EventRepositoryCustom {
                 .from(event);
 
         if (role.equals("FAN")) {
-            query = query
-                    .join(eventFan).on(event.id.eq(eventFan.eventId));
+            query = query.join(eventFan).on(event.id.eq(eventFan.eventId));
+        } else if (role.equals("ARTIST")) {
+            query = query.join(eventArtist).on(event.id.eq(eventArtist.eventId));
         }
 
         List<EventResponseDto> events = query
