@@ -11,4 +11,6 @@ public interface ArtistProfileRepository extends JpaRepository<ArtistProfile, Lo
     Optional<ArtistProfile> findByUuid(String uuid);
 
     void deleteByUuid(String uuid);
+
+    List<ArtistProfile> findByUuidIn(List<String> artistUuid);
 }

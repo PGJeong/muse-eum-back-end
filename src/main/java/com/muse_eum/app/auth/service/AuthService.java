@@ -35,7 +35,11 @@ import com.muse_eum.app.common.exception.BaseException;
 import com.muse_eum.app.photobook.service.S3Uploader;
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -547,6 +551,27 @@ public class AuthService {
                 .groupName(managerProfile.getGroupName())
                 .content(artistDtoList)
                 .build();
+    }
+
+    public List<ArtistInfoDto> inquiryArtist(List<String> artistUuids) {
+        if (artistUuids == null || artistUuids.isEmpty()) {
+            return List.of();
+        }
+
+        List<ArtistProfile> profiles = artistProfileRepository.findByUuidIn(artistUuids);
+
+        return profiles.stream()
+                .map(artist -> {
+                    User user = userRepository.findByUuid(artist.getUuid())
+                            .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_USER));
+                    return ArtistInfoDto.builder()
+                            .uuid(user.getUuid())
+                            .name(user.getName())
+                            .email(user.getEmail())
+                            .profileImg(artist.getProfileImg())
+                            .build();
+                })
+                .toList();
     }
 
     // 이메일 중복확인

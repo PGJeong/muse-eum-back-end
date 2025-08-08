@@ -11,6 +11,7 @@ import com.muse_eum.app.event.dto.out.EventInfoResponseDto;
 import com.muse_eum.app.event.dto.out.EventResponseDto;
 import com.muse_eum.app.event.dto.out.FanEventResponseDto;
 import com.muse_eum.app.event.service.EventService;
+import com.muse_eum.app.script.dto.out.GroupImageResponseDto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -68,7 +69,6 @@ public class EventControllerImpl implements EventController {
     @Override
     @Operation(summary = "나의 행사 목록 조회 (JWT 기반 사용자 식별-팬, 매니저)")
     @GetMapping("/my-events")
-    @PreAuthorize("hasAnyRole('FAN','MANAGER')")
     public BaseResponse<CursorPage<EventResponseDto>> getMyEvents(
             @RequestParam(required = false) String keyword,
             @AuthenticationPrincipal CustomUserDetails user,
@@ -170,6 +170,16 @@ public class EventControllerImpl implements EventController {
     public BaseResponse<List<FanEventResponseDto>> getEventFans(@PathVariable Long eventId,
                                                                 @AuthenticationPrincipal CustomUserDetails user) {
         return new BaseResponse<>(eventService.getEventFans(eventId));
+    }
+
+    @Override
+    @Operation(summary = "그룹 이미지 조회")
+    @GetMapping("/{eventId}/group-image")
+    @PreAuthorize("hasAnyRole('FAN')")
+    public BaseResponse<String> getGroupImage(@PathVariable Long eventId,
+                                              @AuthenticationPrincipal CustomUserDetails user) {
+
+        return new BaseResponse<>(eventService.getGroupImage(eventId));
     }
 
 //    @Operation(summary = "전체 영상통화 대화 내용 전달")
