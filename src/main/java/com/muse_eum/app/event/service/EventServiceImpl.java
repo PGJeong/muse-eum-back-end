@@ -131,11 +131,7 @@ public class EventServiceImpl implements EventService {
     }
 
     @Override
-    public List<ArtistEventResponseDto> getEventArtists(Long eventId, String uuid) {
-        if (!userRepository.existsByUuid(uuid)) {
-            throw new BaseException(BaseResponseStatus.NO_EXIST_USER);
-        }
-
+    public List<ArtistEventResponseDto> getEventArtists(Long eventId) {
         return eventRepositoryCustom.getEventArtists(eventId);
     }
 

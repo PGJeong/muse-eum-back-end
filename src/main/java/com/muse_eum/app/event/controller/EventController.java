@@ -50,7 +50,7 @@ public interface EventController {
 
     BaseResponse<Void> createEventArtists(Long eventId, CustomUserDetails user, List<ArtistEventRequestDto> requestDto);
 
-    BaseResponse<List<ArtistEventResponseDto>> getEventArtists(Long eventId, CustomUserDetails user);
+    BaseResponse<List<ArtistEventResponseDto>> getEventArtists(Long eventId);
 
     BaseResponse<Void> updateEvent(
             CustomUserDetails user, Long eventId, EventUpdateRequestDto requestDto);
