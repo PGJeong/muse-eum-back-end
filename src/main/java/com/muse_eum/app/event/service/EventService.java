@@ -45,7 +45,7 @@ public interface EventService {
 
     void createEventArtists(Long eventId, List<ArtistEventRequestDto> requestDto);
 
-    List<ArtistEventResponseDto> getEventArtists(Long eventId, String uuid);
+    List<ArtistEventResponseDto> getEventArtists(Long eventId);
 
     void updateEvent(String uuid, Long eventId, EventUpdateRequestDto requestDto);
 

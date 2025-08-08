@@ -130,11 +130,9 @@ public class EventControllerImpl implements EventController {
     @Operation(summary = "행사 참여 아티스트 목록 조회")
     @GetMapping("/{eventId}/artists")
     public BaseResponse<List<ArtistEventResponseDto>> getEventArtists(
-            @PathVariable Long eventId,
-            @AuthenticationPrincipal CustomUserDetails user
-    ) {
+            @PathVariable Long eventId) {
 
-        return new BaseResponse<>(eventService.getEventArtists(eventId, user.getUuid()));
+        return new BaseResponse<>(eventService.getEventArtists(eventId));
     }
 
     @Override
