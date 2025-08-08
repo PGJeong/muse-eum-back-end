@@ -84,11 +84,11 @@ public class PhotobookRepositoryImpl implements PhotobookRepositoryCustom {
 
     @Override
     public CursorPage<PhotobookResponseDto> getPhotobookByPage(
-            String keyword, String sortBy, Long lastId,
+            String uuid, String keyword, String sortBy, Long lastId,
             Integer pageSize, Integer pageNo
     ) {
         BooleanBuilder builder = new BooleanBuilder();
-
+        builder.and(photobook.fanUuid.eq(uuid));
         Optional.ofNullable(keyword)
                 .ifPresent(word -> builder.and(event.name.containsIgnoreCase(keyword)));
         if (sortBy.equals("latest")) {
@@ -108,7 +108,7 @@ public class PhotobookRepositoryImpl implements PhotobookRepositoryCustom {
 
         List<PhotobookResponseDto> photobooks = queryFactory
                 .select(Projections.constructor(PhotobookResponseDto.class,
-                        photobook.id, photobook.eventId, event.name))
+                        photobook.id, photobook.eventId, event.name, event.imageUrl))
                 .from(photobook)
                 .join(event).on(photobook.eventId.eq(event.id))
                 .where(builder)
@@ -116,7 +116,7 @@ public class PhotobookRepositoryImpl implements PhotobookRepositoryCustom {
                         ? photobook.id.desc()
                         : photobook.id.asc())
                 .offset(offset)
-                .limit(currentPageSize+1)
+                .limit(currentPageSize + 1)
                 .fetch();
 
         // 다음 페이지의 커서 처리 및 hasNext 여부 판단
@@ -128,6 +128,6 @@ public class PhotobookRepositoryImpl implements PhotobookRepositoryCustom {
             nextCursor = photobooks.get(photobooks.size() - 1).getPhotobookId();  // 마지막 항목의 ID를 커서로 설정
         }
 
-        return new CursorPage<>(photobooks,  nextCursor, hasNext, pageSize, pageNo);
+        return new CursorPage<>(photobooks, nextCursor, hasNext, pageSize, pageNo);
     }
 }

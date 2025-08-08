@@ -11,5 +11,6 @@ public class PhotobookResponseVo {
     private Long photobookId;
     private Long eventId;
     private String eventName;
+    private String imageUrl;
 
 }

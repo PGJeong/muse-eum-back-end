@@ -14,12 +14,14 @@ public class PhotobookResponseDto {
     private Long photobookId;
     private Long eventId;
     private String eventName;
+    private String imageUrl;
 
     public static PhotobookResponseVo toVo(PhotobookResponseDto dto) {
         return PhotobookResponseVo.builder()
                 .photobookId(dto.photobookId)
                 .eventId(dto.getEventId())
                 .eventName(dto.eventName)
+                .imageUrl(dto.imageUrl)
                 .build();
     }
 

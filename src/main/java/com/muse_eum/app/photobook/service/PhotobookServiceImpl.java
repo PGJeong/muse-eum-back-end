@@ -48,7 +48,7 @@ public class PhotobookServiceImpl implements PhotobookService {
     public CursorPage<PhotobookResponseDto> getPhotobookByPage(
             String uuid, String keyword, String sortBy, Long lastId,
             Integer pageSize, Integer pageNo) {
-        return photobookRepositoryCustom.getPhotobookByPage(keyword, sortBy, lastId, pageSize, pageNo);
+        return photobookRepositoryCustom.getPhotobookByPage(uuid, keyword, sortBy, lastId, pageSize, pageNo);
     }
 
     @Override
