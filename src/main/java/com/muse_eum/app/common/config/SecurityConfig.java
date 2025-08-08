@@ -7,6 +7,7 @@ import com.muse_eum.app.auth.service.CustomUserDetailsService;
 import com.muse_eum.app.common.entity.BaseResponse;
 import com.muse_eum.app.common.entity.BaseResponseStatus;
 import jakarta.servlet.http.HttpServletResponse;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -41,6 +42,20 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
+                // WebConfig는 DispatcherServlet 단계에서만 적용, Spring Security 필터 체인을 먼저 거치게 되므로 여기서도 적용해야
+                .cors(cors -> cors.configurationSource(request -> {
+                    // WebConfig 설정을 그대로 적용
+                    var config = new org.springframework.web.cors.CorsConfiguration();
+                    config.setAllowedOrigins(List.of(
+                            "http://127.0.0.1:5500",
+                            "http://localhost:5173",
+                            "https://i13e204.p.ssafy.io"
+                    ));
+                    config.setAllowedMethods(List.of("*"));
+                    config.setAllowedHeaders(List.of("*"));
+                    config.setAllowCredentials(true);
+                    return config;
+                }))
                 .csrf(csrf -> csrf.disable())        // CSRF 비활성화 (쿠키 기반 인증이 아님)
                 .formLogin(form -> form.disable())   // 기본 로그인 폼 비활성화
                 .httpBasic(basic -> basic.disable()) // HTTP 기본 인증 비활성화
