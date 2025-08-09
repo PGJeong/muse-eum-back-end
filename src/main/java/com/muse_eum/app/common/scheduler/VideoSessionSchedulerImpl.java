@@ -18,7 +18,11 @@ import org.redisson.api.RScheduledExecutorService;
 import org.redisson.api.RScheduledFuture;
 import org.redisson.api.RedissonClient;
 import org.springframework.stereotype.Service;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
 
+import java.io.Serializable;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -29,6 +33,8 @@ import java.util.concurrent.TimeUnit;
 @RequiredArgsConstructor
 @Slf4j
 public class VideoSessionSchedulerImpl implements VideoSessionScheduler {
+    private final ScheduledExecutorService localScheduler = Executors.newSingleThreadScheduledExecutor();
+
     private final RedissonClient redissonClient;
     private final OpenViduClient openViduClient;
 
@@ -47,7 +53,8 @@ public class VideoSessionSchedulerImpl implements VideoSessionScheduler {
     /* … (생략된 필드 및 의존성 주입) … */
 
     /** ❸ 세션별 예약 태스크 보관 */
-    private final Map<String, RScheduledFuture<?>> futureCache = new ConcurrentHashMap<>();
+    private final Map<String, ScheduledFuture<?>> futureCache = new ConcurrentHashMap<>();
+
 
     /* 세션 강제 종료(또는 이벤트 종료) 시 태스크 취소용 헬퍼 */
     public void cancelScheduledTasks(String sessionId) {
@@ -65,12 +72,12 @@ public class VideoSessionSchedulerImpl implements VideoSessionScheduler {
      */
     @Override
     public void scheduleCallTimeEnd(String sessionId, int callTime, int breakTime) {
-        String scheduleName = getSchedulerName(sessionId);
-        RScheduledExecutorService scheduler = redissonClient.getExecutorService(scheduleName);
+//        String scheduleName = getSchedulerName(sessionId);
+//        RScheduledExecutorService scheduler = redissonClient.getExecutorService(scheduleName);
 
         /** ❸ 예약 future 저장 */
-        RScheduledFuture<?> future =
-                scheduler.schedule(createCallTimeEndTask(sessionId, breakTime),
+        ScheduledFuture<?> future =
+                localScheduler.schedule(createCallTimeEndTask(sessionId, breakTime),
                         callTime, TimeUnit.SECONDS);
         futureCache.put(sessionId, future);
     }
@@ -80,12 +87,12 @@ public class VideoSessionSchedulerImpl implements VideoSessionScheduler {
      */
     @Override
     public void scheduleNextFanToken(Long eventId, String artistUuid, String fanUuid, String sessionId, int breakTime) {
-        String scheduleName = getSchedulerName(sessionId);
-        RScheduledExecutorService scheduler =
-                redissonClient.getExecutorService(scheduleName);
+//        String scheduleName = getSchedulerName(sessionId);
+//        RScheduledExecutorService scheduler =
+//                redissonClient.getExecutorService(scheduleName);
 
-        RScheduledFuture<?> future =
-                scheduler.schedule(runBreakTimeEnd(eventId, sessionId, fanUuid),
+        ScheduledFuture<?> future =
+                localScheduler.schedule(runBreakTimeEnd(eventId, sessionId, fanUuid),
                         breakTime, TimeUnit.SECONDS);
 
         futureCache.put(sessionId + ":break", future);
@@ -344,4 +351,15 @@ public class VideoSessionSchedulerImpl implements VideoSessionScheduler {
 
         return true;
     }
+//
+//
+//    public static class PublishNextFanTask implements Runnable, Serializable {
+//        @org.redisson.api.annotation.RInject
+//        private transient RedissonClient redisson;
+//        private final NextFanTokenMessage msg;
+//        public PublishNextFanTask(NextFanTokenMessage msg){ this.msg = msg; }
+//        @Override public void run() {
+//            redisson.getTopic("next-fan-token-topic").publish(msg);
+//        }
+//    }
 }
