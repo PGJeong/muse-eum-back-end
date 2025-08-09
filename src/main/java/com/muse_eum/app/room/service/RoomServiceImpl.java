@@ -24,7 +24,6 @@ import com.muse_eum.app.room.dto.SessionDto;
 import com.muse_eum.app.room.dto.SessionResponseDto;
 import com.muse_eum.app.room.dto.response.WaitingRoomResponseDto;
 import io.lettuce.core.RedisConnectionException;
-import jakarta.transaction.Transactional;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -56,14 +55,13 @@ public class RoomServiceImpl implements RoomService {
 
     private final VideoSessionScheduler videoSessionScheduler;
 
-    private final int BREAK_TIME_SEC = 10;
+    private final int BREAK_TIME_SEC = 3;
 
     private final String ROLE_PUBLISHER = "PUBLISHER";
     private final String ROLE_SUBSCRIBER = "SUBSCRIBER";
 
 
     @Override
-    @Transactional
     public SessionResponseDto createEventSession(Long eventId, String managerUuid) {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_EVENT));
@@ -88,7 +86,6 @@ public class RoomServiceImpl implements RoomService {
     }
 
     @Override
-    @Transactional
     public WaitingRoomResponseDto createWaitingRoom(Long eventId, String managerUuid) {
         // 매니저가 주관한 행사가 맞는지, 행사가 존재하는지 확인
         boolean isValidateEvent = eventRepository.existsByIdAndManagerUuid(eventId, managerUuid);
@@ -401,7 +398,7 @@ public class RoomServiceImpl implements RoomService {
         if(fedFan == null) {
             log.info("행사 시작 시 WaitingRoom에 팬이 없음: eventId={}", eventId);
         } else {
-            log.info("행사 시작: 첫 팬 {} 을 {} : {} 큐로 이동 완료", fedFan, session.getArtistName(), session.getArtistUuid());
+            log.info("[RoomServiceImpl ] 행사 시작: 첫 팬 {} 을 {} : {} 큐로 이동 완료", fedFan, session.getArtistName(), session.getArtistUuid());
         }
     }
 }

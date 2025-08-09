@@ -33,6 +33,9 @@ public class OpenViduWebhookController {
             log.error("[openvidu webhook controller] _ openvidu 권한 없음");
             return new BaseResponse<>(BaseResponseStatus.NO_ACCESS_AUTHORITY);
         }
+
+        log.info("[OpenVidu Webhook] 원본 JSON: {}", payload.toString());
+
 //            return ResponseEntity.status(401).build();
         log.info("[openvidu controller] : openvidu 이벤트 수신 : payload event : {}", payload.getEvent());
         switch (payload.getEvent()) {

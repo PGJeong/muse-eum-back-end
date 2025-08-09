@@ -14,15 +14,12 @@ import com.muse_eum.app.common.sse.service.SseEmitterService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RLock;
-import org.redisson.api.RScheduledExecutorService;
-import org.redisson.api.RScheduledFuture;
 import org.redisson.api.RedissonClient;
 import org.springframework.stereotype.Service;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 
-import java.io.Serializable;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -47,7 +44,7 @@ public class VideoSessionSchedulerImpl implements VideoSessionScheduler {
     private final FanStatusService fanStatusService;
 
     private static final String ROLE_PUBLISHER = "PUBLISHER";
-    private static final int BREAK_TIME = 10;
+    private static final int BREAK_TIME = 3;
 
 
     /* … (생략된 필드 및 의존성 주입) … */
@@ -90,7 +87,7 @@ public class VideoSessionSchedulerImpl implements VideoSessionScheduler {
 //        String scheduleName = getSchedulerName(sessionId);
 //        RScheduledExecutorService scheduler =
 //                redissonClient.getExecutorService(scheduleName);
-
+        log.info("[Scheduling] : 다음 팬 입장 토큰 발송 스캐줄링  Time : {}", breakTime);
         ScheduledFuture<?> future =
                 localScheduler.schedule(runBreakTimeEnd(eventId, sessionId, fanUuid),
                         breakTime, TimeUnit.SECONDS);
@@ -199,6 +196,7 @@ public class VideoSessionSchedulerImpl implements VideoSessionScheduler {
      * @param breakTime 다음 팬 입장 전 휴식 시간(초)
      */
     public void processNextFan(Long eventId, String artistUuid, String sessionId, int breakTime) {
+        log.info("[Process Next Fan]");
         try {
 
             String lockKey = "fan-turn-lock:" + eventId + ":" + artistUuid;
@@ -291,16 +289,16 @@ public class VideoSessionSchedulerImpl implements VideoSessionScheduler {
 
 //        크기 확인 – 첫 팬인지 판단
         Long size = meetingRoomQueueService.getMeetingQueueSize(eventId, firstArtistUuid);
-        log.info("현재 아티스트 세션 대기 큐 인원 수: {}", size);
+        log.info("[FeedFirstArtistIfNeeded] 현재 아티스트 세션 대기 큐 인원 수: {}", size);
         if (size != null && size == 1) {       // 0 → 1 로 변했을 때만
-            log.info("대기실에 첫 팬이 들어온 경우 : startIfIdle 실행");
+            log.info("[FeedFirstArtistIfNeeded]  대기실에 첫 팬이 들어온 경우 : startIfIdle 실행");
             startIfIdle(
                     eventId,
                     firstArtistUuid,
                     breakSec);
         }
 
-        log.info("대기실에서 → 아티스트 세션 대기큐로 이동 완료: fanUuid={}, artist={}, queueSize={}",
+        log.info("[FeedFirstArtistIfNeeded]  대기실에서 → 아티스트 세션 대기큐로 이동 완료: fanUuid={}, artist={}, queueSize={}",
                 firstFanUuid, firstArtistUuid, size);
         return firstFanUuid;
     }
@@ -353,15 +351,4 @@ public class VideoSessionSchedulerImpl implements VideoSessionScheduler {
 
         return true;
     }
-//
-//
-//    public static class PublishNextFanTask implements Runnable, Serializable {
-//        @org.redisson.api.annotation.RInject
-//        private transient RedissonClient redisson;
-//        private final NextFanTokenMessage msg;
-//        public PublishNextFanTask(NextFanTokenMessage msg){ this.msg = msg; }
-//        @Override public void run() {
-//            redisson.getTopic("next-fan-token-topic").publish(msg);
-//        }
-//    }
 }
