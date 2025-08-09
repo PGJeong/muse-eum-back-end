@@ -36,12 +36,27 @@ public class SseEmitterServiceImpl implements SseEmitterService{
         emitterRepository.save(id, emitter, userType);
 
         // sseEmitter의 완료(onCompletion) 및 타이움아웃(Timeout)시 해당 emitter를 삭제하는 콜백
-        emitter.onCompletion(() -> emitterRepository.deleteById(id));
-        emitter.onTimeout(() -> emitterRepository.deleteById(id));
+//        emitter.onCompletion(() -> emitterRepository.deleteById(id));
+//        emitter.onTimeout(() -> emitterRepository.deleteById(id));
 
         // 클라이언트에게 구독 이벤트 전송
         sendToClient(id, "subscribe event, id : " + id, "SSE connected");
 
+        emitter.onCompletion(() -> {
+            log.info("SSE 연결 완료됨: {}", id);
+            emitterRepository.deleteById(id);
+        });
+
+        emitter.onTimeout(() -> {
+            log.warn("SSE 연결 타임아웃: {}", id);
+            emitterRepository.deleteById(id);
+        });
+
+        // 에러 콜백 추가
+        emitter.onError(throwable -> {
+            log.error("SSE 연결 에러 발생: {}, 에러: {}", id, throwable.getMessage());
+            emitterRepository.deleteById(id);
+        });
         return emitter;
     }
 
@@ -56,6 +71,8 @@ public class SseEmitterServiceImpl implements SseEmitterService{
                     .build();
             try {
                 sendToClient(id, "subscribe event, id : " + id, payload);
+                log.info("sse 팬에게 다음 아티스트 세션 토큰 전달 완료~ data: {}", payload.getData());
+
             } catch (Exception e) {
                 log.warn("SSE first send failed: {}", e.getMessage());
                 // 굳이 예외로 끊지 말고 emitter만 살아있게 두는 편이 안정적
@@ -78,6 +95,7 @@ public class SseEmitterServiceImpl implements SseEmitterService{
                             .name(sseEventName) // 이벤트 이름
                             .data(data) // 전송할 데이터
             );
+            log.info("전달, 전달");
         } catch (IOException ex) {
             // 전송 중 오류 발생 시 emitter 완료, 레포지토리에서 삭제
             sseEmitter.getEmitter().completeWithError(ex);

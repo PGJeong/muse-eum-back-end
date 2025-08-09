@@ -48,6 +48,7 @@ public class RoomServiceImpl implements RoomService {
     private final FanStatusService fanStatusService;
     private final WaitingRoomSessionService waitingRoomSessionService;
     private final WaitingRoomQueueServiceImpl waitingRoomQueueService;
+    private final MeetingRoomQueueService meetingRoomQueueService;
     private final VideoSessionIdListService videoSessionIdListService;
 
     // openvidu
@@ -215,9 +216,24 @@ public class RoomServiceImpl implements RoomService {
 
         boolean addToQueue = false;
         try {
-            // 외부 시스템 호출 (openvidu, redis) - 예외 발생 시
+            // **추가: OpenVidu 세션 존재 여부 확인**
+            String waitingRoomId = waitingRoom.getWaitingRoomId();
+            try {
+                // 세션이 존재하는지 먼저 확인
+                openViduClient.getSession(waitingRoomId);
+            } catch (WebClientResponseException.NotFound e) {
+                // 세션이 존재하지 않으면 생성 시도
+                log.warn("OpenVidu 세션이 존재하지 않음, sessionId={}", waitingRoomId);
+                throw new BaseException(BaseResponseStatus.NO_EXIST_SESSION);
+            }
+
             // openvidu - connection 연결 요청 후 토큰 받아오기
-            ConnectionObjectDto connection = openViduClient.createConnection(waitingRoom.getWaitingRoomId(), ROLE_PUBLISHER, fanUuid, UserType.FAN.name());
+            ConnectionObjectDto connection = openViduClient.createConnection(
+                    waitingRoomId,
+                    ROLE_PUBLISHER,
+                    fanUuid,
+                    UserType.FAN.name()
+            );
 
             // redis 작업
             waitingRoomQueueService.addFanToQueue(eventId, fanUuid, eventFan.getFanOrder()); // 팬 대기실 큐에 추가
@@ -231,14 +247,20 @@ public class RoomServiceImpl implements RoomService {
             }
 
             VideoSessionDto firstVideoSession = firstVideoSessionOptional.get();
-            FanStatusDto fanStatusDto = FanStatusDto.setFanStatusEnteredWaitingRoom(firstVideoSession.getArtistUuid(), firstVideoSession.getArtistName(), eventFan.getFanOrder());
+            FanStatusDto fanStatusDto = FanStatusDto.setFanStatusEnteredWaitingRoom(
+                    firstVideoSession.getArtistUuid(),
+                    firstVideoSession.getArtistName(),
+                    eventFan.getFanOrder()
+            );
             fanStatusService.updateFanStatus(fanUuid, fanStatusDto); // 팬 상태 변경
 
             return connection;
 
+        } catch(WebClientResponseException.NotFound e) {
+            log.error("OpenVidu 세션을 찾을 수 없음: eventId={}, sessionId={}", eventId, waitingRoom.getWaitingRoomId(), e);
+            throw new BaseException(BaseResponseStatus.NO_EXIST_SESSION);
         } catch(RedisConnectionException e) {
-            log.error("Create waiting room failed (Redis). eventId={}, sessionId={}",
-                    eventId, waitingRoom.getWaitingRoomId(), e);
+            log.error("Create waiting room failed (Redis). eventId={}, sessionId={}", eventId, waitingRoom.getWaitingRoomId(), e);
             throw new BaseException(BaseResponseStatus.REDIS_CONNECTION_ERROR);
         } catch(RuntimeException e) {
             log.error("대기실 입장 중 오류 발생 : {}", e.getMessage());
@@ -258,6 +280,7 @@ public class RoomServiceImpl implements RoomService {
         List<EventArtist> eventArtists = eventArtistRepository.findByEventIdOrderByArtistOrderAsc(eventId);
         for(EventArtist artist: eventArtists) {
             closeSession(eventId, artist.getArtistUuid());
+
         }
         log.info("행사에 참여한 각 아티스트 세션 종료 완료 eventId: {}", eventId);
     }
@@ -298,6 +321,7 @@ public class RoomServiceImpl implements RoomService {
            throw e;
        } finally {
            videoSessionService.deleteVideoSession(eventId, artistUuid); // REDIS 세션 정보 삭제
+           meetingRoomQueueService.deleteArtistQueue(eventId, artistUuid);
            log.info("REDIS 세션 정보 삭제 완료: eventId: {}, artistUuid: {}", eventId, artistUuid);
        }
     }

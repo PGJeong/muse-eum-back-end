@@ -291,14 +291,16 @@ public class VideoSessionSchedulerImpl implements VideoSessionScheduler {
 
 //        크기 확인 – 첫 팬인지 판단
         Long size = meetingRoomQueueService.getMeetingQueueSize(eventId, firstArtistUuid);
+        log.info("현재 아티스트 세션 대기 큐 인원 수: {}", size);
         if (size != null && size == 1) {       // 0 → 1 로 변했을 때만
+            log.info("대기실에 첫 팬이 들어온 경우 : startIfIdle 실행");
             startIfIdle(
                     eventId,
                     firstArtistUuid,
                     breakSec);
         }
 
-        log.info("WaitingRoom → ArtistQueue 이동 완료: fanUuid={}, artist={}, queueSize={}",
+        log.info("대기실에서 → 아티스트 세션 대기큐로 이동 완료: fanUuid={}, artist={}, queueSize={}",
                 firstFanUuid, firstArtistUuid, size);
         return firstFanUuid;
     }
