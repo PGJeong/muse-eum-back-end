@@ -29,6 +29,9 @@ import com.muse_eum.app.photobook.service.S3Uploader;
 import java.io.IOException;
 import java.time.LocalDate;
 
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -100,6 +103,7 @@ public class EventServiceImpl implements EventService {
         } catch (IOException e) {
             throw new BaseException(BaseResponseStatus.S3_UPLOAD_FAILED);
         }
+
         Event created = eventRepository.save(requestDto.toEntity(imageUrl, uuid));
 
         creatEventFanFromExcel(requestDto.getFanList(), created.getId(), imageUrl);
