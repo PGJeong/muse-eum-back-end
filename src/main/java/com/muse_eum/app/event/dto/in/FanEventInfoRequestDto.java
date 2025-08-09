@@ -6,15 +6,13 @@ import lombok.Getter;
 
 @Builder
 @Getter
-public class FanEventRequestDto {
+public class FanEventInfoRequestDto {
     private Long eventId;
     private String fanUuid;
     private int order;
-
-    public static FanEventRequestDto toDto (
-            Long eventId, String fanUuid, int order
-    ) {
-        return FanEventRequestDto.builder()
+    private String nickName;
+    public static FanEventInfoRequestDto toDto (Long eventId, String fanUuid, int order, String nickName) {
+        return FanEventInfoRequestDto.builder()
                 .eventId(eventId)
                 .fanUuid(fanUuid)
                 .order(order)
