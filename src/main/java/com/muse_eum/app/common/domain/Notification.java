@@ -7,7 +7,6 @@ import lombok.*;
 @Entity
 @Table(name = "notifications")
 @Getter
-@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
