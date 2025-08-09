@@ -61,7 +61,8 @@ public class SecurityConfig {
                                 "/api/v1/events",
                                 "/api/v1/events/{eventId}",
                                 "/api/v1/events/{eventId}/artists",
-                                "/api/v1/sse/**"
+                                "/api/v1/sse/**",
+                                "/openvidu-webhook/**"
                         ).permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll() // Preflight 허용(OPTIONS 요청 허용)
                         .requestMatchers("/fan/**").hasRole("FAN")
