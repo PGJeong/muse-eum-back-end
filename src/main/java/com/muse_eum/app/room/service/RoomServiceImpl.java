@@ -308,6 +308,19 @@ public class RoomServiceImpl implements RoomService {
         }
     }
 
+    private boolean isSessionExistsInOpenVidu(String sessionId) {
+        try {
+            SessionObjectDto session = openViduClient.getSession(sessionId);
+            return session != null;
+
+        } catch (Exception e) {
+            // 세션이 없거나 이미 종료된 경우 예외 발생
+            log.warn("OpenVidu 세션 존재 확인 실패 (세션이 없거나 종료됨): sessionId: {}, error: {}",
+                    sessionId, e.getMessage());
+            return false;
+        }
+    }
+
     private void closeSession(Long eventId, String artistUuid) {
        VideoSessionDto session = videoSessionService.getVideoSession(eventId, artistUuid).orElseThrow(() -> {
                     log.info("세션 종료 중, 해당 세션이 존재하지 않습니다. eventId: {}, artistUuid: {}", eventId, artistUuid);
@@ -315,7 +328,13 @@ public class RoomServiceImpl implements RoomService {
                 });
        try {
            String sessionId = session.getRoomId();
-           openViduClient.closeSession(sessionId); // openvidu 세션 종료
+           if (isSessionExistsInOpenVidu(sessionId)) {
+               log.info("OpenVidu에서 세션 발견, 종료 진행: sessionId: {}", sessionId);
+               openViduClient.closeSession(sessionId); // openvidu 세션 종료
+               log.info("OpenVidu 세션 종료 완료: sessionId: {}", sessionId);
+           } else {
+               log.info("OpenVidu에서 세션이 이미 종료되었거나 존재하지 않음: sessionId: {}", sessionId);
+           }
        } catch(RuntimeException e) {
            log.error("Internal Server error: {}", e.getMessage(), e);
            throw e;
