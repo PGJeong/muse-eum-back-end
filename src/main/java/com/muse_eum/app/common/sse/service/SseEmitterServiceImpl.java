@@ -54,7 +54,12 @@ public class SseEmitterServiceImpl implements SseEmitterService{
                     .type(SseEventType.NEXT_ARTIST_TOKEN)
                     .data(token)
                     .build();
-            sendToClient(id, payload.getType().name(), payload);
+            try {
+                sendToClient(id, "subscribe event, id : " + id, payload);
+            } catch (Exception e) {
+                log.warn("SSE first send failed: {}", e.getMessage());
+                // 굳이 예외로 끊지 말고 emitter만 살아있게 두는 편이 안정적
+            }
         } else {
             log.debug("FAN 타입이 아니라서 전송 안 함: {}", id);
         }
