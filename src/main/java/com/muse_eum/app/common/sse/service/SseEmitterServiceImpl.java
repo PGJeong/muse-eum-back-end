@@ -27,7 +27,11 @@ public class SseEmitterServiceImpl implements SseEmitterService{
         // 기존에 연결된 sse-emitter가 있다면 삭제
         EmitterWrapper old = emitterRepository.findById(id);
         if (old != null) {
-            old.getEmitter().complete();                 // 스트림 닫기
+            try {
+                old.getEmitter().complete();
+            } catch (Exception e) {
+                log.warn("기존 emitter 정리 중 오류: {}", e.getMessage());
+            }
             emitterRepository.deleteById(id);
         }
 
@@ -39,8 +43,6 @@ public class SseEmitterServiceImpl implements SseEmitterService{
 //        emitter.onCompletion(() -> emitterRepository.deleteById(id));
 //        emitter.onTimeout(() -> emitterRepository.deleteById(id));
 
-        // 클라이언트에게 구독 이벤트 전송
-        sendToClient(id, "subscribe event, id : " + id, "SSE connected");
 
         emitter.onCompletion(() -> {
             log.info("SSE 연결 완료됨: {}", id);
@@ -57,6 +59,15 @@ public class SseEmitterServiceImpl implements SseEmitterService{
             log.error("SSE 연결 에러 발생: {}, 에러: {}", id, throwable.getMessage());
             emitterRepository.deleteById(id);
         });
+
+        try {
+            // 클라이언트에게 구독 이벤트 전송
+            sendToClient(id, "subscribe event, id : " + id, "SSE connected");
+        } catch (Exception e) {
+            emitterRepository.deleteById(id);
+            throw e;
+        }
+        log.info("SSE 연결 생성 완료: {}", id);
         return emitter;
     }
 
@@ -70,15 +81,15 @@ public class SseEmitterServiceImpl implements SseEmitterService{
                     .data(token)
                     .build();
             try {
-                sendToClient(id, "subscribe event, id : " + id, payload);
-                log.info("sse 팬에게 다음 아티스트 세션 토큰 전달 완료~ data: {}", payload.getData());
+                sendToClient(id, "NEXT_ARTIST_TOKEN", payload);
+                log.info("[SSE_Emitter_Service : SendNextArtistToken] sse 팬에게 다음 아티스트 세션 토큰 전달 완료~ data: {}", payload.getData());
 
             } catch (Exception e) {
-                log.warn("SSE first send failed: {}", e.getMessage());
-                // 굳이 예외로 끊지 말고 emitter만 살아있게 두는 편이 안정적
+                log.warn("[SSE_Emitter_Service : SendNextArtistToken]SSE first send failed: {}", e.getMessage());
+                emitterRepository.deleteById(id);
             }
         } else {
-            log.debug("FAN 타입이 아니라서 전송 안 함: {}", id);
+            log.debug("[SSE_Emitter_Service : SendNextArtistToken]FAN 타입이 아니라서 전송 안 함: {}", id);
         }
     }
     /**
@@ -88,6 +99,10 @@ public class SseEmitterServiceImpl implements SseEmitterService{
      */
     private void sendToClient(String id, String sseEventName, Object data) {
         EmitterWrapper sseEmitter = emitterRepository.findById(id);
+        if (sseEmitter == null) {
+            log.error("\uD83D\uDD25 \uD83D\uDD25 Emitter not found for id: {}", id);
+            throw new RuntimeException("Emitter not found");
+        }
         try {
             sseEmitter.getEmitter().send(
                     SseEmitter.event()
