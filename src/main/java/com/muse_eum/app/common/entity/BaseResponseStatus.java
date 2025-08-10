@@ -54,6 +54,7 @@ public enum BaseResponseStatus {
     EMAIL_VERIFICATION_CODE_NOT_FOUND(HttpStatus.UNAUTHORIZED, false, 2015, "인증 코드가 만료되었거나 존재하지 않습니다."),
     EMAIL_VERIFICATION_CODE_MISMATCH(HttpStatus.UNAUTHORIZED, false, 2016, "인증 코드가 일치하지 않습니다."),
     EMAIL_NOT_VERIFIED(HttpStatus.UNAUTHORIZED, false, 2017, "이메일 인증코드를 검증해 주세요."),
+    INVALID_BIRTHDATE(HttpStatus.CONFLICT, false, 2018, "생년월일이 올바르지 않습니다."),
     DUPLICATED_GROUP(HttpStatus.CONFLICT, false, 2018, "이미 존재하는 그룹입니다."),
     // Pet
     NO_EXIST_CATEGORY(HttpStatus.NOT_FOUND, false, 2401, "존재하지 않는 카테고리입니다."),
@@ -69,6 +70,9 @@ public enum BaseResponseStatus {
     NO_EXIST_SESSION(HttpStatus.NOT_FOUND, false, 2603, "존재하지 않는 세션입니다."),
     FORBIDDEN_SESSION(HttpStatus.FORBIDDEN, false, 2604, "이미 종료된 세션입니다."),
     DUPLICATE_WAITING_ROOM(HttpStatus.CONFLICT, false, 2605, "이미 만들어진 세션입니다"),
+    EXCEL_READ_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, false, 4004, "excel 읽는 중 오류 발생"),
+    NO_EXIST_SCRIPT(HttpStatus.NOT_FOUND, false, 2606, "존재하지 않는 대본입니다."),
+
     /**
      * 3000: product service error
      */
@@ -115,7 +119,6 @@ public enum BaseResponseStatus {
     OPENVIDU_SESSION_NOT_FOUND(HttpStatus.INTERNAL_SERVER_ERROR, false, 2606, "OPENVIDU에 해당 세션 없음"),
     OPENVIDU_SESSION_FORBIDDEN(HttpStatus.INTERNAL_SERVER_ERROR, false, 2606, "OPENVIDU 해당 세션에 접근 불가. 권한 없음"),
 
-
     /**
      * 7000: review service error
      */
@@ -126,6 +129,7 @@ public enum BaseResponseStatus {
      * 8000: media service error
      */
     NO_EXIST_MEDIA(HttpStatus.NOT_FOUND, false, 8001, "존재하지 않는 미디어입니다."),
+    SCHEDULE_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, false, 8001, "존재하지 않는 미디어입니다.")
     ;
 
     private final HttpStatusCode httpStatusCode;

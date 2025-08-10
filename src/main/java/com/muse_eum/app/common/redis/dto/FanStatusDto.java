@@ -15,9 +15,12 @@ public class FanStatusDto {
     private String currentMeetingSession;
     private String currentArtistUuid;
     private String currentArtistName;
+    private String connectionId;
+    private String connectionToken; 
     private String nextArtistUuid;
     private String nextArtistName;
     private int remainingFans;
+    private int order;
 
     public Map<String, Object> toMap() {
         Map<String, Object> map = new HashMap<>();
@@ -25,14 +28,20 @@ public class FanStatusDto {
         map.put("currentMeetingSession", currentMeetingSession);
         map.put("currentArtistUuid", currentArtistUuid);
         map.put("currentArtistName", currentArtistName);
+        map.put("connectionId", connectionId);
+        map.put("connectionToken", connectionToken);
         map.put("nextArtistUuid", nextArtistUuid);
         map.put("nextArtistName", nextArtistName);
         map.put("remainingFans", remainingFans);
+        map.put("order", order);
         return map;
     }
 
-    public static FanStatusDto setFanStatusEnteredWaitingRoom() {
+    public static FanStatusDto setFanStatusEnteredWaitingRoom(String firstArtistUuid, String firstArtistName, int order) {
         return FanStatusDto.builder()
+                .order(order)
+                .nextArtistUuid(firstArtistUuid)
+                .nextArtistName(firstArtistName)
                 .currentStatus(FanStatus.WAITING_ROOM)
                 .build();
 

@@ -37,7 +37,12 @@ public class VideoSessionServiceImpl implements VideoSessionService {
     @Override
     public Optional<VideoSessionDto> getVideoSession(Long eventId, String artistUuid) {
         String key = RedisKeyGenerator.generateVideoSessionKey(eventId, artistUuid);
-        Map<Object, Object> sessionData = redisHandler.getHash(key);
+        return getVideoSession(key);
+    }
+
+    @Override
+    public Optional<VideoSessionDto> getVideoSession(String videoSessionKey) {
+        Map<Object, Object> sessionData = redisHandler.getHash(videoSessionKey);
 
         if(sessionData == null || sessionData.isEmpty()) {
             return Optional.empty();
@@ -45,6 +50,7 @@ public class VideoSessionServiceImpl implements VideoSessionService {
         VideoSessionDto dto = objectMapper.convertValue(sessionData, VideoSessionDto.class);
         return Optional.of(dto);
     }
+
 
     /**
      * 팬 입장 시 상태 변경
@@ -58,7 +64,7 @@ public class VideoSessionServiceImpl implements VideoSessionService {
     @Override
     public void updateVideoSessionStatusEnteredFan(String key, String fanUuid, String connectionId) {
         redisHandler.putHashField(key, "status", SessionStatus.ACTIVE);
-        redisHandler.putHashField(key, "fanUuid", fanUuid);
+        redisHandler.putHashField(key, "currentFanUuid", fanUuid);
         redisHandler.putHashField(key, "connectionId", connectionId);
         log.info("Video session status updated for session {}, fan {} to: {}", key, fanUuid, SessionStatus.ACTIVE);
     }
@@ -75,14 +81,24 @@ public class VideoSessionServiceImpl implements VideoSessionService {
     @Override
     public void updateVideoSessionStatusOutFan(String key) {
         redisHandler.putHashField(key, "status", SessionStatus.WAITING);
-        redisHandler.putHashField(key, "fanUuid", null);
+        redisHandler.putHashField(key, "currentFanUuid", null);
+    }
+
+    @Override
+    public void updateVideoSessionStatus(Long eventId, String artistUuid, SessionStatus status) {
+        String key = RedisKeyGenerator.generateVideoSessionKey(eventId, artistUuid);
+        redisHandler.putHashField(key, "status", status);
     }
 
     @Override
     public Boolean deleteVideoSession(Long eventId, String artistUuid) {
         String key = RedisKeyGenerator.generateVideoSessionKey(eventId, artistUuid);
+        return deleteVideoSession(key);
+    }
+    @Override
+    public Boolean deleteVideoSession(String key) {
         Boolean deleted = redisHandler.delete(key);
-        log.info("Video session deleted for event {}, artist {}, deleted : {}", eventId, artistUuid, deleted);
+        log.info("Video session deleted for session Id : {}, deleted : {}", key, deleted);
         return deleted;
     }
 }

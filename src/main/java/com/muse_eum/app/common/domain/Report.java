@@ -12,7 +12,6 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "reports")
 @Getter
-@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
@@ -30,7 +29,7 @@ public class Report {
     private Long videoRecordingsId;
 
     @CreatedDate
-    @Column(name = "reported_at", nullable = false)
+    @Column(name = "reported_at")
     private LocalDateTime reportedAt;
 
     @Column(name = "is_checked", nullable = false)

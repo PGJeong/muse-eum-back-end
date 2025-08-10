@@ -44,8 +44,26 @@ public class FanStatusServiceImpl implements FanStatusService {
     public void updateFanOnlyStatus(String fanUuid, String newStatus) {
         String key = RedisKeyGenerator.generateFanStatusKey(fanUuid);
         // Redis Hash에서 'current_status' 필드만 업데이트
-        redisHandler.putHashField(key, "current_status", newStatus);
+        redisHandler.putHashField(key, "currentStatus", newStatus);
         log.info("Fan {} current status updated to: {}", fanUuid, newStatus);
+
+    }
+
+    @Override
+    public void updateFanOnlyConnection(String fanUuid, String connectionId, String connectionToken) {
+        String key = RedisKeyGenerator.generateFanStatusKey(fanUuid);
+        redisHandler.putHashField(key, "connectionId", connectionId);
+        redisHandler.putHashField(key, "connectionToken", connectionToken);
+        log.info("Fan {} current connection id updated to: {}", fanUuid, connectionId);
+    }
+
+    @Override
+    public void updateFanEnteredSession(String fanUuid, String currentArtistUuid, String currentArtistName, String nextArtistUuid, String nextArtistName) {
+        String key = RedisKeyGenerator.generateFanStatusKey(fanUuid);
+        redisHandler.putHashField(key, "currentArtistUuid", currentArtistUuid);
+        redisHandler.putHashField(key, "currentArtistName", currentArtistName);
+        redisHandler.putHashField(key, "nextArtistUuid", nextArtistUuid);
+        redisHandler.putHashField(key, "nextArtistName", nextArtistName);
 
     }
 

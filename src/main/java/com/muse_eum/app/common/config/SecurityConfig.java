@@ -74,7 +74,12 @@ public class SecurityConfig {
                                 "/api/v1/auth/**",
                                 "/api/v1/test/**",
                                 "/api/v1/events",
+<<<<<<< HEAD
                                 "/ws-chat/**"
+=======
+                                "/api/v1/events/{eventId}",
+                                "/api/v1/events/{eventId}/artists"
+>>>>>>> 24c5956ae35216a335ce3c8f357419a4ac261a9a
                         ).permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll() // Preflight 허용(OPTIONS 요청 허용)
                         .requestMatchers("/fan/**").hasRole("FAN")

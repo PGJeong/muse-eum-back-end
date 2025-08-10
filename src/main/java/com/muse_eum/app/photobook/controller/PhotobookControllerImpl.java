@@ -14,6 +14,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
@@ -30,14 +31,14 @@ public class PhotobookControllerImpl implements PhotobookController {
     private final PhotobookService photobookService;
 
     @Override
-    @Operation(summary = "포토북 생성")
-    @PostMapping("/events/{eventId}")
-    public BaseResponse<Long> createPhotobook(
+    @PreAuthorize("hasAnyRole('FAN')")
+    @Operation(summary = "이벤트로 포토북 조회")
+    @GetMapping("/events/{eventId}")
+    public BaseResponse<Long> getPhotobookByEventId(
             @PathVariable Long eventId,
             @AuthenticationPrincipal CustomUserDetails userDetails
     ) {
-        Long photobookId = photobookService.createPhotobook(eventId, userDetails.getUuid());
-        return new BaseResponse<>(photobookId);
+        return new BaseResponse<>(photobookService.getPhotobookByEventId(eventId));
     }
 
     @Override
@@ -52,7 +53,7 @@ public class PhotobookControllerImpl implements PhotobookController {
     }
 
     @Override
-    @Operation(summary = "포토북 최신순, 오래된 순 페에지 조회")
+    @Operation(summary = "포토북 최신순, 오래된 순 페이지 조회")
     @GetMapping("/page")
     public BaseResponse<CursorPage<PhotobookResponseVo>> getPhotobookByPage(
             @AuthenticationPrincipal CustomUserDetails userDetails,

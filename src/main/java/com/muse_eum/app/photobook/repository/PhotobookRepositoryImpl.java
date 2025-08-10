@@ -3,14 +3,12 @@ package com.muse_eum.app.photobook.repository;
 import com.muse_eum.app.common.domain.QEvent;
 import com.muse_eum.app.common.domain.QLivePhoto;
 import com.muse_eum.app.common.domain.QPhotobook;
-import com.muse_eum.app.common.domain.QSmileDetectionImage;
-import com.muse_eum.app.common.domain.QSmileSelection;
+import com.muse_eum.app.common.domain.QSmileDetectionFinal;
 import com.muse_eum.app.common.domain.QUser;
 import com.muse_eum.app.common.utils.CursorPage;
 import com.muse_eum.app.photobook.dto.out.LivePhotoResponseDto;
 import com.muse_eum.app.photobook.dto.out.PhotobookResponseDto;
-import com.muse_eum.app.photobook.dto.out.SmilePhotoFinalResponseDto;
-import com.muse_eum.app.photobook.dto.out.SmilePhotoResponseDto;
+import com.muse_eum.app.photobook.dto.out.SmileDetectionFinalResponseDto;
 import com.querydsl.core.BooleanBuilder;
 import com.querydsl.core.types.Projections;
 import com.querydsl.jpa.impl.JPAQueryFactory;
@@ -29,7 +27,7 @@ public class PhotobookRepositoryImpl implements PhotobookRepositoryCustom {
     private static final QEvent event = QEvent.event;
     private static final QUser user = QUser.user;
     private static final QLivePhoto livePhoto = QLivePhoto.livePhoto;
-    private static final QSmileSelection smileSelection = QSmileSelection.smileSelection;
+    private static final QSmileDetectionFinal smileDetectionFinal = QSmileDetectionFinal.smileDetectionFinal;
     private static final int DEFAULT_PAGE_SIZE = 10;
     private static final int DEFAULT_PAGE_NUMBER = 0;
 
@@ -68,29 +66,29 @@ public class PhotobookRepositoryImpl implements PhotobookRepositoryCustom {
     }
 
     @Override
-    public List<SmilePhotoFinalResponseDto> findSmileFinalPhoto(Long photobookId, String artistUuid) {
+    public List<SmileDetectionFinalResponseDto> findSmileFinalPhoto(Long photobookId, String artistUuid) {
         BooleanBuilder builder = new BooleanBuilder();
-        builder.and(smileSelection.photobookId.eq(photobookId));
+        builder.and(smileDetectionFinal.photobookId.eq(photobookId));
         if (artistUuid != null && !artistUuid.isBlank()) {
-            builder.and(smileSelection.artistUuid.eq(artistUuid));
+            builder.and(smileDetectionFinal.artistUuid.eq(artistUuid));
         }
 
         return queryFactory
-                .select(Projections.constructor(SmilePhotoFinalResponseDto.class,
-                        smileSelection.finalImageUrl, smileSelection.artistUuid, user.name))
-                .from(smileSelection)
-                .join(user).on(smileSelection.artistUuid.eq(user.uuid))
+                .select(Projections.constructor(SmileDetectionFinalResponseDto.class,
+                        smileDetectionFinal.finalImageUrl, smileDetectionFinal.artistUuid, user.name))
+                .from(smileDetectionFinal)
+                .join(user).on(smileDetectionFinal.artistUuid.eq(user.uuid))
                 .where(builder)
                 .fetch();
     }
 
     @Override
     public CursorPage<PhotobookResponseDto> getPhotobookByPage(
-            String keyword, String sortBy, Long lastId,
+            String uuid, String keyword, String sortBy, Long lastId,
             Integer pageSize, Integer pageNo
     ) {
         BooleanBuilder builder = new BooleanBuilder();
-
+        builder.and(photobook.fanUuid.eq(uuid));
         Optional.ofNullable(keyword)
                 .ifPresent(word -> builder.and(event.name.containsIgnoreCase(keyword)));
         if (sortBy.equals("latest")) {
@@ -110,7 +108,7 @@ public class PhotobookRepositoryImpl implements PhotobookRepositoryCustom {
 
         List<PhotobookResponseDto> photobooks = queryFactory
                 .select(Projections.constructor(PhotobookResponseDto.class,
-                        photobook.id, photobook.eventId, event.name))
+                        photobook.id, photobook.eventId, event.name, event.imageUrl))
                 .from(photobook)
                 .join(event).on(photobook.eventId.eq(event.id))
                 .where(builder)
@@ -118,7 +116,7 @@ public class PhotobookRepositoryImpl implements PhotobookRepositoryCustom {
                         ? photobook.id.desc()
                         : photobook.id.asc())
                 .offset(offset)
-                .limit(currentPageSize+1)
+                .limit(currentPageSize + 1)
                 .fetch();
 
         // 다음 페이지의 커서 처리 및 hasNext 여부 판단
@@ -130,6 +128,6 @@ public class PhotobookRepositoryImpl implements PhotobookRepositoryCustom {
             nextCursor = photobooks.get(photobooks.size() - 1).getPhotobookId();  // 마지막 항목의 ID를 커서로 설정
         }
 
-        return new CursorPage<>(photobooks,  nextCursor, hasNext, pageSize, pageNo);
+        return new CursorPage<>(photobooks, nextCursor, hasNext, pageSize, pageNo);
     }
 }

@@ -6,7 +6,6 @@ import lombok.*;
 @Entity
 @Table(name = "event_artists")
 @Getter
-@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder

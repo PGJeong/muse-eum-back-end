@@ -1,0 +1,11 @@
+package com.muse_eum.app.common.openvidu.service;
+
+import com.muse_eum.app.common.openvidu.dto.OpenViduWebhookDto;
+
+public interface OpenViduWebhookService {
+    public void handleParticipantJoin(OpenViduWebhookDto payload);// participantJoin
+
+    public void handleParticipantLeft(OpenViduWebhookDto payload, Long eventId, String artistUuid); // particitLeft
+
+    public void handleSessionDestroyed(OpenViduWebhookDto payload); // sessionDestroyed
+}
