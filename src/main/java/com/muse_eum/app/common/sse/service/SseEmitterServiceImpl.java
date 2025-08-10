@@ -5,6 +5,7 @@ import com.muse_eum.app.common.enums.UserType;
 import com.muse_eum.app.common.sse.dto.EmitterWrapper;
 import com.muse_eum.app.common.sse.dto.EventPayload;
 import com.muse_eum.app.common.sse.repository.EmitterRepository;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -19,11 +20,20 @@ public class SseEmitterServiceImpl implements SseEmitterService{
 
     private final EmitterRepository emitterRepository;
 
-    private static final Long DEFAULT_TIMEOUT = 60L * 1000 * 60 * 3; // 3시간
+//    private static final Long DEFAULT_TIMEOUT = 60L * 1000 * 60 * 3; // 3시간
 
     @Override
-    public SseEmitter subscribe(Long eventId, String userUuid, UserType userType) {
+    public SseEmitter subscribe(Long eventId, String userUuid, UserType userType, HttpServletResponse response) {
         String id = generateSseEmitterId(eventId, userUuid);
+        log.info("=== SSE 구독 시작 ===");
+        log.info("eventId: {}, userUuid: {}, generatedId: {}", eventId, userUuid, id);
+
+        // 압축 방지 헤더 추가
+        response.setHeader("Cache-Control", "no-cache");
+        response.setHeader("Connection", "keep-alive");
+        response.setHeader("Content-Encoding", "identity"); // 압축 방지
+        response.setHeader("X-Accel-Buffering", "no"); // nginx 버퍼링 방지
+
         // 기존에 연결된 sse-emitter가 있다면 삭제
         EmitterWrapper old = emitterRepository.findById(id);
         if (old != null) {
@@ -36,37 +46,34 @@ public class SseEmitterServiceImpl implements SseEmitterService{
         }
 
         // 새로운 sseEmitter 생성 / 레포지토리에 저장
-        SseEmitter emitter = new SseEmitter(DEFAULT_TIMEOUT);
+        SseEmitter emitter = new SseEmitter(0L);
         emitterRepository.save(id, emitter, userType);
 
-        // sseEmitter의 완료(onCompletion) 및 타이움아웃(Timeout)시 해당 emitter를 삭제하는 콜백
-//        emitter.onCompletion(() -> emitterRepository.deleteById(id));
-//        emitter.onTimeout(() -> emitterRepository.deleteById(id));
-
-
+        // 나머지 코드는 그대로...
         emitter.onCompletion(() -> {
-            log.info("SSE 연결 완료됨: {}", id);
+            log.info("🔴 SSE 연결 완료됨: {}", id);
             emitterRepository.deleteById(id);
         });
 
         emitter.onTimeout(() -> {
-            log.warn("SSE 연결 타임아웃: {}", id);
+            log.warn("🔴 SSE 연결 타임아웃: {}", id);
             emitterRepository.deleteById(id);
         });
 
-        // 에러 콜백 추가
         emitter.onError(throwable -> {
-            log.error("SSE 연결 에러 발생: {}, 에러: {}", id, throwable.getMessage());
+            log.error("🔴 SSE 연결 에러 발생: {}, 에러: {}", id, throwable.getMessage());
             emitterRepository.deleteById(id);
         });
 
         try {
-            // 클라이언트에게 구독 이벤트 전송
             sendToClient(id, "subscribe event, id : " + id, "SSE connected");
+            log.info("✅ SSE 구독 완료");
         } catch (Exception e) {
+            log.error("❌ 초기 메시지 전송 실패: {}", e.getMessage());
             emitterRepository.deleteById(id);
             throw e;
         }
+
         log.info("SSE 연결 생성 완료: {}", id);
         return emitter;
     }
@@ -74,23 +81,52 @@ public class SseEmitterServiceImpl implements SseEmitterService{
     @Override
     public void sendNextArtistToken(Long eventId, String fanUuid,String token) {
         String id = generateSseEmitterId(eventId, fanUuid);
-        EmitterWrapper wrapper = emitterRepository.findById(id);
-        if(wrapper != null && wrapper.getUserType() == UserType.FAN) {
-            EventPayload payload = EventPayload.builder()
-                    .type(SseEventType.NEXT_ARTIST_TOKEN)
-                    .data(token)
-                    .build();
-            try {
-                sendToClient(id, "NEXT_ARTIST_TOKEN", payload);
-                log.info("[SSE_Emitter_Service : SendNextArtistToken] sse 팬에게 다음 아티스트 세션 토큰 전달 완료~ data: {}", payload.getData());
+        log.info("=== 토큰 전송 시작 ===");
+        log.info("eventId: {}, fanUuid: {}, generatedId: {}", eventId, fanUuid, id);
+        log.info("현재 저장된 emitter 수: {}", emitterRepository.getAllEmitterCount()); // 이 메서드 추가 필요
 
+
+        EmitterWrapper wrapper = emitterRepository.findById(id);
+        log.info("wrapper 존재: {}", wrapper != null);
+
+        if (wrapper != null) {
+            log.info("wrapper userType: {}", wrapper.getUserType());
+
+            // 🔥 emitter 상태 체크
+            try {
+                wrapper.getEmitter().send(SseEmitter.event()
+                        .name("test")
+                        .data("connection_test"));
+                log.info("emitter 상태 정상 - 테스트 메시지 전송 성공");
             } catch (Exception e) {
-                log.warn("[SSE_Emitter_Service : SendNextArtistToken]SSE first send failed: {}", e.getMessage());
+                log.error("emitter 상태 이상 - 테스트 메시지 전송 실패: {}", e.getMessage());
                 emitterRepository.deleteById(id);
+                return;
+            }
+
+            if (wrapper.getUserType() == UserType.FAN) {
+                EventPayload payload = EventPayload.builder()
+                        .type(SseEventType.NEXT_ARTIST_TOKEN)
+                        .data(token)
+                        .build();
+
+                try {
+                    sendToClient(id, "NEXT_ARTIST_TOKEN", payload);
+                    log.info("✅ 토큰 전송 성공!");
+                } catch (Exception e) {
+                    log.error("❌ 토큰 전송 실패: {}", e.getMessage());
+                    emitterRepository.deleteById(id);
+                }
+            } else {
+                log.debug("FAN 타입이 아니라서 전송 안 함");
             }
         } else {
-            log.debug("[SSE_Emitter_Service : SendNextArtistToken]FAN 타입이 아니라서 전송 안 함: {}", id);
+            log.error("❌ wrapper가 null - emitter가 존재하지 않음");
+
+            // 🔥 모든 저장된 emitter ID 출력
+            emitterRepository.logAllEmitterIds(); // 이 메서드도 추가 필요
         }
+        log.info("=== 토큰 전송 종료 ===");
     }
     /**
      * sseEmitter를 통해 클라이언트에게 이벤트 전송

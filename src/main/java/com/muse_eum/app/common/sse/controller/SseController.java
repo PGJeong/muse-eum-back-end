@@ -13,6 +13,7 @@ import com.muse_eum.app.common.sse.service.SseEmitterService;
 import io.jsonwebtoken.Claims;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;
+import java.util.Enumeration;
 
 @RestController
 @RequiredArgsConstructor
@@ -29,26 +31,33 @@ import java.io.IOException;
 @Slf4j
 public class SseController {
     private final SseEmitterService sseEmitterService;
-    private final UserRepository userRepository;
-    private final JwtTokenProvider jwtTokenProvider; // 이 부분 추가
-    
+    private final JwtTokenProvider jwtTokenProvider;
+
     @Operation(summary = "SSE 구독 요청")
     @GetMapping(value = "/subscribe/events/{eventId}", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter subscribe(@PathVariable Long eventId,
-                                HttpServletRequest request
-
-//            , @AuthenticationPrincipal CustomUserDetails user
-    ) {
-        // 인증 실패 시 바로 401 던지게 (HTML 반환 금지)
-//        if (user == null) throw new BaseException(BaseResponseStatus.NO_ACCESS_AUTHORITY);
+                                HttpServletRequest request,
+                                HttpServletResponse response) {
         String token = resolveTokenFromRequest(request);
-        CustomUserDetails user = getUserDetailsFromToken(token);
+        // 🔥 모든 헤더 로깅
+//        log.info("=== 요청 헤더 분석 ===");
+//        log.info("Remote Addr: {}", request.getRemoteAddr());
+//        log.info("Remote Host: {}", request.getRemoteHost());
+//        log.info("Request URL: {}", request.getRequestURL());
 
-//        SseEmitter emitter = new SseEmitter(0L);
+        Enumeration<String> headerNames = request.getHeaderNames();
+        while (headerNames.hasMoreElements()) {
+            String headerName = headerNames.nextElement();
+            String headerValue = request.getHeader(headerName);
+            log.info("Header: {} = {}", headerName, headerValue);
+        }
+        log.info("========================");
 
-        String userUuid = user.getUuid();
-        UserType userType = user.getType();
-        return sseEmitterService.subscribe(eventId, userUuid, userType);
+        // 🔥 핵심 개선: DB 조회 없이 토큰에서 직접 정보 추출
+        String userUuid = extractUuidFromToken(token);
+        UserType userType = extractUserTypeFromToken(token);
+
+        return sseEmitterService.subscribe(eventId, userUuid, userType, response);
     }
 
     private String resolveTokenFromRequest(HttpServletRequest request) {
@@ -61,41 +70,45 @@ public class SseController {
         }
     }
 
-    // 토큰에서 사용자 정보 추출하는 헬퍼 메서드
-    private CustomUserDetails getUserDetailsFromToken(String token) {
+    // DB 조회 없이 토큰에서 UUID 추출
+    private String extractUuidFromToken(String token) {
         if (token == null) {
-            return null;
-        }
-        try {
-            // Claims에서 사용자 정보 추출
-            Claims claims = jwtTokenProvider.getClaims(token);
-
-            String uuid = claims.get("uuid", String.class);
-            String roleStr = claims.get("role", String.class);
-            UserType userType = UserType.valueOf(roleStr);
-
-            // UUID로 사용자 조회
-            User user = userRepository.findByUuid(uuid)
-                    .orElse(null);
-
-            if (user != null) {
-                return new CustomUserDetails(user);
-            }
-        } catch (Exception e) {
-            // 토큰 파싱 실패 시 null 반환
-            log.error("[sse controller] 토큰 파싱 중 실패. ");
             throw new BaseException(BaseResponseStatus.NO_ACCESS_AUTHORITY);
         }
-        return null;
+
+        try {
+            Claims claims = jwtTokenProvider.getClaims(token);
+            String uuid = claims.get("uuid", String.class);
+
+            if (uuid == null) {
+                throw new BaseException(BaseResponseStatus.NO_ACCESS_AUTHORITY);
+            }
+
+            return uuid;
+        } catch (BaseException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("[sse controller] 토큰에서 UUID 추출 실패: {}", e.getMessage());
+            throw new BaseException(BaseResponseStatus.NO_ACCESS_AUTHORITY);
+        }
     }
 
-    // 클라이언트가 서버에게 "~~이벤트를 다른 클라이언트(구독 중인 클라이언트)에게 보내주세요" 라고 요청하는 기능
-//    @PostMapping("/broadcast/{userUuid}")
-//    public void broadcast(@AuthenticationPrincipal CustomUserDetails user, @RequestBody EventPayload eventPayload) {
-//        String userUuid = user.getUuid();
-//        sseEmitterService.broadcast(userUuid, eventPayload);
-//    }
+    // DB 조회 없이 토큰에서 UserType 추출
+    private UserType extractUserTypeFromToken(String token) {
+        try {
+            Claims claims = jwtTokenProvider.getClaims(token);
+            String roleStr = claims.get("role", String.class);
 
+            if (roleStr == null) {
+                throw new BaseException(BaseResponseStatus.NO_ACCESS_AUTHORITY);
+            }
 
-
+            return UserType.valueOf(roleStr);
+        } catch (BaseException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("[sse controller] 토큰에서 UserType 추출 실패: {}", e.getMessage());
+            throw new BaseException(BaseResponseStatus.NO_ACCESS_AUTHORITY);
+        }
+    }
 }
