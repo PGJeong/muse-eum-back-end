@@ -182,41 +182,24 @@ public class OpenviduWebhookServiceImpl implements OpenViduWebhookService{
 
         // 타이머 정리
         videoSessionScheduler.cancelAllTasksForSession(sessionId);
+//
+        log.info("[Session Destroyed] 세션 종료 처리: sessionId={}", sessionId);
 
-        // 2) 세션 정보 먼저 조회해서 eventId/artistUuid 확보
-        Optional<VideoSessionDto> opt = videoSessionService.getVideoSession(sessionId);
+        try {
+            //대기실 세션인 경우
+            if(sessionId.startsWith(WAITINGROOM_SESSION_PREFIX)){
+                waitingRoomQueueService.deleteWaitingRoomQueue(sessionId);
+                log.info("[Session Destroyed] 대기실 세션 정리 완료: {}", sessionId);
+            } else {
+                videoSessionService.deleteVideoSession(sessionId);
+                meetingRoomQueueService.deleteArtistQueue(sessionId);
+            }
 
-        // 3) 아티스트 세션인 경우: 올바른 키로 큐 삭제
-        opt.ifPresent(vs -> {
-            meetingRoomQueueService.deleteArtistQueue(vs.getEventId(), vs.getArtistUuid());
-        });
+            log.info("[Session Destroyed] 세션 정리 완료: sessionId={}", sessionId);
 
-        // 4) 세션 삭제는 마지막에
-        videoSessionService.deleteVideoSession(sessionId);
-
-        // 5) 대기실 세션이면: eventId로 대기실 큐 삭제 (sessionId 말고!)
-        if (sessionId.startsWith("waiting_room_session")) {
-            Long eventId = /* sessionId에서 eventId 추출 or 다른 저장소에서 조회 */;
-            waitingRoomQueueService.deleteWaitingRoomQueue(eventId);
+        } catch (Exception e) {
+            log.error("[Session Destroyed] 세션 정리 실패: sessionId={}, error={}", sessionId, e.getMessage(), e);
         }
-//
-//        log.info("[Session Destroyed] 세션 종료 처리: sessionId={}", sessionId);
-//
-//        try {
-//            videoSessionService.deleteVideoSession(sessionId);
-//            meetingRoomQueueService.deleteArtistQueue(sessionId);
-//
-//            //대기실 세션인 경우
-//            if(sessionId.startsWith(WAITINGROOM_SESSION_PREFIX)){
-//                waitingRoomQueueService.deleteWaitingRoomQueue(sessionId);
-//                log.info("[Session Destroyed] 대기실 세션 정리 완료: {}", sessionId);
-//            }
-//
-//            log.info("[Session Destroyed] 세션 정리 완료: sessionId={}", sessionId);
-//
-//        } catch (Exception e) {
-//            log.error("[Session Destroyed] 세션 정리 실패: sessionId={}, error={}", sessionId, e.getMessage(), e);
-//        }
 
     }
 
