@@ -18,7 +18,7 @@ public class EventStatusScheduler {
     private final EventRepository eventRepository;
 
     @Transactional
-    @Scheduled(fixedRate = 60 * 1000)
+    @Scheduled(fixedRate = 60 * 60 * 1000)
     public void updateEventStatus() {
         LocalDateTime now = LocalDateTime.now();
 

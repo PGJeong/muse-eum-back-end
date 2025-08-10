@@ -22,7 +22,7 @@ import java.util.Optional;
 @Slf4j
 @RequiredArgsConstructor
 public class OpenviduWebhookServiceImpl implements OpenViduWebhookService{
-//    private final OpenViduClient openViduClient;
+    private final OpenViduClient openViduClient;
     private final VideoSessionService videoSessionService;
     private final VideoSessionIdListService videoSessionIdListService;
     private final MeetingRoomQueueService meetingRoomQueueService;
@@ -30,8 +30,8 @@ public class OpenviduWebhookServiceImpl implements OpenViduWebhookService{
     private final FanStatusService fanStatusService;
     private final ObjectMapper objectMapper;
 
-    private final int DEFAULT_CALLTIME = 90;
-    private final int DEFAULT_BREAKTIME = 10;
+    private final int DEFAULT_CALLTIME = 300;
+    private final int DEFAULT_BREAKTIME = 3;
     public final VideoSessionScheduler videoSessionScheduler;
 
 
@@ -45,10 +45,14 @@ public class OpenviduWebhookServiceImpl implements OpenViduWebhookService{
      */
     @Override
     public void handleParticipantJoin(OpenViduWebhookDto payload) {
-        String sessionId = payload.getSession().getCustomSessionId();
-        if(sessionId == null) {
+        // 🔒 Null Safety 강화
+        if(payload.getSession() == null || payload.getSession().getCustomSessionId() == null) {
+            log.warn("[Openvidu JOIN] Session 정보가 없음: {}", payload);
             return;
         }
+
+        String sessionId = payload.getSession().getCustomSessionId();
+        log.info("[Openvidu JOIN] 참가자 입장 처리 시작: sessionId={}", sessionId);
 
         //대기실 세션인 경우 넘어간다.
         if(sessionId.startsWith(WAITINGROOM_SESSION_PREFIX)){
@@ -62,6 +66,12 @@ public class OpenviduWebhookServiceImpl implements OpenViduWebhookService{
                     log.error("[Openvidu JOIN] openvidu participantJoin 시 해당 아티스트 영상통화 세션이 존재하지 않음: SESSION_ID: {}", sessionId);
                     throw new BaseException(BaseResponseStatus.NO_EXIST_SESSION);
                 });
+
+        // 🔒 Connection Null Check 추가
+        if(payload.getConnection() == null) {
+            log.warn("[Openvidu JOIN] Connection 정보가 없음: sessionId={}", sessionId);
+            return;
+        }
 
         // serverData(Json 문자열) 파싱
         String serverData = payload.getConnection().getServerData();
@@ -99,9 +109,26 @@ public class OpenviduWebhookServiceImpl implements OpenViduWebhookService{
         ChangeFanStatusParticipantVideoSession(sessionId, session, fanUuid);
         log.info("[Openvidu JOIN] 비디오 세션 상태 변경 {} → {}", fanUuid, sessionId);
 
+        // 통화 녹화 시작 - recording start!
+//        try {
+//            String recordingName = String.format("session_%s_%s", sessionId, System.currentTimeMillis());
+//            openViduClient.startRecording(sessionId, recordingName)
+//                    .doOnSuccess(recording -> {
+//                        log.info("[RECORDING] 녹화 시작 성공: sessionId={}, recordingId={}", sessionId, recording.getId());
+//                        // Redis에 recordingId 저장 (종료시 사용)
+//                        videoSessionService.updateRecordingId(sessionId, recording.getId());
+//                    })
+//                    .doOnError(error -> log.error("[RECORDING] 녹화 시작 실패: sessionId={}, error={}", sessionId, error.getMessage()))
+//                    .subscribe(); // 비동기로 실행
+//        } catch (Exception ex) {
+//            log.error("[RECORDING] 녹화 시작 예외: sessionId={}, error={}", sessionId, ex.getMessage());
+//        }
+
+
+
         // 통화 종료 스케줄링 (예외 방어)
         try {
-            videoSessionScheduler.scheduleCallTimeEnd(sessionId, DEFAULT_CALLTIME, DEFAULT_BREAKTIME);
+            videoSessionScheduler.scheduleCallTimeEnd(sessionId, fanUuid, DEFAULT_CALLTIME, DEFAULT_BREAKTIME);
         } catch (Exception ex) {
             log.error("[OpenVidu JOIN] 스케줄러 실행 실패: sessionId={}, err={}", sessionId, ex.getMessage(), ex);
             throw new BaseException(BaseResponseStatus.SCHEDULE_ERROR);
@@ -109,23 +136,87 @@ public class OpenviduWebhookServiceImpl implements OpenViduWebhookService{
     }
 
     @Override
-    public void handleParticipantLeft(OpenViduWebhookDto payload, Long eventId, String artistUuid) {
+    public void handleParticipantLeft(OpenViduWebhookDto payload) {
+// 🔒 Null Safety 추가
+        if(payload.getSession() == null || payload.getSession().getCustomSessionId() == null) {
+            log.warn("[Participant Left] Session 정보가 없음: {}", payload);
+            return;
+        }
+
+        if(payload.getConnection() == null) {
+            log.warn("[Participant Left] Connection 정보가 없음: {}", payload);
+            return;
+        }
+
+        String sessionId = payload.getSession().getCustomSessionId();
+        String connectionId = payload.getConnection().getConnectionId();
+
+        // FAN이면 그 팬의 90초 타이머만 취소 (스케줄러 API 사용)
+        if (isFan(payload)) {
+            String fanUuid = extractFanUuid(payload);
+            if (fanUuid != null) {
+                videoSessionScheduler.cancelCallTimer(sessionId, fanUuid);
+            }
+        }
+
+
+        log.info("[Participant Left] 참가자 퇴장: sessionId={}, connectionId={}", sessionId, connectionId);
 
     }
 
     @Override
     public void handleSessionDestroyed(OpenViduWebhookDto payload) {
-        String sessionId = payload.getSession().getCustomSessionId();
-        if(sessionId == null) {
+        // 🚨 중요: sessionDestroyed에서는 session 정보가 없을 수 있음
+        String sessionId = null;
+
+        // sessionId 추출 시도 (여러 방법으로)
+        if (payload.getSession() != null && payload.getSession().getCustomSessionId() != null) {
+            sessionId = payload.getSession().getCustomSessionId();
+        } else if (payload.getSessionId() != null) {
+            // OpenViduWebhookDto에 직접 sessionId 필드가 있다면
+            sessionId = payload.getSessionId();
+        } else {
+            log.error("[Session Destroyed] sessionId를 찾을 수 없음: {}", payload);
             return;
         }
-        videoSessionService.deleteVideoSession(sessionId);
-        meetingRoomQueueService.deleteArtistQueue(sessionId);
 
-        //대기실 세션인 경우 넘어간다.
-        if(sessionId.startsWith(WAITINGROOM_SESSION_PREFIX)){
-           waitingRoomQueueService.deleteWaitingRoomQueue(sessionId);
+        // 타이머 정리
+        videoSessionScheduler.cancelAllTasksForSession(sessionId);
+
+        // 2) 세션 정보 먼저 조회해서 eventId/artistUuid 확보
+        Optional<VideoSessionDto> opt = videoSessionService.getVideoSession(sessionId);
+
+        // 3) 아티스트 세션인 경우: 올바른 키로 큐 삭제
+        opt.ifPresent(vs -> {
+            meetingRoomQueueService.deleteArtistQueue(vs.getEventId(), vs.getArtistUuid());
+        });
+
+        // 4) 세션 삭제는 마지막에
+        videoSessionService.deleteVideoSession(sessionId);
+
+        // 5) 대기실 세션이면: eventId로 대기실 큐 삭제 (sessionId 말고!)
+        if (sessionId.startsWith("waiting_room_session")) {
+            Long eventId = /* sessionId에서 eventId 추출 or 다른 저장소에서 조회 */;
+            waitingRoomQueueService.deleteWaitingRoomQueue(eventId);
         }
+//
+//        log.info("[Session Destroyed] 세션 종료 처리: sessionId={}", sessionId);
+//
+//        try {
+//            videoSessionService.deleteVideoSession(sessionId);
+//            meetingRoomQueueService.deleteArtistQueue(sessionId);
+//
+//            //대기실 세션인 경우
+//            if(sessionId.startsWith(WAITINGROOM_SESSION_PREFIX)){
+//                waitingRoomQueueService.deleteWaitingRoomQueue(sessionId);
+//                log.info("[Session Destroyed] 대기실 세션 정리 완료: {}", sessionId);
+//            }
+//
+//            log.info("[Session Destroyed] 세션 정리 완료: sessionId={}", sessionId);
+//
+//        } catch (Exception e) {
+//            log.error("[Session Destroyed] 세션 정리 실패: sessionId={}, error={}", sessionId, e.getMessage(), e);
+//        }
 
     }
 
@@ -148,6 +239,33 @@ public class OpenviduWebhookServiceImpl implements OpenViduWebhookService{
         } else {
             fanStatusService.updateFanEnteredSession(fanUuid, session.getArtistUuid(), session.getArtistName(), null, null);
             log.info("팬 입장 후 팬 상태 수정 완료, fanUuid: {}, currentArtist: {}, nextArtist: {}", fanUuid, session.getArtistName(), "null");
+        }
+    }
+
+
+    private boolean isFan(OpenViduWebhookDto payload) {
+        try {
+            String sd = Optional.ofNullable(payload.getConnection())
+                    .map(c -> c.getServerData()).orElse(null);
+            if (sd == null || sd.isBlank()) return false;
+            JsonNode node = objectMapper.readTree(sd);
+            return UserType.FAN.name().equals(node.path("serviceRole").asText(null));
+        } catch (Exception e) {
+            log.warn("[Webhook] serverData 판독 실패: {}", e.getMessage());
+            return false;
+        }
+    }
+
+    private String extractFanUuid(OpenViduWebhookDto payload) {
+        try {
+            String sd = Optional.ofNullable(payload.getConnection())
+                    .map(c -> c.getServerData()).orElse(null);
+            if (sd == null || sd.isBlank()) return null;
+            JsonNode node = objectMapper.readTree(sd);
+            return node.path("userUuid").asText(null);
+        } catch (Exception e) {
+            log.warn("[Webhook] fanUuid 추출 실패: {}", e.getMessage());
+            return null;
         }
     }
 }

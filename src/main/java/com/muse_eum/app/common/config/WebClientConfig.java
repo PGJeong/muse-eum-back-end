@@ -67,7 +67,7 @@ public class WebClientConfig {
     @Profile("prod")
     public HttpClient prodHttpClient() {
         return HttpClient.create()
-                .responseTimeout(Duration.ofSeconds(5));
+                .responseTimeout(Duration.ofSeconds(15));
     }
 
     /** Local/Dev: Allow self-signed certificates */

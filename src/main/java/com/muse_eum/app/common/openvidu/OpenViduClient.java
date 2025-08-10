@@ -150,9 +150,9 @@ public class OpenViduClient {
                 .bodyValue(body)
                 .retrieve()
                 .onStatus(HttpStatusCode::is4xxClientError, resp -> resp.bodyToMono(String.class)
-                        .map(msg -> new IllegalStateException("OV start 4xx: " + resp.statusCode() + " - " + msg)))
+                        .map(msg -> new IllegalStateException("OpenVidu start 4xx: " + resp.statusCode() + " - " + msg)))
                 .onStatus(HttpStatusCode::is5xxServerError, resp -> resp.bodyToMono(String.class)
-                        .map(msg -> new IllegalStateException("OV start 5xx: " + msg)))
+                        .map(msg -> new IllegalStateException("OpenVidu start 5xx: " + msg)))
 
                 .bodyToMono(RecordingResponseDto.class)
                 .retryWhen(Retry.backoff(3, Duration.ofMillis(200))  // 짧게 재시도 2~3회
@@ -165,6 +165,10 @@ public class OpenViduClient {
         return openViduWebClient.post()
                 .uri("/openvidu/api/recordings/stop/{id}", recordingId)
                 .retrieve()
+                .onStatus(HttpStatusCode::is4xxClientError, resp -> resp.bodyToMono(String.class)
+                        .map(msg -> new IllegalStateException("OpenVidu stop 4xx: " + resp.statusCode() + " - " + msg)))
+                .onStatus(HttpStatusCode::is5xxServerError, resp -> resp.bodyToMono(String.class)
+                        .map(msg -> new IllegalStateException("OpenVidu stop 5xx: " + msg)))
                 .bodyToMono(RecordingResponseDto.class)
                 .retryWhen(Retry.backoff(3, Duration.ofMillis(200))  // 짧게 재시도 2~3회
                         .filter(ex -> ex instanceof WebClientResponseException.ServiceUnavailable))

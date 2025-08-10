@@ -24,6 +24,7 @@ public class VideoSessionDto {
     private Long createdAt;
     private Long activeAt;
     private Integer remainingFanCnt;
+    private String recordingId;
 
     // Map으로 변환
     public Map<String, Object> toMap() {
@@ -38,6 +39,7 @@ public class VideoSessionDto {
         map.put("activeAt", activeAt);
         map.put("remainingFanCnt", remainingFanCnt);
         map.put("currentFanUuid", currentFanUuid);
+        map.put("recordingId", recordingId);
         return map;
     }
 }

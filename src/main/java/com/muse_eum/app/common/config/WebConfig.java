@@ -10,8 +10,8 @@ public class WebConfig implements WebMvcConfigurer {
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/**")
                 .allowedOrigins(
-                        "https://d318136ab22c.ngrok-free.app",
                         "http://localhost:5173",
+                        "https://museeum-test-server-20250810.loca.lt",
                         "https://i13e204.p.ssafy.io") // 특정 origin만 허용
                 .allowedMethods("*")
                 .allowedHeaders("*")

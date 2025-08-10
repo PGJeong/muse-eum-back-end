@@ -41,7 +41,7 @@ public class OpenViduWebhookController {
         switch (payload.getEvent()) {
             case "participantJoined" -> openViduWebhookService.handleParticipantJoin(payload);
             case "sessionDestroyed"  -> openViduWebhookService.handleSessionDestroyed(payload);
-//            case "participantLeft"   -> handleLeft(payload, eventId, artistUuid);
+            case "participantLeft"   -> openViduWebhookService.handleParticipantLeft(payload);
             default -> {}
         }
         return new BaseResponse<>();

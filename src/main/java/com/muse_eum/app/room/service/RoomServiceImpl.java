@@ -219,7 +219,6 @@ public class RoomServiceImpl implements RoomService {
                 // 세션이 존재하는지 먼저 확인
                 openViduClient.getSession(waitingRoomId);
             } catch (WebClientResponseException.NotFound e) {
-                // 세션이 존재하지 않으면 생성 시도
                 log.warn("OpenVidu 세션이 존재하지 않음, sessionId={}", waitingRoomId);
                 throw new BaseException(BaseResponseStatus.NO_EXIST_SESSION);
             }
@@ -247,7 +246,8 @@ public class RoomServiceImpl implements RoomService {
             FanStatusDto fanStatusDto = FanStatusDto.setFanStatusEnteredWaitingRoom(
                     firstVideoSession.getArtistUuid(),
                     firstVideoSession.getArtistName(),
-                    eventFan.getFanOrder()
+                    eventFan.getFanOrder(),
+                    connection.getConnectionId()
             );
             fanStatusService.updateFanStatus(fanUuid, fanStatusDto); // 팬 상태 변경
 
