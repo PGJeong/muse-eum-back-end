@@ -1,5 +1,7 @@
 package com.muse_eum.app.chat.config;
 
+import com.muse_eum.app.common.config.JwtHandshakeInterceptor;
+import com.muse_eum.app.common.config.JwtPrincipalHandshakeHandler;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;

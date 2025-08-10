@@ -1,4 +1,4 @@
-package com.muse_eum.app.chat.config;
+package com.muse_eum.app.common.config;
 
 import java.security.Principal;
 import java.util.Map;

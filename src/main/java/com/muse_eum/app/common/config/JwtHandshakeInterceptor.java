@@ -1,4 +1,4 @@
-package com.muse_eum.app.chat.config;
+package com.muse_eum.app.common.config;
 
 import com.muse_eum.app.auth.jwt.CustomUserDetails;
 import com.muse_eum.app.auth.jwt.JwtTokenProvider;
