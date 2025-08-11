@@ -89,6 +89,10 @@ public class VideoSessionServiceImpl implements VideoSessionService {
         String key = RedisKeyGenerator.generateVideoSessionKey(eventId, artistUuid);
         redisHandler.putHashField(key, "status", status);
     }
+//    @Override
+//    void updateVideoSessionRecordingId(String key, String recordingId) {
+//        redisHandler.putHashField(key, "recordingId", recordingId);
+//    }
 
     @Override
     public Boolean deleteVideoSession(Long eventId, String artistUuid) {
