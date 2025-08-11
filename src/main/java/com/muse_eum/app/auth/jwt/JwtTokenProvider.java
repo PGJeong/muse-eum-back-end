@@ -1,21 +1,30 @@
 package com.muse_eum.app.auth.jwt;
 
-import io.jsonwebtoken.*;
+import com.muse_eum.app.auth.service.CustomUserDetailsService;
+import com.muse_eum.app.common.enums.UserType;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.MalformedJwtException;
+import io.jsonwebtoken.SignatureAlgorithm;
+import io.jsonwebtoken.UnsupportedJwtException;
 import io.jsonwebtoken.security.Keys;
 import jakarta.annotation.PostConstruct;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.GrantedAuthority;
-
 import java.security.Key;
-import java.util.Date;
 import java.util.Collections;
+import java.util.Date;
 import java.util.List;
-
-import com.muse_eum.app.common.enums.UserType;
+import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 public class JwtTokenProvider {
 
     @Value("${jwt.secret-key}")
@@ -26,6 +35,8 @@ public class JwtTokenProvider {
 
     @Value("${jwt.refresh-expire-time}")
     private long refreshTokenValidityInMilliseconds;
+
+    private final CustomUserDetailsService customUserDetailsService;
 
     private Key secretKey;
 
@@ -96,5 +107,26 @@ public class JwtTokenProvider {
 
         // 단일 권한만 갖는 사용자에 대해 리스트로 래핑
         return Collections.singletonList(new SimpleGrantedAuthority(roleName));
+    }
+
+    // JWT 토큰을 파싱해 Authentication 객체로 변환
+    public Authentication getAuthentication(String token) {
+        /*
+        Authentication 객체: Spring Security 가 사용자의 인증 정보를 담는 기본 객체
+        - principal :	사용자 식별자 (우리는 uuid)
+        - credentials :	비밀번호 (우리는 필요X)
+        - authorities :	권한 목록 (예: [ROLE_FAN])
+         */
+
+        // 1. 토큰에서 Claims 추출
+        Claims claims = getClaims(token);
+
+        // 2. 클레임에서 사용자 UUID 꺼내기
+        String uuid = claims.get("uuid", String.class);
+
+        // 3. DB에서 UserDetails 로드
+        UserDetails userDetails = customUserDetailsService.loadUserByUuid(uuid);
+
+        return new UsernamePasswordAuthenticationToken(userDetails, token, userDetails.getAuthorities());
     }
 }
