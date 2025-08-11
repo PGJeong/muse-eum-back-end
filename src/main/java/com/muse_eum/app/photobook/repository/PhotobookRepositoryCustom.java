@@ -17,7 +17,6 @@ public interface PhotobookRepositoryCustom {
             String uuid,
             String keyword,
             String sortBy,
-            Long lastId,
             Integer pageSize,
             Integer page
     );
