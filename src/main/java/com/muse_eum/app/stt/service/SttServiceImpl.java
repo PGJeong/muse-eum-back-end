@@ -6,7 +6,10 @@ import com.muse_eum.app.common.redis.RedisKeyGenerator;
 import com.muse_eum.app.stt.repository.ConversationRecordRepository;
 import com.muse_eum.app.stt.dto.ConversationMessage;
 import java.util.ArrayList;
+import java.util.Base64;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.connection.stream.MapRecord;
@@ -29,17 +32,21 @@ public class SttServiceImpl implements SttService {
     public void enque(
             String speakerUuid,
             String sessionId,
-            String eventId,
+            Long eventId,
             String artistUuid,
             String fanUuid,
             byte[] audio
     ) {
-        MapRecord<String, >
-        String key = RedisKeyGenerator.generateSttKey(artistUuid, fanUuid);
-
-        List<Object> commonText = redisHandler.getList(key);
-
-        List<ConversationMessage> messages = new ArrayList<>();
+        MapRecord<String, Object, Object> record = MapRecord.create(STREAM_KEY, Map.of(
+                "speakerUuid", speakerUuid,
+                "sessionId", sessionId,
+                "eventId", eventId,
+                "artistUuid", artistUuid,
+                "fanUuid", fanUuid,
+                "audio", java.util.Base64.getEncoder().encodeToString(audio), //binary -> base24
+                "chunkId", String.valueOf(System.currentTimeMillis())
+        ));
+        redisTemplate.opsForStream().add(record);
 
     }
 }

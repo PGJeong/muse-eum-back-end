@@ -4,7 +4,7 @@ public interface SttService {
     void enque(
             String speakerUuid,
             String sessionId,
-            String eventId,
+            Long eventId,
             String artistUuid,
             String fanUuid,
             byte[] audio

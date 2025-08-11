@@ -4,6 +4,7 @@ import com.muse_eum.app.common.redis.dto.VideoSessionDto;
 import com.muse_eum.app.common.redis.service.VideoSessionService;
 import com.muse_eum.app.stt.service.CustomMultipartFile;
 import com.muse_eum.app.stt.service.OpenAIClientService;
+import com.muse_eum.app.stt.service.SttService;
 import java.nio.ByteBuffer;
 import java.security.Principal;
 import lombok.AllArgsConstructor;
@@ -21,6 +22,7 @@ public class AudioWebSocketHandler extends BinaryWebSocketHandler {
 
     private final VideoSessionService videoSessionService;
     private final OpenAIClientService openAIClientService;
+    private final SttService sttService;
 
     @Override
     protected void handleBinaryMessage(WebSocketSession session, BinaryMessage message) throws Exception {
@@ -36,7 +38,7 @@ public class AudioWebSocketHandler extends BinaryWebSocketHandler {
         String fanUuid = (String) session.getAttributes().get("fanUuid");
 
 //        String text = openAIClientService.createTranscription(audioFile);
-
+        sttService.enque(uuid, sessionId, eventId, artistUuid, fanUuid, audioData);
     }
 
     @Override //연결 성공 시 인증 정보 가져오기
