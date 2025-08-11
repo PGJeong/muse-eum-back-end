@@ -74,8 +74,14 @@ public class ScriptServiceImpl implements ScriptService {
 
     @Override
     public boolean getScriptExist(Long eventId, String artistUuid, String fanUuid) {
-        if (!eventArtistRepository.existsByEventIdAndArtistUuid(eventId, artistUuid)) {
-            throw new BaseException(BaseResponseStatus.NO_EXIST_SCRIPT);
+        Event event = eventRepository.findById(eventId)
+                .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_EVENT));
+        List<EventArtist> eventArtists = eventArtistRepository.findByEventId(eventId);
+        boolean hasArtist = eventArtists.stream()
+                .anyMatch(ea -> ea.getArtistUuid().equals(artistUuid));
+
+        if (!hasArtist) {
+            throw new BaseException(BaseResponseStatus.NO_EXIST_ARTIST);
         }
         return scriptRepository.existsByEventIdAndArtistUuid(eventId, artistUuid);
     }
