@@ -14,7 +14,7 @@ import com.muse_eum.app.common.repository.EventArtistRepository;
 import com.muse_eum.app.common.repository.EventFansRepository;
 import com.muse_eum.app.common.utils.CursorPage;
 import com.muse_eum.app.event.dto.in.ArtistEventRequestDto;
-import com.muse_eum.app.event.dto.in.FanEventRequestDto;
+import com.muse_eum.app.event.dto.in.FanEventInfoRequestDto;
 import com.muse_eum.app.event.dto.in.EventRequestDto;
 import com.muse_eum.app.event.dto.in.EventUpdateRequestDto;
 import com.muse_eum.app.event.dto.out.ArtistEventResponseDto;
@@ -26,10 +26,13 @@ import com.muse_eum.app.event.repository.EventRepositoryCustom;
 import com.muse_eum.app.photobook.service.PhotobookService;
 import com.muse_eum.app.photobook.service.S3Uploader;
 
-import com.muse_eum.app.script.dto.out.GroupImageResponseDto;
 import java.io.IOException;
 import java.time.LocalDate;
 
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -81,7 +84,7 @@ public class EventServiceImpl implements EventService {
             String keyword, String uuid, String sortBy, String status, Long lastId,
             Integer pageSize, Integer pageNo
     ) {
-        String role = "";
+        String role;
         if (fanProfileRepository.existsByUuid(uuid)) {
             role = "FAN";
         } else if (managerProfileRepository.existsByUuid(uuid)) {
@@ -93,7 +96,6 @@ public class EventServiceImpl implements EventService {
     }
 
     @Override
-    @Transactional
     public void createEvent(String uuid, EventRequestDto requestDto) {
         String imageUrl;
         try {
@@ -101,17 +103,15 @@ public class EventServiceImpl implements EventService {
         } catch (IOException e) {
             throw new BaseException(BaseResponseStatus.S3_UPLOAD_FAILED);
         }
+
         Event created = eventRepository.save(requestDto.toEntity(imageUrl, uuid));
 
         creatEventFanFromExcel(requestDto.getFanList(), created.getId(), imageUrl);
         int order = 1;
-        for(String artistUuid : requestDto.getArtistUuids()) {
+        for (String artistUuid : requestDto.getArtistUuids()) {
             ArtistEventRequestDto dto = ArtistEventRequestDto.toDto(artistUuid, order++);
             eventArtistRepository.save(dto.toEntity(created.getId()));
         }
-
-        creatEventFanFromExcel(requestDto.getFanList(), created.getId(), imageUrl);
-
     }
 
     @Override
@@ -180,6 +180,7 @@ public class EventServiceImpl implements EventService {
     }
 
     public void creatEventFanFromExcel(MultipartFile file, Long eventId, String imageUrl) {
+        List<FanEventInfoRequestDto> fanInfoList = new ArrayList<>();
         try (Workbook workbook = WorkbookFactory.create(file.getInputStream())) {
             Sheet sheet = workbook.getSheetAt(0);
             int order = 1;
@@ -204,15 +205,20 @@ public class EventServiceImpl implements EventService {
                     throw new BaseException(BaseResponseStatus.INVALID_BIRTHDATE);
                 }
 
-                FanEventRequestDto requestDto =
-                        FanEventRequestDto.toDto(eventId, fanProfile.getUuid(), order++);
-                eventFansRepository.save(requestDto.toEntity());
-
-                //포토북
-                photobookService.createPhotobook(eventId, fanProfile.getUuid(), imageUrl);
+                FanEventInfoRequestDto requestDto =
+                        FanEventInfoRequestDto.toDto(eventId, fanProfile.getUuid(), order++, fanProfile.getNickname());
+                fanInfoList.add(requestDto);
             }
         } catch (IOException e) {
             throw new BaseException(BaseResponseStatus.EXCEL_READ_FAILED);
+        }
+
+        for (FanEventInfoRequestDto requestDto : fanInfoList) {
+            eventFansRepository.save(requestDto.toEntity());
+
+            //포토북
+            log.info("eventId: {}, fanName : {}", eventId, requestDto.getNickName());
+            photobookService.createPhotobook(eventId, requestDto.getFanUuid(), imageUrl);
         }
     }
 }

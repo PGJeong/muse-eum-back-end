@@ -6,7 +6,6 @@ import lombok.*;
 @Entity
 @Table(name = "inquiries")
 @Getter
-@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder

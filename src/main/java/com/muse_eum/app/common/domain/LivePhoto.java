@@ -11,7 +11,6 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 @Entity
 @Table(name = "live_photos")
 @Getter
-@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder

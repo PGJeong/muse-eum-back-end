@@ -6,7 +6,6 @@ import lombok.*;
 @Entity
 @Table(name = "blocked_fans")
 @Getter
-@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
