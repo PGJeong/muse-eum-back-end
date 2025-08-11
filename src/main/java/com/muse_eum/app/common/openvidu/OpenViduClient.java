@@ -3,16 +3,19 @@ package com.muse_eum.app.common.openvidu;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.muse_eum.app.common.openvidu.dto.ConnectionObjectDto;
-import com.muse_eum.app.common.openvidu.dto.SessionObjectDto;
+import com.muse_eum.app.common.openvidu.dto.*;
 import com.muse_eum.app.common.entity.BaseResponseStatus;
 import com.muse_eum.app.common.exception.BaseException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
+import reactor.core.publisher.Mono;
+import reactor.util.retry.Retry;
 
+import java.time.Duration;
 import java.util.Map;
 
 @Service
@@ -131,4 +134,45 @@ public class OpenViduClient {
             throw new BaseException(BaseResponseStatus.OPENVIDU_API_ERROR);
         }
     }
+
+    public Mono<RecordingResponseDto> startRecording(String sessionId, String name) {
+        RecordingStartRequestDto body = RecordingStartRequestDto.builder()
+                .session(sessionId)
+                .name(name)
+                .hasAudio(true)
+                .hasVideo(true)
+                .outputMode("COMPOSED")
+                .recordingLayout("BEST_FIT")
+                .build();
+
+        return openViduWebClient.post()
+                .uri("/openvidu/api/recordings/start")
+                .bodyValue(body)
+                .retrieve()
+                .onStatus(HttpStatusCode::is4xxClientError, resp -> resp.bodyToMono(String.class)
+                        .map(msg -> new IllegalStateException("OpenVidu start 4xx: " + resp.statusCode() + " - " + msg)))
+                .onStatus(HttpStatusCode::is5xxServerError, resp -> resp.bodyToMono(String.class)
+                        .map(msg -> new IllegalStateException("OpenVidu start 5xx: " + msg)))
+
+                .bodyToMono(RecordingResponseDto.class)
+                .retryWhen(Retry.backoff(3, Duration.ofMillis(200))  // 짧게 재시도 2~3회
+                        .filter(ex -> ex instanceof WebClientResponseException.ServiceUnavailable))
+                .timeout(Duration.ofSeconds(8));
+    }
+
+
+    public Mono<RecordingResponseDto> stopRecording(String recordingId) {
+        return openViduWebClient.post()
+                .uri("/openvidu/api/recordings/stop/{id}", recordingId)
+                .retrieve()
+                .onStatus(HttpStatusCode::is4xxClientError, resp -> resp.bodyToMono(String.class)
+                        .map(msg -> new IllegalStateException("OpenVidu stop 4xx: " + resp.statusCode() + " - " + msg)))
+                .onStatus(HttpStatusCode::is5xxServerError, resp -> resp.bodyToMono(String.class)
+                        .map(msg -> new IllegalStateException("OpenVidu stop 5xx: " + msg)))
+                .bodyToMono(RecordingResponseDto.class)
+                .retryWhen(Retry.backoff(3, Duration.ofMillis(200))  // 짧게 재시도 2~3회
+                        .filter(ex -> ex instanceof WebClientResponseException.ServiceUnavailable))
+                .timeout(Duration.ofSeconds(8));
+    }
+
 }

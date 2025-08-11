@@ -10,7 +10,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/openvidu-webhook")
+@RequestMapping("/openvidu-webhook/")
 @RequiredArgsConstructor
 @Slf4j
 public class OpenViduWebhookController {
@@ -23,14 +23,25 @@ public class OpenViduWebhookController {
     public BaseResponse<Void> receive(@RequestHeader("Authorization") String auth,
                                       @RequestBody OpenViduWebhookDto payload) {
 
-        if (!auth.equals(OPENVIDU_SECRET))
-            return new BaseResponse<>(BaseResponseStatus.NO_ACCESS_AUTHORITY);
-//            return ResponseEntity.status(401).build();
+        String token = null;
+        if (auth != null && auth.startsWith("Bearer ")) {
+            token = auth.substring(7); // "Bearer " 제거
+        }
 
+        // 권한 검증
+        if (!token.equals(OPENVIDU_SECRET)) {
+            log.error("[openvidu webhook controller] _ openvidu 권한 없음");
+            return new BaseResponse<>(BaseResponseStatus.NO_ACCESS_AUTHORITY);
+        }
+
+        log.info("[OpenVidu Webhook] 원본 JSON: {}", payload.toString());
+
+//            return ResponseEntity.status(401).build();
+        log.info("[openvidu controller] : openvidu 이벤트 수신 : payload event : {}", payload.getEvent());
         switch (payload.getEvent()) {
             case "participantJoined" -> openViduWebhookService.handleParticipantJoin(payload);
             case "sessionDestroyed"  -> openViduWebhookService.handleSessionDestroyed(payload);
-//            case "participantLeft"   -> handleLeft(payload, eventId, artistUuid);
+            case "participantLeft"   -> openViduWebhookService.handleParticipantLeft(payload);
             default -> {}
         }
         return new BaseResponse<>();

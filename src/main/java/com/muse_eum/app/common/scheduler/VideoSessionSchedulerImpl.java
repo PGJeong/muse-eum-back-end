@@ -14,10 +14,11 @@ import com.muse_eum.app.common.sse.service.SseEmitterService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RLock;
-import org.redisson.api.RScheduledExecutorService;
-import org.redisson.api.RScheduledFuture;
 import org.redisson.api.RedissonClient;
 import org.springframework.stereotype.Service;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
 
 import java.util.List;
 import java.util.Map;
@@ -29,6 +30,8 @@ import java.util.concurrent.TimeUnit;
 @RequiredArgsConstructor
 @Slf4j
 public class VideoSessionSchedulerImpl implements VideoSessionScheduler {
+    private final ScheduledExecutorService localScheduler = Executors.newSingleThreadScheduledExecutor();
+
     private final RedissonClient redissonClient;
     private final OpenViduClient openViduClient;
 
@@ -41,13 +44,14 @@ public class VideoSessionSchedulerImpl implements VideoSessionScheduler {
     private final FanStatusService fanStatusService;
 
     private static final String ROLE_PUBLISHER = "PUBLISHER";
-    private static final int BREAK_TIME = 10;
+    private static final int BREAK_TIME = 3;
 
 
     /* … (생략된 필드 및 의존성 주입) … */
 
     /** ❸ 세션별 예약 태스크 보관 */
-    private final Map<String, RScheduledFuture<?>> futureCache = new ConcurrentHashMap<>();
+    private final Map<String, ScheduledFuture<?>> futureCache = new ConcurrentHashMap<>();
+
 
     /* 세션 강제 종료(또는 이벤트 종료) 시 태스크 취소용 헬퍼 */
     public void cancelScheduledTasks(String sessionId) {
@@ -60,19 +64,30 @@ public class VideoSessionSchedulerImpl implements VideoSessionScheduler {
         return "fan-meeting-scheduler-" + sessionId;
     }
 
-    /**
-     * callTime 후 실행될 자동 퇴장 스케줄링
-     */
-    @Override
-    public void scheduleCallTimeEnd(String sessionId, int callTime, int breakTime) {
-        String scheduleName = getSchedulerName(sessionId);
-        RScheduledExecutorService scheduler = redissonClient.getExecutorService(scheduleName);
+    private String callEndKey(String sessionId, String fanUuid) {
+        return sessionId + ":fan:" + fanUuid;
+    }
 
-        /** ❸ 예약 future 저장 */
-        RScheduledFuture<?> future =
-                scheduler.schedule(createCallTimeEndTask(sessionId, breakTime),
-                        callTime, TimeUnit.SECONDS);
-        futureCache.put(sessionId, future);
+    @Override
+    public void cancelCallTimer(String sessionId, String fanUuid) {
+        String key = callEndKey(sessionId, fanUuid);
+        ScheduledFuture<?> f = futureCache.remove(key);
+        if (f != null) f.cancel(true);
+    }
+
+    private void putAndCancelPrevious(String key, ScheduledFuture<?> future) {
+        ScheduledFuture<?> old = futureCache.put(key, future);
+        if (old != null) old.cancel(true);
+    }
+
+    // 90초 타이머: 세션+팬 단위로 등록 (팬 UUID 캡처!)
+    @Override
+    public void scheduleCallTimeEnd(String sessionId, String fanUuid, int callTime, int breakTime) {
+        ScheduledFuture<?> future = localScheduler.schedule(
+                createCallTimeEndTask(sessionId, fanUuid, breakTime),  // ← fanUuid 전달
+                callTime, TimeUnit.SECONDS
+        );
+        putAndCancelPrevious(callEndKey(sessionId, fanUuid), future);
     }
 
     /**
@@ -80,15 +95,16 @@ public class VideoSessionSchedulerImpl implements VideoSessionScheduler {
      */
     @Override
     public void scheduleNextFanToken(Long eventId, String artistUuid, String fanUuid, String sessionId, int breakTime) {
-        String scheduleName = getSchedulerName(sessionId);
-        RScheduledExecutorService scheduler =
-                redissonClient.getExecutorService(scheduleName);
-
-        RScheduledFuture<?> future =
-                scheduler.schedule(runBreakTimeEnd(eventId, sessionId, fanUuid),
-                        breakTime, TimeUnit.SECONDS);
-
-        futureCache.put(sessionId + ":break", future);
+//        String scheduleName = getSchedulerName(sessionId);
+//        RScheduledExecutorService scheduler =
+//                redissonClient.getExecutorService(scheduleName);
+        log.info("[Scheduling] : 다음 팬 입장 토큰 발송 스캐줄링  Time : {}", breakTime);
+        String key = sessionId + ":break";
+        ScheduledFuture<?> future = localScheduler.schedule(
+                runBreakTimeEnd(eventId, sessionId, fanUuid),
+                breakTime, TimeUnit.SECONDS
+        );
+        putAndCancelPrevious(key, future);
     }
 
     @Override
@@ -121,53 +137,50 @@ public class VideoSessionSchedulerImpl implements VideoSessionScheduler {
     /**
      * 통화 시간 종료 태스크 생성
      */
-    private Runnable createCallTimeEndTask(String sessionId, int breakTime) {
+    private Runnable createCallTimeEndTask(String sessionId, String fanUuid, int breakTime) {
         return () -> {
-            Optional<VideoSessionDto> videoSessionStatus = videoSessionService.getVideoSession(sessionId);
-            if(videoSessionStatus.isEmpty()) {
-                log.info("해당 비디오 세션이 redis에 없음  - sessionId: {}", sessionId);
-                throw new BaseException(BaseResponseStatus.NO_EXIST_SESSION);
+            Optional<VideoSessionDto> opt = videoSessionService.getVideoSession(sessionId);
+            if (opt.isEmpty()) {
+                log.info("해당 비디오 세션이 redis에 없음 - sessionId: {}", sessionId);
+                return; // 이미 끝난 세션이면 조용히 종료
             }
-            Long eventId = videoSessionStatus.get().getEventId();
-            String artistUuid = videoSessionStatus.get().getArtistUuid();
-            String fanUuid = videoSessionStatus.get().getCurrentFanUuid();
+            VideoSessionDto vs = opt.get();
+            Long eventId = vs.getEventId();
+            String artistUuid = vs.getArtistUuid();
 
             try {
-                log.info("통화 시간 종료 처리 시작 - sessionId: {}, eventId: {}, artistUuid: {}, fanUuid: {}",
+                log.info("통화 시간 종료 처리 시작 - sessionId={}, eventId={}, artistUuid={}, fanUuid={}",
                         sessionId, eventId, artistUuid, fanUuid);
 
-                // 1. 현재 팬 커넥션 종료 후 다음 아티스트 대기실 큐로 이동
                 FanStatusDto fanStatus = fanStatusService.getFanStatus(fanUuid)
-                                .orElseThrow(() -> {
-                                    log.error("redis에서 팬 상태를 찾을 수 없음. schedulers createCallTimeEndTask fanUUid: {}", fanUuid);
-                                    throw new BaseException(BaseResponseStatus.REDIS_CONNECTION_ERROR);
-                                });
-                // 커넥션 종료
-                String connectionId = fanStatus.getConnectionId();
-                openViduClient.closeConnection(sessionId, connectionId);
-
-                // 다음 대기 큐로 이동
-                moveFanNextArtistWaitingQueue(eventId, fanUuid, fanStatus);
-
-                String firstArtistSessionKey =
-                        videoSessionIdListService.getFirstVideoSessionKey(eventId);
-
-                // 첫 번째 아티스트라면 대기실에서 팬을 현재 아티스트 세션 대기열로 가져오는 트리거
-                if(sessionId.equals(firstArtistSessionKey)) {
-                    feedFirstArtistIfNeeded(eventId, artistUuid, BREAK_TIME);
+                        .orElse(null);
+                if (fanStatus == null) {
+                    log.warn("팬 상태 없음(이미 이동/종료된 듯) - fanUuid={}, sessionId={}", fanUuid, sessionId);
+                    return;
                 }
 
-                // 2. 비디오 세션 상태 변경 (현재 팬 퇴장)
+                // 1) 현재 팬 연결 종료
+                openViduClient.closeConnection(sessionId, fanStatus.getConnectionId());
+
+                // 2) 다음 아티스트 대기열로 이동
+                moveFanNextArtistWaitingQueue(eventId, fanUuid, fanStatus);
+
+                // 3) 세션 상태 업데이트
                 videoSessionService.updateVideoSessionStatusOutFan(sessionId);
-                log.info("비디오 세션 상태 업데이트 완료 - sessionId: {}", sessionId);
+                log.info("비디오 세션 상태 업데이트 완료 - sessionId={}", sessionId);
 
-
-                // 3. 다음 팬 처리
+                // 4) 다음 팬 처리
+                String first = videoSessionIdListService.getFirstVideoSessionKey(eventId);
+                if (sessionId.equals(first)) {
+                    feedFirstArtistIfNeeded(eventId, artistUuid, BREAK_TIME);
+                }
                 processNextFan(eventId, artistUuid, sessionId, breakTime);
 
             } catch (Exception e) {
-                log.error("통화 시간 종료 처리 중 오류 발생 - sessionId: {}, eventId: {}, artistUuid: {}, fanUuid: {}",
-                        sessionId, eventId, artistUuid, fanUuid, e);
+                log.error("통화 시간 종료 처리 중 오류 - sessionId={}, fanUuid={}", sessionId, fanUuid, e);
+            } finally {
+                // 🔑 자기 타이머 깔끔히 정리
+                cancelCallTimer(sessionId, fanUuid);
             }
         };
     }
@@ -176,6 +189,7 @@ public class VideoSessionSchedulerImpl implements VideoSessionScheduler {
         // 쉬는 시간 이후에 팬 토큰 전달
         return () -> {
             fanStatusService.getFanStatus(fanUuid).ifPresent(fanStatus -> {
+                log.info("runBreakTimeEnd 쉬는 시간 이후에 팬 토큰 전달  TOKEN: {}", fanStatus.getConnectionToken());
                 sseEmitterService.sendNextArtistToken(eventId, fanUuid, fanStatus.getConnectionToken());
             });
         };
@@ -192,6 +206,7 @@ public class VideoSessionSchedulerImpl implements VideoSessionScheduler {
      * @param breakTime 다음 팬 입장 전 휴식 시간(초)
      */
     public void processNextFan(Long eventId, String artistUuid, String sessionId, int breakTime) {
+        log.info("[Process Next Fan]");
         try {
 
             String lockKey = "fan-turn-lock:" + eventId + ":" + artistUuid;
@@ -200,7 +215,7 @@ public class VideoSessionSchedulerImpl implements VideoSessionScheduler {
 
             try {
                 // ❶ 최대 5초 대기, 1초 뒤 자동 해제(lease) – 필요에 따라 조절
-                acquired = lock.tryLock(5, 1, TimeUnit.SECONDS);
+                acquired = lock.tryLock(5, 10, TimeUnit.SECONDS);
                 if (!acquired) {
                     log.warn("락 획득 실패 – 다른 노드가 처리 중, eventId={}, artistUuid={}", eventId, artistUuid);
                     /* ❷ WAITING 상태로 업데이트 */
@@ -223,7 +238,7 @@ public class VideoSessionSchedulerImpl implements VideoSessionScheduler {
 
                 // 팬 입장 토큰 생성
                 ConnectionObjectDto nextFanConnection = prepareFanConnection(sessionId, nextFanUuid);
-                fanStatusService.updateFanOnlyConnection(nextFanUuid, nextFanConnection.getConnectionId(), nextFanConnection.getToken());
+//                fanStatusService.updateFanOnlyConnection(nextFanUuid, nextFanConnection.getConnectionId(), nextFanConnection.getToken());
 
                 // TODO: 아티스트에게 다음 팬 정보 sse로 보내야 해요
 
@@ -273,25 +288,39 @@ public class VideoSessionSchedulerImpl implements VideoSessionScheduler {
     public String feedFirstArtistIfNeeded(Long eventId, String firstArtistUuid, int breakSec) {
         String waitingRoomQueueKey = RedisKeyGenerator.generateWaitingRoomQueueKey(eventId);
         String artistKey  = RedisKeyGenerator.generateMeetingRoomQueueKey(eventId, firstArtistUuid);
+        String waitingRoomSessionId = RedisKeyGenerator.generateWaitingRoomSessionKey(eventId);
+
 
 //       WaitingRoom에서 팬 LPOP */
         String firstFanUuid = waitingRoomQueueService.popFanFromWaitingRoomQueue(eventId);
         if (firstFanUuid == null) {
             return null;  // 대기실이 비어 있음
         }
+
+        FanStatusDto fanStatus = fanStatusService.getFanStatus(firstFanUuid)
+                .orElseThrow(() -> {
+                    log.error("관련 팬 상태 존재하지 않음");
+                    throw new BaseException(BaseResponseStatus.NO_EXIST_SESSION);
+                });
+
         // Artist 세션 대기 큐에 삽입
         meetingRoomQueueService.addFanToArtistQueue(eventId, firstArtistUuid, firstFanUuid);
 
+        // connection 종료
+        openViduClient.closeConnection(waitingRoomSessionId, fanStatus.getConnectionId());
+
 //        크기 확인 – 첫 팬인지 판단
         Long size = meetingRoomQueueService.getMeetingQueueSize(eventId, firstArtistUuid);
+        log.info("[FeedFirstArtistIfNeeded] 현재 아티스트 세션 대기 큐 인원 수: {}", size);
         if (size != null && size == 1) {       // 0 → 1 로 변했을 때만
+            log.info("[FeedFirstArtistIfNeeded]  대기실에 첫 팬이 들어온 경우 : startIfIdle 실행");
             startIfIdle(
                     eventId,
                     firstArtistUuid,
                     breakSec);
         }
 
-        log.info("WaitingRoom → ArtistQueue 이동 완료: fanUuid={}, artist={}, queueSize={}",
+        log.info("[FeedFirstArtistIfNeeded]  대기실에서 → 아티스트 세션 대기큐로 이동 완료: fanUuid={}, artist={}, queueSize={}",
                 firstFanUuid, firstArtistUuid, size);
         return firstFanUuid;
     }
@@ -344,4 +373,18 @@ public class VideoSessionSchedulerImpl implements VideoSessionScheduler {
 
         return true;
     }
+
+    public void cancelAllTasksForSession(String sessionId) {
+        // sessionId, sessionId+":break", sessionId+":fan:*" 전부 취소
+        futureCache.entrySet().removeIf(e -> {
+            if (e.getKey().equals(sessionId)
+                    || e.getKey().equals(sessionId + ":break")
+                    || e.getKey().startsWith(sessionId + ":fan:")) {
+                e.getValue().cancel(true);
+                return true;
+            }
+            return false;
+        });
+    }
+
 }

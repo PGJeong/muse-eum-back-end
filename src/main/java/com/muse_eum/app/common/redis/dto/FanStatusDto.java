@@ -37,12 +37,13 @@ public class FanStatusDto {
         return map;
     }
 
-    public static FanStatusDto setFanStatusEnteredWaitingRoom(String firstArtistUuid, String firstArtistName, int order) {
+    public static FanStatusDto setFanStatusEnteredWaitingRoom(String firstArtistUuid, String firstArtistName, int order, String connectionId) {
         return FanStatusDto.builder()
                 .order(order)
                 .nextArtistUuid(firstArtistUuid)
                 .nextArtistName(firstArtistName)
                 .currentStatus(FanStatus.WAITING_ROOM)
+                .connectionId(connectionId)
                 .build();
 
     }
