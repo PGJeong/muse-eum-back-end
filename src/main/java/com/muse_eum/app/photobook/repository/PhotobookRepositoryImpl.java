@@ -40,7 +40,7 @@ public class PhotobookRepositoryImpl implements PhotobookRepositoryCustom {
         }
         return queryFactory
                 .select(Projections.constructor(PhotobookResponseDto.class,
-                        photobook.id, photobook.eventId, event.name, event.imageUrl))
+                        photobook.id, photobook.eventId, event.name, event.imageUrl, event.startAt))
                 .from(photobook)
                 .join(event).on(photobook.eventId.eq(event.id))
                 .where(booleanBuilder)
