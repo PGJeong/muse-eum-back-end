@@ -63,12 +63,11 @@ public class PhotobookControllerImpl implements PhotobookController {
                     schema = @Schema(allowableValues = {"latest", "oldest"})
             )
             @RequestParam(defaultValue = "latest", value = "sortBy", required = false) String sortBy,
-            @RequestParam(value = "nextCursor", required = false) Long lastId,
             @RequestParam(value = "pageSize", required = false) Integer pageSize,
             @RequestParam(value = "pageNo", required = false) Integer pageNo
     ) {
         CursorPage<PhotobookResponseDto> cursorPage = photobookService.getPhotobookByPage(
-                userDetails.getUuid(), keyword, sortBy, lastId, pageSize, pageNo);
+                userDetails.getUuid(), keyword, sortBy, pageSize, pageNo);
         return new BaseResponse<>(
                 CursorPage.toCursorPage(cursorPage, cursorPage.getContent().stream()
                         .map(PhotobookResponseDto::toVo).toList())
