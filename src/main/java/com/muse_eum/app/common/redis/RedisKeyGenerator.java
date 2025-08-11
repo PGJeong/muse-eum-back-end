@@ -16,6 +16,7 @@ public class RedisKeyGenerator {
     private static final String MEETINGROOM_ENTERED_FAN_PREFIX = "meeting_room_entered_fan";
     private static final String FAN_STATUS_PREFIX = "fan_status";
     private static final String WAITINGROOM_SESSION_PREFIX = "waiting_room_session";
+    private static final String STT_PREFIX = "stt";
 
     // 채팅 세션 관리를 위한 Redis 키 생성. (Hash)
     // 패턴: chat_session:{eventId}:{roomId}
@@ -90,6 +91,14 @@ public class RedisKeyGenerator {
         return new StringBuilder(WAITINGROOM_SESSION_PREFIX)
                 .append("-").append(eventId)
                 .append("-").append(date)
+                .toString();
+    }
+
+    //stt 키
+    public static String generateSttKey(String artistUuid, String fanUuid) {
+        return new StringBuilder(STT_PREFIX)
+                .append("-").append(artistUuid)
+                .append("-").append(fanUuid)
                 .toString();
     }
 

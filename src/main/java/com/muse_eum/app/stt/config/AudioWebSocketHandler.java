@@ -1,14 +1,15 @@
-package com.muse_eum.app.stt.handler;
+package com.muse_eum.app.stt.config;
 
-import com.muse_eum.app.auth.jwt.CustomUserDetails;
-import com.muse_eum.app.common.enums.UserType;
 import com.muse_eum.app.common.redis.dto.VideoSessionDto;
 import com.muse_eum.app.common.redis.service.VideoSessionService;
+import com.muse_eum.app.stt.service.CustomMultipartFile;
+import com.muse_eum.app.stt.service.OpenAIClientService;
 import java.nio.ByteBuffer;
 import java.security.Principal;
 import lombok.AllArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.socket.BinaryMessage;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.WebSocketSession;
@@ -19,14 +20,23 @@ import org.springframework.web.socket.handler.BinaryWebSocketHandler;
 public class AudioWebSocketHandler extends BinaryWebSocketHandler {
 
     private final VideoSessionService videoSessionService;
+    private final OpenAIClientService openAIClientService;
 
     @Override
     protected void handleBinaryMessage(WebSocketSession session, BinaryMessage message) throws Exception {
         ByteBuffer buf = message.getPayload();
-        byte[] audioBytes = new byte[buf.remaining()];
-        buf.get(audioBytes);
-        // 1초 청크 기준: Whisper-1 호출 → Redis Stream 기록 → (선택) STOMP/SSE 브로드캐스트
-        // asrService.processChunk(sessionId, speakerId, webmChunk);
+        byte[] audioData = new byte[buf.remaining()];
+        buf.get(audioData);
+
+//        MultipartFile audioFile = new CustomMultipartFile(audioData, "audio.webm", "audio/webm");
+        String uuid = session.getPrincipal().getName(); // 인증 주체 UUID
+        String sessionId = (String) session.getAttributes().get("sessionId");
+        Long eventId = (Long) session.getAttributes().get("eventId");
+        String artistUuid = (String) session.getAttributes().get("artistUuid");
+        String fanUuid = (String) session.getAttributes().get("fanUuid");
+
+//        String text = openAIClientService.createTranscription(audioFile);
+
     }
 
     @Override //연결 성공 시 인증 정보 가져오기
@@ -36,8 +46,7 @@ public class AudioWebSocketHandler extends BinaryWebSocketHandler {
             session.close(CloseStatus.NOT_ACCEPTABLE.withReason("Unauthenticated"));
             return;
         }
-        CustomUserDetails user = (CustomUserDetails) auth.getPrincipal();
-        String uuid = user.getUuid();
+        String uuid = principal.getName();
 
         String sessionId = (String) session.getAttributes().get("sessionId");
         Long eventId = (Long) session.getAttributes().get("eventId");
@@ -50,11 +59,7 @@ public class AudioWebSocketHandler extends BinaryWebSocketHandler {
         }
 
         //아티스트 측에서 fanUuid가 없는경우 재조회
-        if (user.getType() == UserType.ARTIST) {
-            if (!uuid.equals(artistUuid)) {
-                session.close(CloseStatus.NOT_ACCEPTABLE.withReason("Artist mismatch"));
-                return;
-            }
+        if (uuid.equals(artistUuid)) {
             if (fanUuid == null || fanUuid.isBlank()) {
                 // 짧은 재시도(웹훅/상태 업데이트 지연 흡수)
                 for (int i = 0; i < 5 && (fanUuid == null || fanUuid.isBlank()); i++) {
