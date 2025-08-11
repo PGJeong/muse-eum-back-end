@@ -15,6 +15,8 @@ import com.muse_eum.app.common.scheduler.VideoSessionScheduler;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
+import reactor.core.publisher.Mono;
 
 import java.util.Optional;
 
@@ -30,7 +32,7 @@ public class OpenviduWebhookServiceImpl implements OpenViduWebhookService{
     private final FanStatusService fanStatusService;
     private final ObjectMapper objectMapper;
 
-    private final int DEFAULT_CALLTIME = 300;
+    private final int DEFAULT_CALLTIME = 150;
     private final int DEFAULT_BREAKTIME = 3;
     public final VideoSessionScheduler videoSessionScheduler;
 
@@ -109,22 +111,11 @@ public class OpenviduWebhookServiceImpl implements OpenViduWebhookService{
         ChangeFanStatusParticipantVideoSession(sessionId, session, fanUuid);
         log.info("[Openvidu JOIN] 비디오 세션 상태 변경 {} → {}", fanUuid, sessionId);
 
-        // 통화 녹화 시작 - recording start!
-//        try {
-//            String recordingName = String.format("session_%s_%s", sessionId, System.currentTimeMillis());
-//            openViduClient.startRecording(sessionId, recordingName)
-//                    .doOnSuccess(recording -> {
-//                        log.info("[RECORDING] 녹화 시작 성공: sessionId={}, recordingId={}", sessionId, recording.getId());
-//                        // Redis에 recordingId 저장 (종료시 사용)
-//                        videoSessionService.updateRecordingId(sessionId, recording.getId());
-//                    })
-//                    .doOnError(error -> log.error("[RECORDING] 녹화 시작 실패: sessionId={}, error={}", sessionId, error.getMessage()))
-//                    .subscribe(); // 비동기로 실행
-//        } catch (Exception ex) {
-//            log.error("[RECORDING] 녹화 시작 예외: sessionId={}, error={}", sessionId, ex.getMessage());
-//        }
 
-
+        if(session.getRecordingId() == null) {
+            // 녹화 시작
+            startVideoRecording(sessionId);
+        }
 
         // 통화 종료 스케줄링 (예외 방어)
         try {
@@ -249,6 +240,34 @@ public class OpenviduWebhookServiceImpl implements OpenViduWebhookService{
         } catch (Exception e) {
             log.warn("[Webhook] fanUuid 추출 실패: {}", e.getMessage());
             return null;
+        }
+    }
+
+    private void startVideoRecording(String sessionId) {
+        // 통화 녹화 시작 - recording start!
+        try {
+            String current = videoSessionService.getVideoSession(sessionId)
+                    .map(VideoSessionDto::getRecordingId).orElse(null);
+            if (current != null) {
+                log.info("[RECORDING] 이미 녹화중: sessionId={}, recordingId={}", sessionId, current);
+                return;
+            }
+
+            String recordingName = RedisKeyGenerator.generateVideoSessionRecordingKey(sessionId);
+            openViduClient.startRecording(sessionId, recordingName)
+                    .doOnSuccess(recording -> {
+                        log.info("[RECORDING] 녹화 시작 성공: sessionId={}, recordingId={}", sessionId, recording.getId());
+                        // Redis에 recordingId 저장 (종료시 사용)
+                        videoSessionService.updateVideoSessionRecordingId(sessionId, recording.getId());
+                    })
+                    .onErrorResume(WebClientResponseException.Conflict.class, ex -> {
+                        log.warn("[RECORDING] 이미 녹화중으로 보임: sessionId={}, msg={}", sessionId, ex.getResponseBodyAsString());
+                        return Mono.empty(); // 혹은 /recordings 조회 후 동기화
+                    })
+                    .doOnError(error -> log.error("[RECORDING] 녹화 시작 실패: sessionId={}, error={}", sessionId, error.getMessage()))
+                    .subscribe(); // 비동기로 실행
+        } catch (Exception ex) {
+            log.error("[RECORDING] 녹화 시작 예외: sessionId={}, error={}", sessionId, ex.getMessage());
         }
     }
 }
