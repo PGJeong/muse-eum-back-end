@@ -49,7 +49,8 @@ public class SecurityConfig {
                     config.setAllowedOrigins(List.of(
                             "http://127.0.0.1:5500",
                             "http://localhost:5173",
-                            "https://i13e204.p.ssafy.io"
+                            "https://i13e204.p.ssafy.io",
+                            "https://museeum-test-server-20250810.loca.lt"
                     ));
                     config.setAllowedMethods(List.of("*"));
                     config.setAllowedHeaders(List.of("*"));

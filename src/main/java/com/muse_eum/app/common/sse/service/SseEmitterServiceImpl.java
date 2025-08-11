@@ -79,6 +79,52 @@ public class SseEmitterServiceImpl implements SseEmitterService{
     }
 
     @Override
+    public void sendEventEnd(Long eventId, String fanUuid) {
+        String id = generateSseEmitterId(eventId, fanUuid);
+        log.info("eventId: {}, fanUuid: {}, generatedId: {}", eventId, fanUuid, id);
+        log.info("현재 저장된 emitter 수: {}", emitterRepository.getAllEmitterCount()); // 이 메서드 추가 필요
+
+
+        EmitterWrapper wrapper = emitterRepository.findById(id);
+        log.info("wrapper 존재: {}", wrapper != null);
+
+        if (wrapper != null) {
+            log.info("wrapper userType: {}", wrapper.getUserType());
+
+            // 🔥 emitter 상태 체크
+            try {
+                wrapper.getEmitter().send(SseEmitter.event()
+                        .name("test")
+                        .data("connection_test"));
+                log.info("emitter 상태 정상 - 테스트 메시지 전송 성공");
+            } catch (Exception e) {
+                log.error("emitter 상태 이상 - 테스트 메시지 전송 실패: {}", e.getMessage());
+                emitterRepository.deleteById(id);
+                return;
+            }
+
+            if (wrapper.getUserType() == UserType.FAN) {
+                EventPayload payload = EventPayload.builder()
+                        .type(SseEventType.CALL_END)
+                        .build();
+
+                try {
+                    sendToClient(id, SseEventType.CALL_END.name(), payload);
+                    log.info("✅ 이벤트 종료 전송!");
+                } catch (Exception e) {
+                    log.error("❌ 이벤트 종료 실패: {}", e.getMessage());
+                    emitterRepository.deleteById(id);
+                }
+            } else {
+                log.debug("FAN 타입이 아니라서 전송 안 함");
+            }
+        } else {
+            log.error("❌ wrapper가 null - emitter가 존재하지 않음");
+        }
+        log.info("=== 토큰 전송 종료 ===");
+    }
+
+    @Override
     public void sendNextArtistToken(Long eventId, String fanUuid,String token) {
         String id = generateSseEmitterId(eventId, fanUuid);
         log.info("=== 토큰 전송 시작 ===");
