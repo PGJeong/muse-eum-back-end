@@ -17,4 +17,6 @@ public interface ScriptService {
     ScriptResponseDto getScriptByArtistUuid(Long eventId, String artistUuid, String fanUuid);
 
     List<ArtistInfoDto> getArtistImages(Long eventId, String fanUuid);
+
+    boolean getScriptExist(Long eventId, String artistUuid, String fanUuid);
 }

@@ -11,6 +11,7 @@ import com.muse_eum.app.script.vo.out.ScriptListResponseVo;
 import com.muse_eum.app.script.vo.out.ScriptResponseVo;
 import java.util.List;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.PathVariable;
 
 public interface ScriptController {
 
@@ -23,4 +24,6 @@ public interface ScriptController {
     BaseResponse<ScriptResponseVo> getScriptByArtistUuid(Long eventId, String artistUuid, CustomUserDetails user);
 
     BaseResponse<List<ArtistInfoDto>> getArtistImages(Long eventId, CustomUserDetails user);
+
+    BaseResponse<Boolean> getScriptExist(Long eventId, String artistUuid, CustomUserDetails user);
 }
