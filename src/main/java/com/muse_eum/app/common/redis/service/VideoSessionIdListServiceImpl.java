@@ -123,4 +123,26 @@ public class VideoSessionIdListServiceImpl implements VideoSessionIdListService{
         log.info("비디오 세션 ID 리스트 조회 성공: eventId={}, size={}", eventId, sessionIds.size());
         return sessionIds;
     }
+
+    @Override
+    public Boolean deleteVideoSessionIdListAll(Long eventId) {
+        String key = RedisKeyGenerator.generateVideoSessionIdListKey(eventId);
+
+        try {
+            Boolean deleted = redisHandler.delete(key);
+
+            if (deleted != null && deleted) {
+                log.info("비디오 세션 ID 리스트 전체 삭제 성공: eventId={}", eventId);
+                return true;
+            } else {
+                log.warn("비디오 세션 ID 리스트 전체 삭제 실패: eventId={} - 키가 존재하지 않거나 삭제 실패", eventId);
+                return false;
+            }
+        } catch (Exception e) {
+            log.error("비디오 세션 ID 리스트 전체 삭제 중 오류 발생: eventId={}, error={}", eventId, e.getMessage(), e);
+            return false;
+        }
+    }
+
+
 }
