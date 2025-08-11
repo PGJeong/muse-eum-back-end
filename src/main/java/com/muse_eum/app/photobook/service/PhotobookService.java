@@ -15,7 +15,6 @@ public interface PhotobookService {
             String uuid,
             String keyword,
             String sortBy,
-            Long lastId,
             Integer pageSize,
             Integer pageNo
     );
