@@ -71,4 +71,18 @@ public class ScriptServiceImpl implements ScriptService {
         List<String> artistUuids = eventArtists.stream().map(EventArtist::getArtistUuid).toList();
         return authService.inquiryArtist(artistUuids);
     }
+
+    @Override
+    public boolean getScriptExist(Long eventId, String artistUuid, String fanUuid) {
+        Event event = eventRepository.findById(eventId)
+                .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_EVENT));
+        List<EventArtist> eventArtists = eventArtistRepository.findByEventId(eventId);
+        boolean hasArtist = eventArtists.stream()
+                .anyMatch(ea -> ea.getArtistUuid().equals(artistUuid));
+
+        if (!hasArtist) {
+            throw new BaseException(BaseResponseStatus.NO_EXIST_ARTIST);
+        }
+        return scriptRepository.existsByEventIdAndArtistUuid(eventId, artistUuid);
+    }
 }
