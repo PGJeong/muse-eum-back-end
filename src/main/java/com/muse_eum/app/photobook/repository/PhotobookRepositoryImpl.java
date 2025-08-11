@@ -40,7 +40,7 @@ public class PhotobookRepositoryImpl implements PhotobookRepositoryCustom {
         }
         return queryFactory
                 .select(Projections.constructor(PhotobookResponseDto.class,
-                        photobook.id, photobook.eventId, event.name))
+                        photobook.id, photobook.eventId, event.name, event.imageUrl, event.startAt))
                 .from(photobook)
                 .join(event).on(photobook.eventId.eq(event.id))
                 .where(booleanBuilder)
@@ -84,20 +84,13 @@ public class PhotobookRepositoryImpl implements PhotobookRepositoryCustom {
 
     @Override
     public CursorPage<PhotobookResponseDto> getPhotobookByPage(
-            String uuid, String keyword, String sortBy, Long lastId,
+            String uuid, String keyword, String sortBy,
             Integer pageSize, Integer pageNo
     ) {
         BooleanBuilder builder = new BooleanBuilder();
         builder.and(photobook.fanUuid.eq(uuid));
         Optional.ofNullable(keyword)
                 .ifPresent(word -> builder.and(event.name.containsIgnoreCase(keyword)));
-        if (sortBy.equals("latest")) {
-            Optional.ofNullable(lastId)
-                    .ifPresent(id -> builder.and(photobook.id.lt(id)));
-        } else {
-            Optional.ofNullable(lastId)
-                    .ifPresent(id -> builder.and(photobook.id.gt(id)));
-        }
 
         // 페이지와 페이지 크기 기본값 설정
         int currentPage = Optional.ofNullable(pageNo).orElse(DEFAULT_PAGE_NUMBER);
@@ -108,13 +101,13 @@ public class PhotobookRepositoryImpl implements PhotobookRepositoryCustom {
 
         List<PhotobookResponseDto> photobooks = queryFactory
                 .select(Projections.constructor(PhotobookResponseDto.class,
-                        photobook.id, photobook.eventId, event.name, event.imageUrl))
+                        photobook.id, photobook.eventId, event.name, event.imageUrl, event.startAt))
                 .from(photobook)
                 .join(event).on(photobook.eventId.eq(event.id))
                 .where(builder)
                 .orderBy("latest".equals(sortBy)
-                        ? photobook.id.desc()
-                        : photobook.id.asc())
+                        ? event.startAt.desc()
+                        : event.startAt.asc())
                 .offset(offset)
                 .limit(currentPageSize + 1)
                 .fetch();

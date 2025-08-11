@@ -21,7 +21,6 @@ public interface PhotobookController {
             CustomUserDetails userDetails,
             String keyword,
             String sortBy,
-            Long lastId,
             Integer pageSize,
             Integer pageNo);
 

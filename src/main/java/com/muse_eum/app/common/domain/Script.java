@@ -36,4 +36,8 @@ public class Script {
     @CreatedDate
     @Column(name = "created_at")
     private LocalDateTime createdAt;
+
+    @CreatedDate
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
 }
