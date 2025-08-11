@@ -64,7 +64,7 @@ public class VideoSessionSchedulerImpl implements VideoSessionScheduler {
     /* 세션 강제 종료(또는 이벤트 종료) 시 태스크 취소용 헬퍼 */
     public void cancelScheduledTasks(String sessionId) {
         Optional.ofNullable(futureCache.remove(sessionId))
-                .ifPresent(f -> f.cancel(true));
+                .ifPresent(f -> f.cancel(false));
     }
 
 
@@ -80,12 +80,12 @@ public class VideoSessionSchedulerImpl implements VideoSessionScheduler {
     public void cancelCallTimer(String sessionId, String fanUuid) {
         String key = callEndKey(sessionId, fanUuid);
         ScheduledFuture<?> f = futureCache.remove(key);
-        if (f != null) f.cancel(true);
+        if (f != null) f.cancel(false);
     }
 
     private void putAndCancelPrevious(String key, ScheduledFuture<?> future) {
         ScheduledFuture<?> old = futureCache.put(key, future);
-        if (old != null) old.cancel(true);
+        if (old != null) old.cancel(false);
     }
 
     // 90초 타이머: 세션+팬 단위로 등록 (팬 UUID 캡처!)
@@ -343,7 +343,9 @@ public class VideoSessionSchedulerImpl implements VideoSessionScheduler {
                 log.error("다음 팬 처리 중 오류 발생", e);
             }  finally {
                 if (acquired && lock.isHeldByCurrentThread()) {
-                    lock.unlock();
+                    lock.unlockAsync().whenComplete((v, ex) -> {
+                        if (ex != null) log.warn("unlockAsync failed", ex);
+                    });
                 }
             }
         } catch (Exception e) {
@@ -486,7 +488,7 @@ public class VideoSessionSchedulerImpl implements VideoSessionScheduler {
             if (e.getKey().equals(sessionId)
                     || e.getKey().equals(sessionId + ":break")
                     || e.getKey().startsWith(sessionId + ":fan:")) {
-                e.getValue().cancel(true);
+                e.getValue().cancel(false);
                 return true;
             }
             return false;
