@@ -134,8 +134,9 @@ public class RedisHandler {
         return redisTemplate.opsForZSet().remove(key, values);
     }
 
-    public Set<ZSetOperations.TypedTuple<Object>> popMinFromZSet(String key) {
-        return redisTemplate.opsForZSet().popMin(key, 1);
+    public String popMinFromZSetAsString(String key) {
+        ZSetOperations.TypedTuple<Object> t = redisTemplate.opsForZSet().popMin(key);
+        return (t == null) ? null : (String) t.getValue();
     }
 
     // Key operations

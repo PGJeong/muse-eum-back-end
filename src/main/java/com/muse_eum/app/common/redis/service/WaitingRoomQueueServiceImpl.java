@@ -77,14 +77,9 @@ public class WaitingRoomQueueServiceImpl implements WaitingRoomQueueService {
     @Override
     public String popFanFromWaitingRoomQueue(Long eventId) {
         String key = RedisKeyGenerator.generateWaitingRoomQueueKey(eventId);
-        Object popped = redisHandler.popMinFromZSet(key);   // 조회 + 삭제 = 1회 왕복
-        if (popped == null) {
-            log.info(" 대기 큐에 아무도 없음 {}", eventId);
-            return null;
-        }
-        String fanUuid = (String) popped;
-        log.info("대기 큐에서 첫 번째 팬 pop {} for event {}", fanUuid, eventId);
-        return fanUuid;
+        String poppedFanUuid = redisHandler.popMinFromZSetAsString(key);   // 조회 + 삭제 = 1회 왕복
+        log.info("대기 큐에서 첫 번째 팬 pop {} for event {}", poppedFanUuid, eventId);
+        return poppedFanUuid;
     }
 
     @Override
