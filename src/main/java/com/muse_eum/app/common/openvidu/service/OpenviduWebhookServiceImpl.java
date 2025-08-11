@@ -32,7 +32,7 @@ public class OpenviduWebhookServiceImpl implements OpenViduWebhookService{
     private final FanStatusService fanStatusService;
     private final ObjectMapper objectMapper;
 
-    private final int DEFAULT_CALLTIME = 150;
+    private final int DEFAULT_CALLTIME = 60;
     private final int DEFAULT_BREAKTIME = 3;
     public final VideoSessionScheduler videoSessionScheduler;
 
@@ -112,10 +112,10 @@ public class OpenviduWebhookServiceImpl implements OpenViduWebhookService{
         log.info("[Openvidu JOIN] 비디오 세션 상태 변경 {} → {}", fanUuid, sessionId);
 
 
-        if(session.getRecordingId() == null) {
-            // 녹화 시작
-            startVideoRecording(sessionId);
-        }
+//        if(session.getRecordingId() == null) {
+//            // 녹화 시작
+//            startVideoRecording(sessionId);
+//        }
 
         // 통화 종료 스케줄링 (예외 방어)
         try {
