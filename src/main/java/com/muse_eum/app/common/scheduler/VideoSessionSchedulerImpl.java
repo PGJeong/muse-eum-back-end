@@ -191,6 +191,11 @@ public class VideoSessionSchedulerImpl implements VideoSessionScheduler {
                     finishedFansService.markFinished(eventId, fanUuid);
                     fanStatusService.deleteFanStatus(fanUuid);
                     log.info("마지막 아티스트 통화 종료 – fanUuid={} 정리 후 종료", fanUuid);
+                    // 이 포인트에 세션 종료됐다고 sse 알림 보내기
+
+                    log.info("마지막 아티스트 통화 종료됨을 알리는 sse 전달");
+                    sseEmitterService.sendEventEnd(eventId, fanUuid);
+
                 }
 //                if(curIdx + 1 >= videoSessionIdListService.getVideoSessionIdList(eventId).size()) {
 //                    finishedFansService.markFinished(eventId, fanUuid);

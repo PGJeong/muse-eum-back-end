@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;
+import java.util.concurrent.TimeUnit;
 
 @Service
 @RequiredArgsConstructor
@@ -29,10 +30,11 @@ public class SseEmitterServiceImpl implements SseEmitterService{
         log.info("eventId: {}, userUuid: {}, generatedId: {}", eventId, userUuid, id);
 
         // 압축 방지 헤더 추가
-        response.setHeader("Cache-Control", "no-cache");
+//        response.setHeader("Cache-Control", "no-cache");
         response.setHeader("Connection", "keep-alive");
         response.setHeader("Content-Encoding", "identity"); // 압축 방지
         response.setHeader("X-Accel-Buffering", "no"); // nginx 버퍼링 방지
+        response.setHeader("Cache-Control", "no-cache, no-transform");
 
         // 기존에 연결된 sse-emitter가 있다면 삭제
         EmitterWrapper old = emitterRepository.findById(id);
@@ -46,7 +48,8 @@ public class SseEmitterServiceImpl implements SseEmitterService{
         }
 
         // 새로운 sseEmitter 생성 / 레포지토리에 저장
-        SseEmitter emitter = new SseEmitter(0L);
+//        SseEmitter emitter = new SseEmitter(6L);
+        SseEmitter emitter = new SseEmitter(TimeUnit.HOURS.toMillis(6));
         emitterRepository.save(id, emitter, userType);
 
         // 나머지 코드는 그대로...
@@ -66,12 +69,17 @@ public class SseEmitterServiceImpl implements SseEmitterService{
         });
 
         try {
+            emitter.send(SseEmitter.event().comment("init")); // 가볍게 먼저 한번 전송 (브라우저에는 안 잡힘)
             sendToClient(id, "subscribe event, id : " + id, "SSE connected");
             log.info("✅ SSE 구독 완료");
         } catch (Exception e) {
             log.error("❌ 초기 메시지 전송 실패: {}", e.getMessage());
             emitterRepository.deleteById(id);
-            throw e;
+            try {
+                throw e;
+            } catch (IOException ex) {
+                throw new RuntimeException(ex);
+            }
         }
 
         log.info("SSE 연결 생성 완료: {}", id);
