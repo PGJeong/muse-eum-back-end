@@ -22,8 +22,8 @@ public class AudioWebSocketConfig implements WebSocketConfigurer {
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
         registry.addHandler(audioWebSocketHandler, "/ws-audio")
                 .addInterceptors(jwtHandshakeInterceptor) // HandshakeInterceptor 등록
-                .setHandshakeHandler(jwtPrincipalHandshakeHandler);
-//                .setAllowedOrigins("*"); "https://i13e204.p.ssafy.io"
+                .setHandshakeHandler(jwtPrincipalHandshakeHandler)
+                .setAllowedOrigins("*"); //"https://i13e204.p.ssafy.io"
     }
 
     @Bean

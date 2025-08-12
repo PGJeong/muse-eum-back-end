@@ -16,9 +16,10 @@ import org.springframework.web.multipart.MultipartFile;
 )
 public interface OpenAIClient {
 
-    @PostMapping(value = "${openai-service.urls.create-transcription-url}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping(value = "${openai-service.urls.create-transcription-url}",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     TranscriptResponseDto createTranscription(
             @RequestPart("file") MultipartFile file,
-            @RequestParam("model") String model
+            @RequestPart("model") String model
     );
 }

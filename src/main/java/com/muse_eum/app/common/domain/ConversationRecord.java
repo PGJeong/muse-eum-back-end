@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDateTime;
+import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 @Entity
 @Table(name = "conversation_record")
@@ -11,6 +13,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@EntityListeners(AuditingEntityListener.class)
 public class ConversationRecord {
 
     @Id
@@ -26,13 +29,14 @@ public class ConversationRecord {
     @Column(name = "event_id", nullable = false)
     private Long eventId;
 
+    @CreatedDate
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "json")
     private String content;
 
-    @Column(nullable = false)
+    @Column
     private String summary;
 
 }

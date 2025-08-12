@@ -95,8 +95,9 @@ public class RedisKeyGenerator {
     }
 
     //stt 키
-    public static String generateSttKey(String artistUuid, String fanUuid) {
+    public static String generateSttKey(Long eventId, String artistUuid, String fanUuid) {
         return new StringBuilder(STT_PREFIX)
+                .append("-").append(eventId)
                 .append("-").append(artistUuid)
                 .append("-").append(fanUuid)
                 .toString();

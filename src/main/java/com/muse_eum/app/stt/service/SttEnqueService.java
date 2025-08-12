@@ -1,6 +1,6 @@
 package com.muse_eum.app.stt.service;
 
-public interface SttService {
+public interface SttEnqueService {
     void enque(
             String speakerUuid,
             String sessionId,

@@ -14,7 +14,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class OpenAIClientService {
 
    private final OpenAIClient openAIClient;
-   @Value("${openai-service.audio-model")
+   @Value("${openai-service.audio-model}")
    private String model;
 
    public String createTranscription(MultipartFile file) {

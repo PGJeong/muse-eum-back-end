@@ -59,26 +59,33 @@ public class JwtHandshakeInterceptor implements HandshakeInterceptor {
         // JwtPrincipalHandshakeHandler에서 Principal로 만들어 STOMP 전 구간에서 사용자 이름으로 사용
         attributes.put("uuid", userDetails.getUuid());
         log.info("[JwtHandshakeInterceptor] 세션 연결성공");
-
+        log.info("url: {}", request.getURI().getPath());
+        log.info("uuid: {}", userDetails.getUuid());
         if (request.getURI().getPath().startsWith("/ws-audio")) { //stt인 경우에는 sessionId를 uri로 받기
             var queryParams = UriComponentsBuilder.fromUri(request.getURI()).build().getQueryParams();
             String sessionId = queryParams.getFirst("sessionId");
+            log.info("sessionId: {}", sessionId);
             if (sessionId == null || sessionId.isBlank()) {
                 return false;
             }
 
-            Optional<VideoSessionDto> sessionOpt = videoSessionService.getVideoSession(sessionId);
-            if (sessionOpt.isEmpty()) {
-                return false;
-            }
-            VideoSessionDto sessionDto = sessionOpt.get();
+//            Optional<VideoSessionDto> sessionOpt = videoSessionService.getVideoSession(sessionId);
+//            if (sessionOpt.isEmpty()) {
+//                return false;
+//            }
+//            VideoSessionDto sessionDto = sessionOpt.get();
+//
+//            attributes.put("sessionId", sessionId);
+//            attributes.put("eventId", sessionDto.getEventId());
+//            attributes.put("artistUuid", sessionDto.getArtistUuid());
+//            if (sessionDto.getCurrentFanUuid() != null) {
+//                attributes.put("fanUuid", sessionDto.getCurrentFanUuid());
+//            }
 
             attributes.put("sessionId", sessionId);
-            attributes.put("eventId", sessionDto.getEventId());
-            attributes.put("artistUuid", sessionDto.getArtistUuid());
-            if (sessionDto.getCurrentFanUuid() != null) {
-                attributes.put("fanUuid", sessionDto.getCurrentFanUuid());
-            }
+            attributes.put("eventId", 1L);
+            attributes.put("artistUuid", "44444444-4444-4444-4444-444444444444");
+            attributes.put("fanUuid", "72d21965-a5ce-4706-8655-43a2120a4324");
         }
 
         return true;
