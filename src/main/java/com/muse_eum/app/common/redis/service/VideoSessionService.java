@@ -38,7 +38,7 @@ public interface VideoSessionService {
     void updateVideoSessionStatusOutFan(String key);
 
     void updateVideoSessionStatus(Long eventId, String artistUuid, SessionStatus status);
-
+    void updateVideoSessionRecordingId(String key, String recordingId);
     /**
      * 특정 영상 통화 세션 정보를 삭제합니다.
      *

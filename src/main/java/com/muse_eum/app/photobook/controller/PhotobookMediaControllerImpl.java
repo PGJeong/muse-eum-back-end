@@ -126,10 +126,10 @@ public class PhotobookMediaControllerImpl implements PhotobookMediaController {
     public BaseResponse<SmilePhotoResponseDto> getSmileDetectionByEight(
             @PathVariable Long photobookId,
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            @RequestParam String artistUuid
+            @RequestParam(value = "artistUuid") String artist
     ) {
         return new BaseResponse<>(
-                photobookMediaService.getSmileDetectionByEight(photobookId, userDetails.getUuid(), artistUuid));
+                photobookMediaService.getSmileDetectionByEight(photobookId, userDetails.getUuid(), artist));
 
     }
 
@@ -155,7 +155,7 @@ public class PhotobookMediaControllerImpl implements PhotobookMediaController {
     }
 
     @Operation(summary = "영상통화 녹화본 조회")
-    @GetMapping(value = "/photobooks/{photobookId}/video")
+    @GetMapping(value = "/{photobookId}/video")
     public BaseResponse<List<VideoRecordingResponseDto>> getVideoRecording(
             @PathVariable Long photobookId,
             @AuthenticationPrincipal CustomUserDetails userDetails,

@@ -16,6 +16,7 @@ public class ScriptUpdateDto {
                 .fanUuid(script.getFanUuid())
                 .content(content)
                 .createdAt(script.getCreatedAt())
+                .updatedAt(script.getUpdatedAt())
                 .build();
     }
 }

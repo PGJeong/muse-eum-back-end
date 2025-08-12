@@ -16,8 +16,8 @@ import java.io.IOException;
 public class SseKeepAliveScheduler {
     private final EmitterRepository emitterRepository;
 
-    // 45초마다 ping 전달
-    @Scheduled(fixedRate = 45_000)
+    // 5초마다 ping 전달
+    @Scheduled(fixedRate = 5_000)
     public void sendKeepAlive() {
         emitterRepository.forEach(this::sendPing);
     }
