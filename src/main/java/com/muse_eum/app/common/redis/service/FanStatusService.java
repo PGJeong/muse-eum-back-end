@@ -13,7 +13,6 @@ public interface FanStatusService {
     void updateFanOnlyStatus(String fanUuid, String newStatus);
     void updateFanOnlyConnection(String fanUuid, String connectionId, String connectionToken);
     void updateFanEnteredSession(String fanUuid, String currentArtistUuid, String currentArtistName, String nextArtistUuid, String nextArtistName);
-
     Boolean deleteFanStatus(String fanUuid);
 
 

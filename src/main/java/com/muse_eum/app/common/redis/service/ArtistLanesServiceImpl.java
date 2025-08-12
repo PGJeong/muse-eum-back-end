@@ -1,0 +1,36 @@
+package com.muse_eum.app.common.redis.service;
+import com.muse_eum.app.common.redis.RedisKeyGenerator;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.stereotype.Service;
+
+import java.util.*;
+
+@Service
+@RequiredArgsConstructor
+public class ArtistLanesServiceImpl implements ArtistLanesService {
+    private final RedisTemplate redis;
+    private String k(long id, String t){ return "event:"+id+":"+t; }
+
+    public void initLanes(long eventId, int n){
+        String key = RedisKeyGenerator.generateLaneKey(eventId);
+        redis.delete(key);
+        for (int i=0;i<n;i++) redis.opsForList().rightPush(k(eventId,"lanes"), "");
+    }
+
+    public List<String> getLanes(long eventId){
+        List<String> v = redis.opsForList().range(k(eventId,"lanes"), 0, -1);
+        return v==null? List.of(): v;
+    }
+
+    public void replaceLanes(long eventId, List<String> next){
+        // 원자 치환: DEL + RPUSH
+        String key = k(eventId,"lanes");
+        redis.delete(key);
+        next.forEach(v -> redis.opsForList().rightPush(key, v==null? "": v));
+    }
+
+    public boolean areAllLanesEmpty(long eventId){
+        return getLanes(eventId).stream().allMatch(s -> s==null || s.isBlank());
+    }
+}

@@ -19,6 +19,9 @@ public class RedisKeyGenerator {
 
     private static final String VIDEO_RECORDING_ID_PREFIX = "video_session_recording";
 
+    private static final String VIDEO_RECORDING_LIST_PREFIX = "video_recording_list";
+    private static final String LANE_PREFIX = "meeting_rooms_lane";
+
     // 채팅 세션 관리를 위한 Redis 키 생성. (Hash)
     // 패턴: chat_session:{eventId}:{roomId}
     public static String generateChatSessionKey(Long eventId, Long roomId) {
@@ -99,6 +102,19 @@ public class RedisKeyGenerator {
         return new StringBuilder(VIDEO_RECORDING_ID_PREFIX)
                 .append("_").append(sessionId)
                 .append("_").append(System.currentTimeMillis())
+                .toString();
+    }
+
+    public static String generateVideoRecordingListKey(Long eventId, String fanUuid){
+        return new StringBuilder(VIDEO_RECORDING_LIST_PREFIX)
+                .append("_").append(eventId)
+                .append("_").append(fanUuid)
+                .toString();
+    }
+
+    public static String generateLaneKey(Long eventId){
+        return new StringBuilder(LANE_PREFIX)
+                .append("_").append(eventId)
                 .toString();
     }
 }

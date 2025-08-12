@@ -117,7 +117,7 @@ public class OpenViduClient {
                     .uri("/sessions/{sessionId}/connection/{connectionId}", sessionId, connectionId)
                     .retrieve()
                     .toBodilessEntity()
-                    .block();
+                    .subscribe();
 
             log.info("OpenVidu 연결 종료 완료 - Session: {}, Connection: {}", sessionId, connectionId);
         } catch (WebClientResponseException.NotFound e) {
