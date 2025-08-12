@@ -10,11 +10,9 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
 
 @Entity
 @Getter
-@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
@@ -34,4 +32,7 @@ public class ArtistProfile {
     @Column(name = "profile_img")
     private String profileImg;
 
+    public void updateProfileImg(String profileImg) {
+        this.profileImg = profileImg;
+    }
 }
