@@ -82,7 +82,8 @@ public class ChatController {
                     req.getBody());
         }
     }
-
+    
+    // 클라이언트 전송: SEND destination:/pub/chat.ack 본문(JSON): { "streamId": "1723789012345-0" }
     @MessageMapping("/chat.ack")
     public void ack(@Valid ChatAckRequestDto req, Principal principal) {
         String userUuid = principal.getName(); // JwtPrincipalHandshakeHandler에서 세팅한 uuid
