@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>MUSE:EUM 채팅 테스트 (SockJS)</title>
+  <style>
+    body{font-family:system-ui,Roboto,sans-serif;margin:16px}
+    .row{margin:8px 0}
+    input[type=text]{width:460px}
+    #msgs,#log{border:1px solid #ddd;padding:8px;height:200px;overflow:auto;white-space:pre-wrap}
+  </style>
+</head>
+<body>
+  <h3>MUSE:EUM 채팅 테스트 (SockJS)</h3>
+
+  <div class="row">HTTP URL <input id="httpUrl" type="text" value="http://localhost:8080/ws-chat"></div>
+  <div class="row">token   <input id="token"   type="text" placeholder="JWT 토큰"></div>
+  <div class="row">
+    <button id="btnConnect">Connect (SockJS)</button>
+    <button id="btnDisconnect">Disconnect</button>
+  </div>
+
+  <div class="row">상대 UUID <input id="peer" type="text"></div>
+  <div class="row">메시지   <input id="text" type="text"><button id="btnSend">Send</button></div>
+
+  <h4>수신(/user/queue/chat)</h4>
+  <div id="msgs"></div>
+
+  <h4>Log</h4>
+  <div id="log"></div>
+
+  <!-- SockJS + STOMP -->
+  <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1.6.1/dist/sockjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.0.0/bundles/stomp.umd.min.js"></script>
+  <script>
+    const $ = (id)=>document.getElementById(id);
+    const log = (m)=>{ const el=$('log'); el.textContent+=m+"\n"; el.scrollTop=el.scrollHeight; };
+    const addMsg = (p)=>{ const el=$('msgs'); el.textContent+=JSON.stringify(p)+"\n"; el.scrollTop=el.scrollHeight; };
+
+    let client = null;
+
+    $('btnConnect').onclick = () => {
+      if (client && client.active) { log('already connecting/connected'); return; }
+
+      const base  = $('httpUrl').value.trim().replace(/\/+$/,''); // http://localhost:8080/ws-chat
+      const token = $('token').value.trim();
+      const url   = `${base}?token=${encodeURIComponent(token)}`;
+
+      // SockJS 소켓을 만들어 STOMP에 주입
+      client = new StompJs.Client({
+        // brokerURL 사용 금지 (네이티브 WS 전용 옵션)
+        webSocketFactory: () => new SockJS(url),
+        debug: (s) => log(s),
+        // 필요시 heartBeat 설정 가능
+        // heartbeatIncoming: 10000, heartbeatOutgoing: 10000,
+        reconnectDelay: 5000
+      });
+
+      client.onConnect = (frame) => {
+        log('CONNECTED ' + JSON.stringify(frame.headers));
+        client.subscribe('/user/queue/chat', (msg) => {
+          try { addMsg(JSON.parse(msg.body)); } catch(e) { log('parse err '+e); }
+        });
+        log('SUBSCRIBED /user/queue/chat');
+      };
+      client.onStompError     = (f) => log('STOMP ERROR ' + JSON.stringify(f.headers) + ' ' + f.body);
+      client.onWebSocketError = (e) => log('WS ERROR ' + (e?.message || e));
+      client.onWebSocketClose = (e) => log('WS CLOSE code=' + e.code + ' reason=' + e.reason);
+      client.onDisconnect     = () => log('DISCONNECTED');
+
+      client.activate();
+      log('CONNECTING (SockJS) ' + url);
+    };
+
+    $('btnDisconnect').onclick = () => { if (client) client.deactivate(); };
+
+    $('btnSend').onclick = () => {
+      if (!client || !client.connected) { log('not connected'); return; }
+      const receiverUuid = $('peer').value.trim();
+      const body = $('text').value;
+      if (!receiverUuid) { log('receiverUuid required'); return; }
+      const payload = { receiverUuid, type:'TEXT', body };
+      client.publish({
+        destination: '/pub/chat.send',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      log('SENT ' + JSON.stringify(payload));
+    };
+  </script>
+</body>
+</html>
