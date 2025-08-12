@@ -11,6 +11,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 @Service
@@ -19,7 +20,9 @@ import java.util.concurrent.TimeUnit;
 public class RoundHeartBeat {
 
     // 문자열 전용: status / epoch / dur / last_round 같은 키 전용
-    private final StringRedisTemplate stringRedisTemplate;
+//    private final StringRedisTemplate stringRedisTemplate;
+    private final org.springframework.data.redis.core.StringRedisTemplate stringRedisTemplate; // ✅ 명시
+
 
     private final RedissonClient redissonClient;
     private final RoundEngine roundEngine;
@@ -74,6 +77,7 @@ public class RoundHeartBeat {
             Long w = waitingRoomQueueService.getWaitingRoomQueueSize(eventId);
             if (emptyLanes && (w == null || w == 0L)) {
                 stringRedisTemplate.opsForValue().set(base + "status", "ENDED");
+                stringRedisTemplate.opsForSet().remove("event:active", String.valueOf(eventId));
                 log.info("event {} ended (lanes empty & waiting empty)", eventId);
             }
         } catch (InterruptedException ie) {
@@ -96,6 +100,8 @@ public class RoundHeartBeat {
 
     // TODO: 실제 RUNNING 이벤트 목록으로 교체(DB/Redis SET 등)
     private List<Long> activeEvents() {
-        return List.of(50L);
+        Set<String> ids = stringRedisTemplate.opsForSet().members("event:active");
+        if (ids == null || ids.isEmpty()) return List.of();
+        return ids.stream().map(Long::valueOf).toList();
     }
 }

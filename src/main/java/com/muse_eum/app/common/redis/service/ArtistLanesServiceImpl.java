@@ -9,7 +9,8 @@ import java.util.*;
 @Service
 @RequiredArgsConstructor
 public class ArtistLanesServiceImpl implements ArtistLanesService {
-    private final RedisTemplate redis;
+    private final org.springframework.data.redis.core.StringRedisTemplate redis; // ✅ 명시
+
     private String k(long id, String t){ return "event:"+id+":"+t; }
 
     public void initLanes(long eventId, int n){

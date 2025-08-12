@@ -80,8 +80,9 @@ public class RoundEngine {
                         Optional<FanStatusDto> fanStatus = fanStatusService.getFanStatus(transition.fanUuid());
                         if (fanStatus.isPresent()) {
                             String previousConnectionId = fanStatus.get().getConnectionId();
+                            String previousSessionId = fanStatus.get().getCurrentMeetingSession();
                             if (previousConnectionId != null && !previousConnectionId.isBlank()) {
-                                openViduClient.closeConnection(transition.fromSessionId(), previousConnectionId);
+                                openViduClient.closeConnection(previousSessionId, previousConnectionId);
                             }
                         } else {
                             log.warn("fanStatus 없음, 이전 연결 강제 종료 스킵 fan={}", transition.fanUuid());
@@ -100,15 +101,17 @@ public class RoundEngine {
                         Optional<FanStatusDto> fanStatus = fanStatusService.getFanStatus(transition.fanUuid());
                         if (fanStatus.isPresent()) {
                             String previousConnectionId = fanStatus.get().getConnectionId();
+                            String previousSessionId = fanStatus.get().getCurrentMeetingSession();
                             if (previousConnectionId != null && !previousConnectionId.isBlank()) {
                                 // 이전 커넥션 끊어버리기
-                                openViduClient.closeConnection(transition.fromSessionId(), previousConnectionId);
+                                openViduClient.closeConnection(previousSessionId, previousConnectionId);
                             }
                         } else {
                             log.warn("fanStatus 없음, 이전 연결 강제 종료 스킵 fan={}", transition.fanUuid());
                         }
 
                         //현재 커넥션 아이디로 교체
+                        fanStatusService.updateFanEnteredSession(transition.fanUuid(), transition.toSessionId());
                         fanStatusService.updateFanOnlyConnection(transition.fanUuid(), connectionId, token);
 
                         // 다음 아티스트 세션 토큰 전달
@@ -121,6 +124,7 @@ public class RoundEngine {
                         String connectionId = connection.getConnectionId();
 
                         //현재 커넥션 아이디로 교체
+                        fanStatusService.updateFanEnteredSession(transition.fanUuid(), transition.toSessionId());
                         fanStatusService.updateFanOnlyConnection(transition.fanUuid(), connectionId, token);
 
                         // 다음 아티스트 세션 토큰 전달
