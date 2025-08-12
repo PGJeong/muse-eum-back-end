@@ -14,7 +14,7 @@ public class ArtistLanesServiceImpl implements ArtistLanesService {
     private String k(long id, String t){ return "event:"+id+":"+t; }
 
     public void initLanes(long eventId, int n){
-        String key = RedisKeyGenerator.generateLaneKey(eventId);
+        String key = k(eventId,"lanes");
         redis.delete(key);
         for (int i=0;i<n;i++) redis.opsForList().rightPush(k(eventId,"lanes"), "");
     }
@@ -33,5 +33,10 @@ public class ArtistLanesServiceImpl implements ArtistLanesService {
 
     public boolean areAllLanesEmpty(long eventId){
         return getLanes(eventId).stream().allMatch(s -> s==null || s.isBlank());
+    }
+
+    @Override
+    public void deleteLanes(long eventId) {
+        redis.delete(k(eventId, "lanes"));
     }
 }

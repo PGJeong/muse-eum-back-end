@@ -107,7 +107,7 @@ public class RoomApiController {
     public BaseResponse<?> startEnteredArtistRoom(@PathVariable Long eventId,
                                            @AuthenticationPrincipal CustomUserDetails user) {
         String managerUuid = user.getUuid();
-        int dur = 90;
+        int dur = 60;
         starter.startEvent(eventId, dur, true);
 //        roomService.startEnterArtistSessions(eventId, managerUuid);
         return new BaseResponse<>();

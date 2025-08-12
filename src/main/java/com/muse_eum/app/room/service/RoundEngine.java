@@ -84,6 +84,12 @@ public class RoundEngine {
                             if (previousConnectionId != null && !previousConnectionId.isBlank()) {
                                 openViduClient.closeConnection(previousSessionId, previousConnectionId);
                             }
+                            fanStatusService.updateFanOnlyStatus(transition.fanUuid(), "END");
+//                            try {
+//                                fanStatusService.deleteFanStatus(transition.fanUuid());
+//                            } catch (Exception e) {
+//                                log.debug("ignore deleteFanStatus error eventId={} fanUuid={} err={}", eventId, transition.fanUuid(), e.toString());
+//                            }
                         } else {
                             log.warn("fanStatus 없음, 이전 연결 강제 종료 스킵 fan={}", transition.fanUuid());
                         }
