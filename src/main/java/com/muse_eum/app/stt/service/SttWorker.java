@@ -53,12 +53,11 @@ public class SttWorker implements StreamListener<String, MapRecord<String, Strin
             if (text == null || text.isBlank()) {
                 return;
             }
-
             String fanLang = fanProfileRepository.findByUuid(fanUuid).get().getLanguage();
-            if (!fanLang.equals("ko")) {
-                String toFan = openAIClientService.translateText(text, fanLang);
-                //변역 로직
-            }
+            final String artistLang = "ko";
+            String textForFan = fanLang.equalsIgnoreCase("ko")
+                    ? text
+                    : openAIClientService.translateText(text, fanLang);
 
             String speaker = null;
             User user = userRepository.findByUuid(speakerUuid)
