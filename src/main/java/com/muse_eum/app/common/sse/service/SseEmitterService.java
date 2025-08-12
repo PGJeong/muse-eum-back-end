@@ -7,5 +7,6 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 public interface SseEmitterService {
     public SseEmitter subscribe(Long eventId, String userUuid, UserType userType, HttpServletResponse response);
     //    public void broadcast(String userUuid, EventPayload eventPayload)
+    public void sendEventEnd(Long eventId, String fanUuid); 
     public void sendNextArtistToken(Long eventId, String fanUuid, String token);
 }

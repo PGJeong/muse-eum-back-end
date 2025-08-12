@@ -18,6 +18,8 @@ public class RedisKeyGenerator {
     private static final String WAITINGROOM_SESSION_PREFIX = "waiting_room_session";
     private static final String STT_PREFIX = "stt";
 
+    private static final String VIDEO_RECORDING_ID_PREFIX = "video_session_recording";
+
     // 채팅 세션 관리를 위한 Redis 키 생성. (Hash)
     // 패턴: chat_session:{eventId}:{roomId}
     public static String generateChatSessionKey(Long eventId, Long roomId) {
@@ -103,4 +105,10 @@ public class RedisKeyGenerator {
                 .toString();
     }
 
+    public static String generateVideoSessionRecordingKey(String sessionId) {
+        return new StringBuilder(VIDEO_RECORDING_ID_PREFIX)
+                .append("_").append(sessionId)
+                .append("_").append(System.currentTimeMillis())
+                .toString();
+    }
 }

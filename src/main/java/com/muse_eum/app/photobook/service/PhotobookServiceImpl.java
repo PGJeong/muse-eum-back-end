@@ -52,9 +52,9 @@ public class PhotobookServiceImpl implements PhotobookService {
 
     @Override
     public Long getPhotobookByEventId(Long eventId) {
-        photobookRepository.findByEventId(eventId).orElseThrow(
+        Photobook photobook = photobookRepository.findByEventId(eventId).orElseThrow(
                 () -> new BaseException(BaseResponseStatus.NO_EXIST_PHOTOBOOK)
         );
-        return 0L;
+        return photobook.getId();
     }
 }

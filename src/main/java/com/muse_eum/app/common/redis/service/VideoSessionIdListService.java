@@ -8,7 +8,8 @@ public interface VideoSessionIdListService {
     String getFirstVideoSessionKey(Long eventId);
 
     int getIdxByVideoSessionKey(String listKey, String sessionKey);
-    public String getVideoSessionKeyByIdx(String listKey, int index);
+    String getVideoSessionKeyByIdx(String listKey, int index);
     Boolean deleteVideoSessionIdList(Long eventId, Integer index);
-    public List<String> getVideoSessionIdList(Long eventId);
+    List<String> getVideoSessionIdList(Long eventId);
+    Boolean deleteVideoSessionIdListAll(Long eventId);
 }

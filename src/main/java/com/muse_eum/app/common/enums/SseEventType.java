@@ -14,5 +14,7 @@ public enum SseEventType {
     /** breakTime 종료, 곧 다음 팬 입장 */
     BREAK_TIME_END,
     /** Keep-Alive 핑 */
-    KEEP_ALIVE
+    KEEP_ALIVE,
+
+    CALL_END
 }
