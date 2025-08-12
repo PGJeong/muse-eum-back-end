@@ -314,13 +314,13 @@ public class OpenviduWebhookServiceImpl implements OpenViduWebhookService{
                         log.info("[RECORDING] 녹화 시작 성공: sessionId={}, recordingId={}", sessionId, recording.getId());
                         // Redis에 recordingId 저장 (종료시 사용)
                         videoSessionService.updateVideoSessionRecordingId(sessionId, recording.getId());
-                    })
+        })
                     .onErrorResume(WebClientResponseException.Conflict.class, ex -> {
-                        log.warn("[RECORDING] 이미 녹화중으로 보임: sessionId={}, msg={}", sessionId, ex.getResponseBodyAsString());
-                        return Mono.empty(); // 혹은 /recordings 조회 후 동기화
-                    })
-                    .doOnError(error -> log.error("[RECORDING] 녹화 시작 실패: sessionId={}, error={}", sessionId, error.getMessage()))
-                    .subscribe(); // 비동기로 실행
+            log.warn("[RECORDING] 이미 녹화중으로 보임: sessionId={}, msg={}", sessionId, ex.getResponseBodyAsString());
+            return Mono.empty(); // 혹은 /recordings 조회 후 동기화
+        })
+                .doOnError(error -> log.error("[RECORDING] 녹화 시작 실패: sessionId={}, error={}", sessionId, error.getMessage()))
+                .block(); // 비동기로 실행
         } catch (Exception ex) {
             log.error("[RECORDING] 녹화 시작 예외: sessionId={}, error={}", sessionId, ex.getMessage());
         }
