@@ -424,13 +424,13 @@ public class AuthService {
                 .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_USER));
 
         if (request.getNickname() != null) {
-            fanProfile.setNickname(request.getNickname());
+            fanProfile.updateNickname(request.getNickname());
         }
         if (request.getLanguage() != null) {
-            fanProfile.setLanguage(request.getLanguage());
+            fanProfile.updateLanguage(request.getLanguage());
         }
         if (request.getPhone() != null) {
-            fanProfile.setPhone(request.getPhone());
+            fanProfile.updatePhone(request.getPhone());
         }
         // multipart/form-data에서 모든 필드는 String 또는 파일로 전송됨
         // 생년월일에서 LocalDate 타입 등 사용 시 오류 발생
@@ -446,10 +446,10 @@ public class AuthService {
                 .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_USER));
 
         if (request.getAgencyName() != null) {
-            managerProfile.setAgencyName(request.getAgencyName());
+            managerProfile.updateAgencyName(request.getAgencyName());
         }
         if (request.getGroupName() != null) {
-            managerProfile.setGroupName(request.getGroupName());
+            managerProfile.updateGroupName(request.getGroupName());
         }
 
         // 프로필 이미지 S3 업로드 및 URL 받기
@@ -457,7 +457,7 @@ public class AuthService {
             // 파일이 존재하면
             try {
                 String profileImgUrl = s3Uploader.upload(request.getProfileImg(), IMAGE_UPLOAD_DIR);
-                managerProfile.setProfileImg(profileImgUrl);
+                managerProfile.updateProfileImg(profileImgUrl);
             } catch (IOException e) {
                 throw new BaseException(BaseResponseStatus.S3_UPLOAD_FAILED);
             }
@@ -486,7 +486,7 @@ public class AuthService {
         }
 
         if (request.getName() != null && !request.getName().isBlank()) {
-            user.setName(request.getName());
+            user.updateName(request.getName());
         }
 
         // 프로필 이미지 S3 업로드 및 URL 받기
@@ -494,7 +494,7 @@ public class AuthService {
             // 파일이 존재하면
             try {
                 String profileImgUrl = s3Uploader.upload(request.getProfileImg(), IMAGE_UPLOAD_DIR);
-                artistProfile.setProfileImg(profileImgUrl);
+                artistProfile.updateProfileImg(profileImgUrl);
             } catch (IOException e) {
                 throw new BaseException(BaseResponseStatus.S3_UPLOAD_FAILED);
             }
@@ -515,7 +515,7 @@ public class AuthService {
 
         // 영속 상태의 JPA 엔티티(영속성 컨텍스트)에서 setter를 호출하면, 별도로 save() 메서드를 호출하지 않아도 DB 변경 가능
         // @Transactional 필수
-        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        user.updatePassword(passwordEncoder.encode(request.getNewPassword()));
     }
 
     // 아티스트 목록조회
