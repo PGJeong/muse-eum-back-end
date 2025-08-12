@@ -35,11 +35,7 @@ import com.muse_eum.app.common.exception.BaseException;
 import com.muse_eum.app.photobook.service.S3Uploader;
 import java.io.IOException;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -587,6 +583,14 @@ public class AuthService {
     // 닉네임 중복확인
     public boolean checkNicknameDuplicate(String nickname) {
         return fanProfileRepository.existsByNickname(nickname);
+    }
+
+    // UUID로 성명 조회
+    public String inquiryName(String uuid) {
+        User user = userRepository.findByUuid(uuid)
+                .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_USER));
+
+        return user.getName();
     }
 
     // 그룹 프로필 이미지 조회
