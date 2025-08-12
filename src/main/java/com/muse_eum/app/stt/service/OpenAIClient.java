@@ -1,8 +1,8 @@
 package com.muse_eum.app.stt.service;
 
 import com.muse_eum.app.stt.config.OpenAIConfig;
-import com.muse_eum.app.stt.dto.SummaryRequestDto;
-import com.muse_eum.app.stt.dto.SummaryResponseDto;
+import com.muse_eum.app.stt.dto.OpenAIRequestDto;
+import com.muse_eum.app.stt.dto.OpenAIResponseDto;
 import com.muse_eum.app.stt.dto.TranscriptResponseDto;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.MediaType;
@@ -25,8 +25,10 @@ public interface OpenAIClient {
             @RequestPart("model") String model
     );
 
-    @PostMapping(value = "${openai-service.urls.summary-transcription-url}",
+    @PostMapping(value = "${openai-service.urls.chat-transcription-url}",
             consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
-    SummaryResponseDto summaryTranscription(@RequestBody SummaryRequestDto requestDto);
+    OpenAIResponseDto summaryTranscription(@RequestBody OpenAIRequestDto requestDto);
+
+
 }

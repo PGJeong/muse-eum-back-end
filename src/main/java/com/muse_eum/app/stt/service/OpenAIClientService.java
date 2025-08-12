@@ -2,8 +2,8 @@ package com.muse_eum.app.stt.service;
 
 import com.muse_eum.app.stt.dto.ConversationMessage;
 import com.muse_eum.app.stt.dto.Message;
-import com.muse_eum.app.stt.dto.SummaryRequestDto;
-import com.muse_eum.app.stt.dto.SummaryResponseDto;
+import com.muse_eum.app.stt.dto.OpenAIRequestDto;
+import com.muse_eum.app.stt.dto.OpenAIResponseDto;
 import com.muse_eum.app.stt.dto.TranscriptResponseDto;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -20,8 +20,8 @@ public class OpenAIClientService {
     private final OpenAIClient openAIClient;
     @Value("${openai-service.audio-model}")
     private String audioModel;
-    @Value("${openai-service.summary-model}")
-    private String summaryModel;
+    @Value("${openai-service.chat-model}")
+    private String chatModel;
 
     public String createTranscription(MultipartFile file) {
         TranscriptResponseDto responseDto = openAIClient.createTranscription(file, audioModel);
@@ -30,8 +30,8 @@ public class OpenAIClientService {
 
     public String summaryTranscription(List<ConversationMessage> conversationMessages, Double temperature) {
         String content = jsontoString(conversationMessages);
-        SummaryRequestDto requestDto = SummaryRequestDto.builder()
-                .model(summaryModel)
+        OpenAIRequestDto requestDto = OpenAIRequestDto.builder()
+                .model(chatModel)
                 .messages(List.of(
                         Message.builder().role("system")
                                 .content("너는 대화 요약가야. 핵심만 한국어로 3문장 이내로 정리하고, 불필요한 반복은 제거해줘.")
@@ -40,8 +40,35 @@ public class OpenAIClientService {
                 ))
                 .temperature(temperature)
                 .build();
-        SummaryResponseDto responseDto = openAIClient.summaryTranscription(requestDto);
+        OpenAIResponseDto responseDto = openAIClient.summaryTranscription(requestDto);
         return responseDto.firstContent();
+    }
+
+    public String translateText(String text, String lang) {
+        if (text == null || text.isBlank()) {
+            return text;
+        }
+        OpenAIRequestDto requestDto = OpenAIRequestDto.builder()
+                .model(chatModel)
+                .temperature(0.1)
+                .messages(List.of(
+                        Message.builder()
+                                .role("system")
+                                .content("""
+                                        You are a professional translator.
+                                        Translate the user's text into %s.
+                                        Return ONLY the translated text.
+                                        """.formatted(lang))
+                                .build(),
+                        Message.builder()
+                                .role("user")
+                                .content(text)
+                                .build()
+                ))
+                .build();
+        OpenAIResponseDto responseDto = openAIClient.summaryTranscription(requestDto);
+        return responseDto.firstContent();
+
     }
 
     private String jsontoString(List<ConversationMessage> conversationMessages) {
@@ -53,6 +80,5 @@ public class OpenAIClientService {
             stringBuilder.append(message.getSpeaker()).append(": ").append(message.getMessage()).append('\n');
         }
         return stringBuilder.toString();
-
     }
 }

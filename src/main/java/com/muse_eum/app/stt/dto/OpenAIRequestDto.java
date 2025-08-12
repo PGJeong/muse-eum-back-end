@@ -8,7 +8,7 @@ import lombok.Getter;
 @Data
 @Builder
 @Getter
-public class SummaryRequestDto {
+public class OpenAIRequestDto {
     private String model;
     private List<Message> messages;
     private Double temperature;

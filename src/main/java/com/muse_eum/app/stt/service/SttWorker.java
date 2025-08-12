@@ -56,6 +56,7 @@ public class SttWorker implements StreamListener<String, MapRecord<String, Strin
 
             String fanLang = fanProfileRepository.findByUuid(fanUuid).get().getLanguage();
             if (!fanLang.equals("ko")) {
+                String toFan = openAIClientService.translateText(text, fanLang);
                 //변역 로직
             }
 

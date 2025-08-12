@@ -6,7 +6,7 @@ import lombok.Data;
 
 @Data
 @JsonIgnoreProperties(ignoreUnknown = true)
-public class SummaryResponseDto {
+public class OpenAIResponseDto {
     private List<Choice> choices;
 
     public String firstContent() {
