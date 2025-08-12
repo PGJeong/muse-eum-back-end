@@ -76,6 +76,7 @@ public class SecurityConfig {
                                 "/api/v1/test/**",
                                 "/api/v1/events",
                                 "/ws-chat/**",
+                                "/ws-audio/**",
                                 "/api/v1/events/{eventId}",
                                 "/api/v1/events/{eventId}/artists",
                                 "/api/v1/sse/**",

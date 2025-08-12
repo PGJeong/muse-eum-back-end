@@ -130,9 +130,11 @@ public enum BaseResponseStatus {
      * 8000: media service error
      */
     NO_EXIST_MEDIA(HttpStatus.NOT_FOUND, false, 8001, "존재하지 않는 미디어입니다."),
-    SCHEDULE_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, false, 8001, "존재하지 않는 미디어입니다.")
-    ;
+    SCHEDULE_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, false, 8001, "존재하지 않는 미디어입니다."),
 
+
+    NO_EXIST_CONVERSATION_RECORD(HttpStatus.NOT_FOUND, false, 8002, "대화기록이 존재하지 않습니다.")
+    ;
     private final HttpStatusCode httpStatusCode;
     private final boolean isSuccess;
     private final int code;
