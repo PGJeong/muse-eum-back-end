@@ -36,7 +36,11 @@ public class ConversationRecord {
     @Column(nullable = false, columnDefinition = "json")
     private String content;
 
-    @Column
+    @Column(columnDefinition = "MEDIUMTEXT")
     private String summary;
+
+    public void updateSummary(String summary) {
+        this.summary = summary;
+    }
 
 }

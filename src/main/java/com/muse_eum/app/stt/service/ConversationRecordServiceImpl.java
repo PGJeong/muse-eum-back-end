@@ -1,8 +1,11 @@
 package com.muse_eum.app.stt.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.muse_eum.app.common.domain.ConversationRecord;
+import com.muse_eum.app.common.entity.BaseResponseStatus;
+import com.muse_eum.app.common.exception.BaseException;
 import com.muse_eum.app.common.redis.RedisHandler;
 import com.muse_eum.app.common.redis.RedisKeyGenerator;
 import com.muse_eum.app.stt.dto.ConversationMessage;
@@ -23,6 +26,7 @@ public class ConversationRecordServiceImpl implements ConversationRecordService 
     private final RedisHandler redisHandler;
     private final ObjectMapper objectMapper;
     private final ConversationRecordRepository conversationRecordRepository;
+    private final OpenAIClientService openAIClientService;
 
     @Override
     @Transactional
@@ -65,16 +69,39 @@ public class ConversationRecordServiceImpl implements ConversationRecordService 
 
         ConversationRecord conversationRecord =
                 conversationRecordRepository.save(
-                ConversationRecord.builder()
-                        .eventId(eventId)
-                        .artistUuid(artistUuid)
-                        .fanUuid(fanUuid)
-                        .content(payloadJson)
-                        .build());
+                        ConversationRecord.builder()
+                                .eventId(eventId)
+                                .artistUuid(artistUuid)
+                                .fanUuid(fanUuid)
+                                .content(payloadJson)
+                                .build());
 
         redisHandler.delete(key);
 
         return conversationRecord.getId();
+    }
+
+    @Override
+    @Transactional
+    public void createConversationRecordSummary(Long conversationRecordId) {
+        ConversationRecord conversationRecord = conversationRecordRepository
+                .findById(conversationRecordId).orElseThrow(
+                        () -> new BaseException(BaseResponseStatus.NO_EXIST_CONVERSATION_RECORD));
+
+        List<ConversationMessage> conversationMessages = null;
+        try {
+            conversationMessages = objectMapper.readValue(
+                    conversationRecord.getContent(),
+                    new TypeReference<List<ConversationMessage>>() {
+                    }
+            );
+        } catch (JsonProcessingException e) {
+            log.error("[Summary] JSON 파싱 실패: id={}, content={}",
+                    conversationRecordId, conversationRecord.getContent(), e);
+            throw new RuntimeException(e);
+        }
+        String summary = openAIClientService.summaryTranscription(conversationMessages, 0.3);
+        conversationRecord.updateSummary(summary);
     }
 
     private static String normalizeJsonOnce(String s, ObjectMapper om) {
