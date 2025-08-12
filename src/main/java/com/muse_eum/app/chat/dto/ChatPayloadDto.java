@@ -12,6 +12,7 @@ import lombok.NoArgsConstructor;
 @Builder
 public class ChatPayloadDto {
     private String messageId; // 서버가 생성하는 메시지 식별자(UUID)
+    private String recordId; // Redis Streams에서 생성한 Record ID (ACK 처리 위해 필요)
     private String senderUuid; // 발신자 UUID
 
     private String receiverUuid; // 수신자 UUID
