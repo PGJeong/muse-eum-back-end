@@ -69,7 +69,7 @@ public class SseEmitterServiceImpl implements SseEmitterService{
         });
 
         try {
-            emitter.send(SseEmitter.event().comment("init")); // 가볍게 먼저 한번 전송 (브라우저에는 안 잡힘)
+            emitter.send(SseEmitter.event().name("init").data("ok").reconnectTime(3000)); // 가볍게 먼저 한번 전송 (브라우저에는 안 잡힘)
             sendToClient(id, "subscribe event, id : " + id, "SSE connected");
             log.info("✅ SSE 구독 완료");
         } catch (Exception e) {
