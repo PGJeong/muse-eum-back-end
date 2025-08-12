@@ -11,4 +11,6 @@ public interface EventArtistRepository extends JpaRepository<EventArtist, Long> 
     List<EventArtist> findByEventIdOrderByArtistOrderAsc(Long eventId);
 
     List<EventArtist> findByEventId(Long eventId);
+
+    boolean existsByEventIdAndArtistUuid(Long eventId, String artistUuid);
 }

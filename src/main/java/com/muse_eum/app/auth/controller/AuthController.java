@@ -275,7 +275,7 @@ public class AuthController {
 
         return new BaseResponse<>();
     }
-    
+
     @GetMapping("/check-duplicate/email")
     @Operation(summary = "이메일 중복확인")
     public BaseResponse<Void> checkEmailDuplicate(@RequestParam String email) {
@@ -304,5 +304,13 @@ public class AuthController {
         }
 
         return new BaseResponse<>();
+    }
+
+    @GetMapping("/get-name")
+    @Operation(summary = "UUID로 성명 조회")
+    public BaseResponse<String> inquiryName(@RequestParam String uuid) {
+        String name = authService.inquiryName(uuid);
+
+        return new BaseResponse<>(name);
     }
 }

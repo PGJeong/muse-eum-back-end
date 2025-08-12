@@ -1,13 +1,19 @@
 package com.muse_eum.app.common.domain;
 
-import jakarta.persistence.*;
-import lombok.*;
-
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import java.time.LocalDate;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 @Entity
 @Getter
-@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
@@ -32,5 +38,17 @@ public class FanProfile {
 
     @Column(name = "birth_date", nullable = false)
     private LocalDate birthDate;
+
+    public void updateNickname(String nickname) {
+        this.nickname = nickname;
+    }
+
+    public void updateLanguage(String language) {
+        this.language = language;
+    }
+
+    public void updatePhone(String phone) {
+        this.phone = phone;
+    }
 }
 

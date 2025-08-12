@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import software.amazon.awssdk.services.s3.endpoints.internal.Value.Bool;
 
 
 @RequiredArgsConstructor
@@ -56,6 +57,19 @@ public class ScriptControllerImpl implements ScriptController {
             @AuthenticationPrincipal CustomUserDetails user) {
         scriptService.updateScript(eventId, requestDto, user.getUuid());
         return new BaseResponse<>();
+    }
+
+
+    @Override
+    @Operation(summary = "아티스트별 대본 존재여부 조회")
+    @PreAuthorize("hasAnyRole('FAN')")
+    @GetMapping("/{eventId}/scripts/artists/{artistUuid}/exist")
+    public BaseResponse<Boolean> getScriptExist(
+            @PathVariable Long eventId,
+            @PathVariable String artistUuid,
+            @AuthenticationPrincipal CustomUserDetails user) {
+
+        return new BaseResponse<>(scriptService.getScriptExist(eventId, artistUuid, user.getUuid()));
     }
 
     @Override

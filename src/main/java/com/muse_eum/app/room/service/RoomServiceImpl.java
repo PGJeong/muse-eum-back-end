@@ -49,6 +49,7 @@ public class RoomServiceImpl implements RoomService {
     private final WaitingRoomQueueServiceImpl waitingRoomQueueService;
     private final MeetingRoomQueueService meetingRoomQueueService;
     private final VideoSessionIdListService videoSessionIdListService;
+    private final FinishedFansService finishedFansService;
 
     // openvidu
     private final OpenViduClient openViduClient;
@@ -87,6 +88,7 @@ public class RoomServiceImpl implements RoomService {
 
     @Override
     public WaitingRoomResponseDto createWaitingRoom(Long eventId, String managerUuid) {
+        finishedFansService.clearAllFinished(eventId);
         // 매니저가 주관한 행사가 맞는지, 행사가 존재하는지 확인
         boolean isValidateEvent = eventRepository.existsByIdAndManagerUuid(eventId, managerUuid);
         if(!isValidateEvent) {
@@ -268,6 +270,7 @@ public class RoomServiceImpl implements RoomService {
 
     @Override
     public void CloseEventSession(Long eventId, String managerUuid) {
+        videoSessionIdListService.deleteVideoSessionIdListAll(eventId);
         boolean isValidateEvent = eventRepository.existsByIdAndManagerUuid(eventId, managerUuid);
         if(!isValidateEvent) {
             log.warn("잘못된 접근: 사용자가 생성한 이벤트가 아님: eventId: {}" , eventId);
@@ -277,7 +280,6 @@ public class RoomServiceImpl implements RoomService {
         List<EventArtist> eventArtists = eventArtistRepository.findByEventIdOrderByArtistOrderAsc(eventId);
         for(EventArtist artist: eventArtists) {
             closeSession(eventId, artist.getArtistUuid());
-
         }
         log.info("행사에 참여한 각 아티스트 세션 종료 완료 eventId: {}", eventId);
     }
@@ -290,18 +292,20 @@ public class RoomServiceImpl implements RoomService {
             throw new BaseException(BaseResponseStatus.FORBIDDEN_EVENT);
         }
         // REDIS에 해당 대기실 세션이 있는 경우
-        WaitingRoomSessionDto waitingRoomSession = waitingRoomSessionService.getWaitingRoomSession(eventId)
-                .orElseThrow(() -> {
-                    log.warn("대기실 세션 종료 중, 해당 대기실 세션이 존재하지 않습니다. eventId: {}, managerUuid: {}", eventId, managerUuid);
-                    throw new BaseException(BaseResponseStatus.NO_EXIST_SESSION);
-                });
+//        WaitingRoomSessionDto waitingRoomSession = waitingRoomSessionService.getWaitingRoomSession(eventId)
+//                .orElseThrow(() -> {
+//                    log.warn("대기실 세션 종료 중, 해당 대기실 세션이 존재하지 않습니다. eventId: {}, managerUuid: {}", eventId, managerUuid);
+//                    throw new BaseException(BaseResponseStatus.NO_EXIST_SESSION);
+//                });
         try {
-            openViduClient.closeSession(waitingRoomSession.getWaitingRoomId());
-            waitingRoomSessionService.deleteWaitingRoomSession(eventId);
-            waitingRoomQueueService.deleteWaitingRoomQueue(eventId);
+            String sessionId = RedisKeyGenerator.generateWaitingRoomSessionKey(eventId);
+            openViduClient.closeSession(sessionId);
         } catch(RuntimeException e) {
             log.error("Internal Server error: {}", e.getMessage(), e);
             throw e;
+        } finally {
+            waitingRoomSessionService.deleteWaitingRoomSession(eventId);
+            waitingRoomQueueService.deleteWaitingRoomQueue(eventId);
         }
     }
 
@@ -319,12 +323,13 @@ public class RoomServiceImpl implements RoomService {
     }
 
     private void closeSession(Long eventId, String artistUuid) {
-       VideoSessionDto session = videoSessionService.getVideoSession(eventId, artistUuid).orElseThrow(() -> {
-                    log.info("세션 종료 중, 해당 세션이 존재하지 않습니다. eventId: {}, artistUuid: {}", eventId, artistUuid);
-                    throw new BaseException(BaseResponseStatus.NO_EXIST_SESSION);
-                });
+//       VideoSessionDto session = videoSessionService.getVideoSession(eventId, artistUuid).orElseThrow(() -> {
+//                    log.info("세션 종료 중, 해당 세션이 존재하지 않습니다. eventId: {}, artistUuid: {}", eventId, artistUuid);
+//                    throw new BaseException(BaseResponseStatus.NO_EXIST_SESSION);
+//                });
        try {
-           String sessionId = session.getRoomId();
+            String sessionId = RedisKeyGenerator.generateVideoSessionKey(eventId, artistUuid);
+//           String sessionId = session.getRoomId();
            if (isSessionExistsInOpenVidu(sessionId)) {
                log.info("OpenVidu에서 세션 발견, 종료 진행: sessionId: {}", sessionId);
                openViduClient.closeSession(sessionId); // openvidu 세션 종료
