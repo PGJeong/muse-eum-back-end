@@ -119,10 +119,11 @@ public class S3Uploader {
 
         return duration;
     }
-
+    @Value("${media.ffprobe.path}")
+    private String ffprobePath;
     public double getVideoDurationInSeconds(File videoFile) throws IOException {
         ProcessBuilder pb = new ProcessBuilder(
-                "/usr/bin/ffprobe", //ffprobe 실행파일의 절대경로 - ubuntu
+                ffprobePath,
 //                "ffprobe",
                 "-v", "error",
                 "-show_entries", "format=duration",
