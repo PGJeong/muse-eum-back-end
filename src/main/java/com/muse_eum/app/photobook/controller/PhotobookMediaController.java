@@ -30,7 +30,7 @@ public interface PhotobookMediaController {
 
     BaseResponse<Boolean> getSmileDetectionSelected(Long photobookId, CustomUserDetails userDetails);
 
-    BaseResponse<Void> updateSmileDetectionSelected(Long photobookId, CustomUserDetails userDetails);
+    BaseResponse<Boolean> updateSmileDetectionSelected(Long photobookId, CustomUserDetails userDetails);
 
     BaseResponse<SmilePhotoResponseDto> getSmileDetectionByEight(
             Long photobookId, CustomUserDetails userDetails, String artistUuid);

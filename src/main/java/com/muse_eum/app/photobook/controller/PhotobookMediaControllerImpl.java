@@ -112,12 +112,12 @@ public class PhotobookMediaControllerImpl implements PhotobookMediaController {
     @Override
     @Operation(summary = "웃음탐지 이미지 선택 후 상태 변경")
     @PutMapping("/{photobookId}/smile/status")
-    public BaseResponse<Void> updateSmileDetectionSelected(
+    public BaseResponse<Boolean> updateSmileDetectionSelected(
             @PathVariable Long photobookId,
             @AuthenticationPrincipal CustomUserDetails userDetails
     ) {
-        photobookMediaService.updateSmileDetectionSelected(photobookId, userDetails.getUuid());
-        return new BaseResponse<>();
+        return new BaseResponse<>(
+                photobookMediaService.updateSmileDetectionSelected(photobookId, userDetails.getUuid()));
     }
 
     @Override
