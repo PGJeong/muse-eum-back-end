@@ -1,6 +1,6 @@
 package com.muse_eum.app.script.service;
 
-import com.muse_eum.app.auth.dto.ArtistInfoDto;
+import com.muse_eum.app.auth.dto.out.ArtistInfoDto;
 import com.muse_eum.app.auth.jwt.CustomUserDetails;
 import com.muse_eum.app.auth.service.AuthService;
 import com.muse_eum.app.common.domain.ConversationRecord;

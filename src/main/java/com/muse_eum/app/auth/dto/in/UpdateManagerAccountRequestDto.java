@@ -1,4 +1,4 @@
-package com.muse_eum.app.auth.dto;
+package com.muse_eum.app.auth.dto.in;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -8,7 +8,8 @@ import org.springframework.web.multipart.MultipartFile;
 @Getter
 @Setter
 @AllArgsConstructor
-public class UpdateArtistAccountRequestDto {
-    private String name;
+public class UpdateManagerAccountRequestDto {
+    private String agencyName;
+    private String groupName;
     private MultipartFile profileImg;
 }
