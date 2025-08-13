@@ -103,8 +103,11 @@ public class PhotobookMediaServiceImpl implements PhotobookMediaService {
         }
         try {
             String videoUrl = s3Uploader.upload(requestDto.getVideo(), VIDEO_UPLOAD_DIR);
+            log.info("videoUrl: {}",videoUrl);
             Double duration = s3Uploader.getVideoDurationFromMultipart(requestDto.getVideo());
+            log.info("duration: {}",duration);
             Long size = requestDto.getVideo().getSize();
+            log.info("size: {}",size);
             videoRecordingRepository.save(
                     requestDto.toEntity(videoUrl, duration, size, photobook));
         } catch (IOException e) {
