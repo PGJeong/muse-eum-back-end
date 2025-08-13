@@ -23,15 +23,17 @@ import org.springframework.web.multipart.MultipartFile;
         configuration = OpenAIConfig.class
 )
 public interface OpenAIClient {
+    // 오디오 전사 생성
     @PostMapping(value = "${openai-service.urls.create-transcription-url}",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    TranscriptResponseDto createTranscription(
+    TranscriptResponseDto createAudioTranscription(
             @RequestPart("file") MultipartFile file,
             @RequestPart("model") String model
     );
 
+    // 채팅 완료 생성
     @PostMapping(value = "${openai-service.urls.chat-transcription-url}",
             consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
-    OpenAIResponseDto summaryTranscription(@RequestBody OpenAIRequestDto requestDto);
+    OpenAIResponseDto createChatCompletion(@RequestBody OpenAIRequestDto requestDto);
 }

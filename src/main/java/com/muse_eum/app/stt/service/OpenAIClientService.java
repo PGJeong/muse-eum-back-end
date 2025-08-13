@@ -24,7 +24,7 @@ public class OpenAIClientService {
     private String chatModel;
 
     public String createTranscription(MultipartFile file) {
-        TranscriptResponseDto responseDto = openAIClient.createTranscription(file, audioModel);
+        TranscriptResponseDto responseDto = openAIClient.createAudioTranscription(file, audioModel);
         return responseDto.getText();
     }
 
@@ -40,7 +40,7 @@ public class OpenAIClientService {
                 ))
                 .temperature(temperature)
                 .build();
-        OpenAIResponseDto responseDto = openAIClient.summaryTranscription(requestDto);
+        OpenAIResponseDto responseDto = openAIClient.createChatCompletion(requestDto);
         return responseDto.firstContent();
     }
 
@@ -66,7 +66,7 @@ public class OpenAIClientService {
                                 .build()
                 ))
                 .build();
-        OpenAIResponseDto responseDto = openAIClient.summaryTranscription(requestDto);
+        OpenAIResponseDto responseDto = openAIClient.createChatCompletion(requestDto);
         return responseDto.firstContent();
 
     }
@@ -100,8 +100,8 @@ public class OpenAIClientService {
                                 .build()
                 ))
                 .build();
-        
-        OpenAIResponseDto responseDto = openAIClient.summaryTranscription(requestDto);
+
+        OpenAIResponseDto responseDto = openAIClient.createChatCompletion(requestDto);
         return responseDto.firstContent();
     }
 
