@@ -23,7 +23,7 @@ public interface PhotobookMediaService {
 
     boolean getSmileDetectionSelected(Long photobookId, String uuid);
 
-    void updateSmileDetectionSelected(Long photobookId, String uuid);
+    boolean updateSmileDetectionSelected(Long photobookId, String uuid);
 
     SmilePhotoResponseDto getSmileDetectionByEight(Long photobookId, String uuid, String artistUuid);
 
