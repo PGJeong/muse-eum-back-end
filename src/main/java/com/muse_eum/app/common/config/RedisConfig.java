@@ -44,4 +44,9 @@ public class RedisConfig {
         redisTemplate.afterPropertiesSet(); // 설정 완료 후 초기화
         return redisTemplate;
     }
+
+//    @Bean
+//    public org.springframework.data.redis.core.StringRedisTemplate stringRedisTemplate(RedisConnectionFactory cf) {
+//        return new org.springframework.data.redis.core.StringRedisTemplate(cf);
+//    }
 }

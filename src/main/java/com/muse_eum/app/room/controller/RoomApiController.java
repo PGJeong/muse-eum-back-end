@@ -6,6 +6,7 @@ import com.muse_eum.app.common.entity.BaseResponse;
 import com.muse_eum.app.common.entity.BaseResponseStatus;
 import com.muse_eum.app.room.dto.SessionResponseDto;
 import com.muse_eum.app.room.dto.response.WaitingRoomResponseDto;
+import com.muse_eum.app.room.service.EventStarter;
 import com.muse_eum.app.room.service.RoomService;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +24,7 @@ import java.util.*;
 public class RoomApiController {
 
     private final RoomService roomService;
+    private final EventStarter starter;
 
     @Operation(summary = "영상통화 세션 생성 (매니저)")
     @PostMapping("/events/{eventId}")
@@ -105,7 +107,9 @@ public class RoomApiController {
     public BaseResponse<?> startEnteredArtistRoom(@PathVariable Long eventId,
                                            @AuthenticationPrincipal CustomUserDetails user) {
         String managerUuid = user.getUuid();
-        roomService.startEnterArtistSessions(eventId, managerUuid);
+        int dur = 60;
+        starter.startEvent(eventId, dur, true);
+//        roomService.startEnterArtistSessions(eventId, managerUuid);
         return new BaseResponse<>();
     }
 
