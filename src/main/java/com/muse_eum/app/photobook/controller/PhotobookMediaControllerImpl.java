@@ -151,7 +151,7 @@ public class PhotobookMediaControllerImpl implements PhotobookMediaController {
             @RequestParam(value = "artist", required = false) String artist,
             @AuthenticationPrincipal CustomUserDetails userDetails
     ) {
-        return new BaseResponse<>();
+        return new BaseResponse<>(photobookMediaService.getSmileDetectionFinal(photobookId, artist, userDetails.getUuid()));
     }
 
     @Operation(summary = "영상통화 녹화본 조회")
