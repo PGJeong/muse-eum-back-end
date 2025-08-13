@@ -19,6 +19,7 @@ import com.muse_eum.app.script.dto.out.ScriptResponseDto;
 import com.muse_eum.app.script.repository.ScriptRepository;
 import com.muse_eum.app.stt.repository.ConversationRecordRepository;
 import com.muse_eum.app.stt.service.OpenAIClientService;
+import com.muse_eum.app.stt.utils.GptResponseSanitizer;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -108,11 +109,17 @@ public class ScriptServiceImpl implements ScriptService {
 
         // 대화록 최근 3건 요약 요약 텍스트 구성
         String summaries = records.stream()
-                .map(ConversationRecord::getSummary)
+                .map(ConversationRecord::getSummary) // 스트림 안의 각 요소를 다른 형태로 변환 (ConversationRecord 클래스의 getSummary() 반환값)
                 .filter(Objects::nonNull)
                 .filter(s -> !s.isBlank())
-                .collect(Collectors.joining("\n"));
+                .collect(Collectors.joining("\n")); // 문자열들을 \n(줄바꿈)으로 연결해 하나의 큰 문자열로 변환
 
-        return openAIClientService.callScriptAssistant(summaries, request.getQuestion());
+        // GPT 호출
+        String answer = openAIClientService.callScriptAssistant(summaries, request.getQuestion());
+
+        // 답변 문자열을 순수 텍스트 한 줄로 정리 (후처리)
+        String response = GptResponseSanitizer.sanitizePlainLine(answer);
+
+        return response;
     }
 }
