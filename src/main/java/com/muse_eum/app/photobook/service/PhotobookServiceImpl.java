@@ -51,8 +51,8 @@ public class PhotobookServiceImpl implements PhotobookService {
     }
 
     @Override
-    public Long getPhotobookByEventId(Long eventId) {
-        Photobook photobook = photobookRepository.findByEventId(eventId).orElseThrow(
+    public Long getPhotobookByEventId(Long eventId, String uuid) {
+        Photobook photobook = photobookRepository.findByEventIdAndFanUuid(eventId, uuid).orElseThrow(
                 () -> new BaseException(BaseResponseStatus.NO_EXIST_PHOTOBOOK)
         );
         return photobook.getId();

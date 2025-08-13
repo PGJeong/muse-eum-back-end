@@ -19,5 +19,5 @@ public interface PhotobookService {
             Integer pageNo
     );
 
-    Long getPhotobookByEventId(Long eventId);
+    Long getPhotobookByEventId(Long eventId, String uuid);
 }
