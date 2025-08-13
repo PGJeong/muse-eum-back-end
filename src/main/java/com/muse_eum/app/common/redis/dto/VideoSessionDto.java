@@ -21,7 +21,7 @@ public class VideoSessionDto {
     private String currentFanUuid;
     private SessionStatus status;
     private String artistConnectionId;
-    private Long createdAt;
+    private String createdAt;
     private Long activeAt;
     private Integer remainingFanCnt;
     private String recordingId;

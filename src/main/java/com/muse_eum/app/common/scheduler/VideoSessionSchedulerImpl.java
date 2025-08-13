@@ -6,6 +6,7 @@ import com.muse_eum.app.common.entity.BaseResponseStatus;
 import com.muse_eum.app.common.enums.SessionStatus;
 import com.muse_eum.app.common.enums.UserType;
 import com.muse_eum.app.common.exception.BaseException;
+import com.muse_eum.app.common.openvidu.dto.RecordingResponseDto;
 import com.muse_eum.app.common.redis.RedisKeyGenerator;
 import com.muse_eum.app.common.redis.dto.FanStatusDto;
 import com.muse_eum.app.common.redis.dto.VideoSessionDto;
@@ -16,6 +17,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
 import org.springframework.stereotype.Service;
+import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
+import reactor.core.publisher.Mono;
+
+import java.time.Duration;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
@@ -34,6 +40,7 @@ public class VideoSessionSchedulerImpl implements VideoSessionScheduler {
 
     private final RedissonClient redissonClient;
     private final OpenViduClient openViduClient;
+//    private final WebClient openViduWebClient;
 
     private final SseEmitterService sseEmitterService;
 
@@ -162,6 +169,12 @@ public class VideoSessionSchedulerImpl implements VideoSessionScheduler {
 
                 // 1) 현재 팬 연결 종료
                 openViduClient.closeConnection(sessionId, fanStatus.getConnectionId());
+//
+//                // 2) 녹화 종료
+//                openViduClient.stopRecording(vs.getRecordingId())
+//                        .doOnSuccess(r -> log.info("stop ok: {}", r.getId()))
+//                        .doOnError(e -> log.error("stop fail", e))
+//                        .subscribe();
 
                 // 2) "세션 인덱스"로 다음 아티스트 계산 → 마지막이면 종료
                 String listKey = RedisKeyGenerator.generateVideoSessionIdListKey(eventId);
@@ -481,5 +494,72 @@ public class VideoSessionSchedulerImpl implements VideoSessionScheduler {
             return false;
         });
     }
+//
+//    public void stopVideoRecording(VideoSessionDto session) {
+//        String recId = session.getRecordingId();
+//        if (recId == null || recId.isBlank()) {
+//            log.info("녹화 ID 없음(이미 종료되었거나 녹화 미시작) - sessionId={}", sessionId);
+//        } else if (markStopOnce(recId)) {
+//            openViduClient.stopRecording(recId)
+//                    .timeout(Duration.ofSeconds(30))
+//                    // ✅ 이미 멈췄던 케이스는 정상 흐름으로 처리
+//                    .onErrorResume(WebClientResponseException.Conflict.class, e -> {
+//                        log.info("이미 stop 상태(409) - recId={}", recId);
+//                        return Mono.empty();
+//                    })
+//                    // ✅ 그 외 404/5xx 등은 로깅만 하고 다음 단계 진행 (정책에 따라 알람/재시도 가능)
+//                    .doOnError(e -> log.warn("stopRecording 실패 - recId={}, err={}", recId, e.toString()))
+//                    .doOnSuccess(r -> log.info("stopRecording 성공 - recId={}, status={}", r.getId(), r.getStatus()))
+//                    // (선택) 짧게라도 available 대기
+//                    .then(waitAvailableShort(recId)) // ✅ 선택: 2초 x 최대 10회 같은 짧은 폴링
+//                    .doFinally(sig -> unmarkStop(recId)) // ✅ 플래그 해제
+//                    .subscribe();
+//        } else {
+//            log.debug("이미 stop 요청 처리중 - recId={}", recId);
+//        }
+//    }
+//
+//    private final ConcurrentHashMap<String, Boolean> stopping = new ConcurrentHashMap<>();
+//
+//    private boolean markStopOnce(String recId) {
+//        return stopping.putIfAbsent(recId, Boolean.TRUE) == null;
+//    }
+//    private void unmarkStop(String recId) {
+//        stopping.remove(recId);
+//    }
+//
+//    private Mono<Void> waitAvailableShort(String recId) {
+//        final int max = 10;                         // 최대 10회 시도
+//        final Duration interval = Duration.ofSeconds(2);
+//
+//        return Mono.defer(() -> getRecordingReadyOrEmpty(recId)) // 준비 안 됐으면 empty 방출
+//                .repeatWhenEmpty(repeat -> repeat
+//                        .delayElements(interval)   // 2초 간격으로
+//                        .take(max)                 // 최대 10번만 반복
+//                )
+//                .then()                            // 값은 버리고 완료 신호만
+//                .onErrorResume(e -> {
+//                    log.warn("available 확인 실패(무시) - recId={}, err={}", recId, e.toString());
+//                    return Mono.empty();
+//                });
+//    }
+//
+//    /** 상태가 available/stopped 이면 dto 반환, 아직이면 empty, 실패면 error */
+//    private Mono<RecordingResponseDto> getRecordingReadyOrEmpty(String recId) {
+//        return openViduWebClient.get()
+//                .uri("/openvidu/api/recordings/{id}", recId)
+//                .retrieve()
+//                .bodyToMono(RecordingResponseDto.class)
+//                .flatMap(dto -> {
+//                    String status = dto.getStatus() == null ? "" : dto.getStatus().toLowerCase();
+//                    if ("available".equals(status) || "stopped".equals(status)) {
+//                        return Mono.just(dto);
+//                    }
+//                    if ("failed".equals(status)) {
+//                        return Mono.error(new IllegalStateException("Recording failed: " + dto.getId()));
+//                    }
+//                    return Mono.empty(); // 아직 준비 안 됨 → repeatWhenEmpty 트리거
+//                });
+//    }
 
 }
