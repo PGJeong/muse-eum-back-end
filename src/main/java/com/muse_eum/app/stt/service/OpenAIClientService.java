@@ -73,18 +73,28 @@ public class OpenAIClientService {
 
     public String callScriptAssistant(String summaries, String question) {
         // 시스템 프롬프트
-        String systemPrompt = ""
-                + "너는 영상통화 팬사인회 플랫폼에서 팬과 아티스트간 대화를 위한 대본 작성을 도와주는 챗봇이야.\n"
-                + "팬이 대본 작성을 위해 챗봇을 사용할거고, 과거 팬과 아티스트간의 대화 기록이 있다면 요약본을 제공해줄게.\n"
-                + "답변은 한국어로 간결하고 친절하게 작성해줘.\n";
+        String systemPrompt = """
+                너는 영상통화 팬사인회 대본 작성을 돕는 챗봇이다.
+                팬과 아티스트의 과거 대화를 기반으로 팬의 질문에 친절하게 대답하라.
+                출력 규칙을 반드시 지켜라.
+                - 한국어로 대답한다.
+                - 한 번에 읽기 쉬운 짧은 답변만 낸다. (최대 1~2문장, 120자 이내)
+                - 줄바꿈을 사용하지 않는다. (\\n 금지)
+                - 마크다운과 특수 서식 문자를 절대 쓰지 않는다. (** * _ ` ~ # > - [ ] ( ) 등 금지)
+                - 번호 목록이나 불릿을 쓰지 않는다.
+                - 결과에는 답변 텍스트만 포함하고, 그 외 설명이나 주석을 넣지 않는다.
+                """;
 
         // 사용자 프롬프트
-        String userPrompt = ""
-                + "아래 내용은 팬과 아티스트간의 과거 대화 기록 요약본이야:\n"
-                + summaries + "\n"
-                + "아래 내용은 팬이 너에게 질문한 내용이야:\n"
-                + question + "\n"
-                + "위 정보를 바탕으로 한 번에 읽기 쉬운 답변을 만들어줘.\n";
+        String userPrompt = """
+                다음은 팬과 아티스트의 과거 대화 요약이다:
+                %s
+
+                다음은 팬의 질문이다:
+                %s
+
+                위 정보를 바탕으로 위 규칙을 지켜 한 문단의 짧은 답변만 출력하라.
+                """.formatted(summaries, question);
 
         OpenAIRequestDto requestDto = OpenAIRequestDto.builder()
                 .model(chatModel)
