@@ -4,6 +4,7 @@ import com.muse_eum.app.common.enums.SseEventType;
 import com.muse_eum.app.common.enums.UserType;
 import com.muse_eum.app.common.sse.dto.EmitterWrapper;
 import com.muse_eum.app.common.sse.dto.EventPayload;
+import com.muse_eum.app.common.sse.dto.TranscriptPayload;
 import com.muse_eum.app.common.sse.repository.EmitterRepository;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -182,6 +183,22 @@ public class SseEmitterServiceImpl implements SseEmitterService{
         }
         log.info("=== 토큰 전송 종료 ===");
     }
+
+    @Override
+    public void sendTranscriptToUser(Long eventId, String receiverUuid, String message) {
+        String id = generateSseEmitterId(eventId, receiverUuid);
+        TranscriptPayload payload = TranscriptPayload.builder()
+                .type(SseEventType.TRANSCRIPT)
+                .targetUuid(receiverUuid)
+                .subtitle(message)
+                .build();
+        try {
+            sendToClient(id, "TRANSCRIPT", payload);
+        } catch (Exception e) {
+            log.warn("[SSE] 자막 전송 실패");
+        }
+    }
+
     /**
      * sseEmitter를 통해 클라이언트에게 이벤트 전송
      * @param id

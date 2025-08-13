@@ -151,14 +151,15 @@ public class PhotobookMediaServiceImpl implements PhotobookMediaService {
     }
 
     @Override
-    public void updateSmileDetectionSelected(Long photobookId, String uuid) {
+    public boolean updateSmileDetectionSelected(Long photobookId, String uuid) {
         Photobook photobook = photobookRepository.findById(photobookId)
                 .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_PHOTOBOOK));
         if (!photobook.getFanUuid().equals(uuid)) {
             throw new BaseException(BaseResponseStatus.NO_PHOTOBOOK_AUTHORITY);
         }
         PhotobookUpdateRequestDto requestDto = PhotobookUpdateRequestDto.toDto(photobook);
-        photobookRepository.save(requestDto.updateSelected());
+        Photobook newPhotobook = photobookRepository.save(requestDto.updateSelected());
+        return newPhotobook.getIsSelected();
     }
 
     @Override

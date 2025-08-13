@@ -2,6 +2,7 @@ package com.muse_eum.app.script.service;
 
 import com.muse_eum.app.auth.dto.ArtistInfoDto;
 import com.muse_eum.app.auth.jwt.CustomUserDetails;
+import com.muse_eum.app.script.dto.in.ScriptChatRequestDto;
 import com.muse_eum.app.script.dto.in.ScriptUpdateDto;
 import com.muse_eum.app.script.dto.out.ScriptListResponseDto;
 import com.muse_eum.app.script.dto.out.ScriptResponseDto;
@@ -19,4 +20,6 @@ public interface ScriptService {
     List<ArtistInfoDto> getArtistImages(Long eventId, String fanUuid);
 
     boolean getScriptExist(Long eventId, String artistUuid, String fanUuid);
+
+    String callScriptAssistant(CustomUserDetails user, ScriptChatRequestDto request);
 }
