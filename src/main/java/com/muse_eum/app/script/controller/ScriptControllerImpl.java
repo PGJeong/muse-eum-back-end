@@ -1,12 +1,11 @@
 package com.muse_eum.app.script.controller;
 
 import com.muse_eum.app.auth.dto.ArtistInfoDto;
-import com.muse_eum.app.auth.dto.ArtistListResponseDto;
 import com.muse_eum.app.auth.jwt.CustomUserDetails;
 import com.muse_eum.app.auth.service.AuthService;
 import com.muse_eum.app.common.entity.BaseResponse;
+import com.muse_eum.app.script.dto.in.ScriptChatRequestDto;
 import com.muse_eum.app.script.dto.in.ScriptUpdateDto;
-import com.muse_eum.app.script.dto.out.GroupImageResponseDto;
 import com.muse_eum.app.script.dto.out.ScriptListResponseDto;
 import com.muse_eum.app.script.dto.out.ScriptResponseDto;
 import com.muse_eum.app.script.service.ScriptService;
@@ -14,15 +13,19 @@ import com.muse_eum.app.script.vo.out.ScriptListResponseVo;
 import com.muse_eum.app.script.vo.out.ScriptResponseVo;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
-import java.util.Map;
-import software.amazon.awssdk.services.s3.endpoints.internal.Value.Bool;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 
 @RequiredArgsConstructor
@@ -107,5 +110,14 @@ public class ScriptControllerImpl implements ScriptController {
         return new BaseResponse<>(scriptService.getArtistImages(eventId, user.getUuid()));
     }
 
-
+    @Override
+    @Operation(summary = "대본 작성 어시스턴트 챗봇")
+    @PreAuthorize("hasAnyRole('FAN')")
+    @PostMapping("/script-assistant")
+    public BaseResponse<String> callScriptAssistant(
+            @Valid @RequestBody ScriptChatRequestDto request,
+            @AuthenticationPrincipal CustomUserDetails user
+    ) {
+        return new BaseResponse<>(scriptService.callScriptAssistant(user, request));
+    }
 }

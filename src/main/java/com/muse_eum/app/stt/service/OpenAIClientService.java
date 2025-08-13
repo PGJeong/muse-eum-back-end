@@ -71,6 +71,40 @@ public class OpenAIClientService {
 
     }
 
+    public String callScriptAssistant(String summaries, String question) {
+        // 시스템 프롬프트
+        String systemPrompt = ""
+                + "너는 영상통화 팬사인회 플랫폼에서 팬과 아티스트간 대화를 위한 대본 작성을 도와주는 챗봇이야.\n"
+                + "팬이 대본 작성을 위해 챗봇을 사용할거고, 과거 팬과 아티스트간의 대화 기록이 있다면 요약본을 제공해줄게.\n"
+                + "답변은 한국어로 간결하고 친절하게 작성해줘.\n";
+
+        // 사용자 프롬프트
+        String userPrompt = ""
+                + "아래 내용은 팬과 아티스트간의 과거 대화 기록 요약본이야:\n"
+                + summaries + "\n"
+                + "아래 내용은 팬이 너에게 질문한 내용이야:\n"
+                + question + "\n"
+                + "위 정보를 바탕으로 한 번에 읽기 쉬운 답변을 만들어줘.\n";
+
+        OpenAIRequestDto requestDto = OpenAIRequestDto.builder()
+                .model(chatModel)
+                .temperature(0.3)
+                .messages(List.of(
+                        Message.builder()
+                                .role("system")
+                                .content(systemPrompt)
+                                .build(),
+                        Message.builder()
+                                .role("user")
+                                .content(userPrompt)
+                                .build()
+                ))
+                .build();
+        
+        OpenAIResponseDto responseDto = openAIClient.summaryTranscription(requestDto);
+        return responseDto.firstContent();
+    }
+
     private String jsontoString(List<ConversationMessage> conversationMessages) {
         StringBuilder stringBuilder = new StringBuilder(4096);
         for (ConversationMessage message : conversationMessages) {
