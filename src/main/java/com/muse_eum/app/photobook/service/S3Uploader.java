@@ -110,10 +110,10 @@ public class S3Uploader {
         String ext = StringUtils.getFilenameExtension(file.getOriginalFilename());
         File tempFile = File.createTempFile("upload-", "." + ext);
         file.transferTo(tempFile);
-
+        log.info("tempFile : {}", tempFile);
         // 2. ffprobe 실행
         double duration = getVideoDurationInSeconds(tempFile);
-
+        log.info("duration : {}", duration);
         // 3. 임시 파일 삭제
         tempFile.delete();
 
@@ -122,6 +122,7 @@ public class S3Uploader {
     @Value("${media.ffprobe.path}")
     private String ffprobePath;
     public double getVideoDurationInSeconds(File videoFile) throws IOException {
+        log.info("ffprobePath : {}", ffprobePath);
         ProcessBuilder pb = new ProcessBuilder(
                 ffprobePath,
 //                "ffprobe",
