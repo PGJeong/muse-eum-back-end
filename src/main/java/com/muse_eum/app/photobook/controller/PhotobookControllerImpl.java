@@ -38,7 +38,7 @@ public class PhotobookControllerImpl implements PhotobookController {
             @PathVariable Long eventId,
             @AuthenticationPrincipal CustomUserDetails userDetails
     ) {
-        return new BaseResponse<>(photobookService.getPhotobookByEventId(eventId));
+        return new BaseResponse<>(photobookService.getPhotobookByEventId(eventId, userDetails.getUuid()));
     }
 
     @Override

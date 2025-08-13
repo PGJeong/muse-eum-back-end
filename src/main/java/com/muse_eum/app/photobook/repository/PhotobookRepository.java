@@ -12,6 +12,8 @@ public interface PhotobookRepository extends JpaRepository<Photobook, Long> {
 
     Optional<Photobook> findByEventId(Long eventId);
 
+    Optional<Photobook> findByEventIdAndFanUuid(Long eventId, String fanUuid);
+
     boolean existsByEventId(Long eventId);
 
     boolean existsByEventIdAndFanUuid(Long eventId, String fanUuid);
