@@ -21,7 +21,7 @@ public class RoundHeartBeat {
 
     // 문자열 전용: status / epoch / dur / last_round 같은 키 전용
 //    private final StringRedisTemplate stringRedisTemplate;
-    private final org.springframework.data.redis.core.StringRedisTemplate stringRedisTemplate; // ✅ 명시
+    private final StringRedisTemplate stringRedisTemplate; // ✅ 명시
     private final VideoSessionIdListService videoSessionIdListService;
     private final VideoSessionService videoSessionService;
     private final WaitingRoomSessionService waitingRoomSessionService;

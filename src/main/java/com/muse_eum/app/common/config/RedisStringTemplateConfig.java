@@ -1,4 +1,4 @@
-package com.muse_eum.app.chat.redis;
+package com.muse_eum.app.common.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
