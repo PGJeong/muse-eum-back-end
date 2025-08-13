@@ -13,6 +13,7 @@ public class PhotobookCreateRequestDto {
                 .fanUuid(uuid)
                 .eventId(eventId)
                 .eventImageUrl(imageUrl)
+                .isSelected(false)
                 .build();
     }
 }
