@@ -16,17 +16,18 @@ import java.io.IOException;
 public class SseKeepAliveScheduler {
     private final EmitterRepository emitterRepository;
 
-    // 5초마다 ping 전달
-    @Scheduled(fixedRate = 5_000)
+    // 15초마다 ping 전달
+    @Scheduled(fixedRate = 15_000)
     public void sendKeepAlive() {
         emitterRepository.forEach(this::sendPing);
     }
 
     private void sendPing(String id, EmitterWrapper emitter) {
         try {
-            emitter.getEmitter().send(SseEmitter.event().comment("keep-alive"));
+//            emitter.getEmitter().send(SseEmitter.event().comment("keep-alive"));
+            emitter.getEmitter().send(SseEmitter.event().name("ping").data("{}"));
         } catch (IOException ex) {
-            log.warn("SSE keep-alive 실패 → emitter 제거: {}", id);
+            log.warn("keep-alive fail → {} : {} ({})", id, ex.getClass().getSimpleName(), ex.getMessage());
             emitter.getEmitter().completeWithError(ex);
             emitterRepository.deleteById(id);
         }
