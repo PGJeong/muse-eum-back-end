@@ -10,11 +10,15 @@ import com.muse_eum.app.common.redis.RedisKeyGenerator;
 import com.muse_eum.app.common.sse.service.SseEmitterService;
 import com.muse_eum.app.stt.dto.ConversationMessage;
 import com.muse_eum.app.stt.service.CustomMultipartFile.AudioFmt;
+
+import java.time.Duration;
 import java.util.Base64;
 import java.util.Map;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.connection.stream.MapRecord;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.stream.StreamListener;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
@@ -30,6 +34,8 @@ public class SttWorker implements StreamListener<String, MapRecord<String, Strin
     private final ObjectMapper objectMapper;
     private final FanProfileRepository fanProfileRepository;
     private final SseEmitterService sseEmitterService;
+    private final StringRedisTemplate redisTemplate;
+
     @Override
     public void onMessage(MapRecord<String, String, String> message) {
         try {
@@ -81,6 +87,9 @@ public class SttWorker implements StreamListener<String, MapRecord<String, Strin
             String key = RedisKeyGenerator.generateSttKey(eventId, artistUuid, fanUuid);
             log.info("key : {}", objectMapper.writeValueAsString(msg));
             redisHandler.rightPushList(key, objectMapper.writeValueAsString(msg));
+            // ★ 추가: 마지막 수신 시각(밀리초) 기록(유효기간 10분)
+            String lastKey = "stt:last:" + eventId + ":" + artistUuid + ":" + fanUuid;
+            redisTemplate.opsForValue().set(lastKey, String.valueOf(System.currentTimeMillis()), Duration.ofMinutes(10));
             //sse
             if (sseUserUuid != null && sseSubtitle != null && !sseSubtitle.isBlank()) {
                 sseEmitterService.sendTranscriptToUser(eventId, sseUserUuid, sseSubtitle);
