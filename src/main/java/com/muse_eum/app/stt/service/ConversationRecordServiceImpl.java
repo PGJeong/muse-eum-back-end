@@ -74,6 +74,7 @@ public class ConversationRecordServiceImpl implements ConversationRecordService 
                                 .artistUuid(artistUuid)
                                 .fanUuid(fanUuid)
                                 .content(payloadJson)
+                                .summary("")
                                 .build());
 
         redisHandler.delete(key);
