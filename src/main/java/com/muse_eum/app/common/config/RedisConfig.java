@@ -45,8 +45,8 @@ public class RedisConfig {
         return redisTemplate;
     }
 
-    @Bean
-    public org.springframework.data.redis.core.StringRedisTemplate stringRedisTemplate(RedisConnectionFactory cf) {
-        return new org.springframework.data.redis.core.StringRedisTemplate(cf);
-    }
+//    @Bean
+//    public org.springframework.data.redis.core.StringRedisTemplate stringRedisTemplate(RedisConnectionFactory cf) {
+//        return new org.springframework.data.redis.core.StringRedisTemplate(cf);
+//    }
 }
