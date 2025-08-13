@@ -5,9 +5,9 @@ import com.muse_eum.app.auth.repository.ArtistProfileRepository;
 import com.muse_eum.app.auth.repository.FanProfileRepository;
 import com.muse_eum.app.auth.repository.UserRepository;
 import com.muse_eum.app.common.domain.User;
-import com.muse_eum.app.common.enums.UserType;
 import com.muse_eum.app.common.redis.RedisHandler;
 import com.muse_eum.app.common.redis.RedisKeyGenerator;
+import com.muse_eum.app.common.sse.service.SseEmitterService;
 import com.muse_eum.app.stt.dto.ConversationMessage;
 import com.muse_eum.app.stt.service.CustomMultipartFile.AudioFmt;
 import java.util.Base64;
@@ -29,8 +29,7 @@ public class SttWorker implements StreamListener<String, MapRecord<String, Strin
     private final RedisHandler redisHandler;
     private final ObjectMapper objectMapper;
     private final FanProfileRepository fanProfileRepository;
-    private final ArtistProfileRepository artistProfileRepository;
-
+    private final SseEmitterService sseEmitterService;
     @Override
     public void onMessage(MapRecord<String, String, String> message) {
         try {
@@ -53,30 +52,39 @@ public class SttWorker implements StreamListener<String, MapRecord<String, Strin
             if (text == null || text.isBlank()) {
                 return;
             }
-            String fanLang = fanProfileRepository.findByUuid(fanUuid).get().getLanguage();
-            final String artistLang = "ko";
-            String textForFan = fanLang.equalsIgnoreCase("ko")
-                    ? text
-                    : openAIClientService.translateText(text, fanLang);
 
-            String speaker = null;
             User user = userRepository.findByUuid(speakerUuid)
                     .orElseThrow(() -> new IllegalArgumentException("No user found"));
-            if (user.getType() == UserType.FAN) {
-                speaker = "FAN";
-            } else if (user.getType() == UserType.ARTIST) {
-                speaker = "ARTIST";
-            }
+            final String speaker = switch (user.getType()) {
+                case FAN -> "FAN";
+                case ARTIST -> "ARTIST";
+                default -> throw new IllegalStateException("Unsupported user type: " + user.getType());
+            };
             ConversationMessage msg = ConversationMessage.builder()
                     .speaker(speaker)
                     .message(text)
                     .build();
 
+            String fanLang = fanProfileRepository.findByUuid(fanUuid).orElseThrow(
+                    () -> new IllegalArgumentException("no user found")).getLanguage();
+
+            String sseUserUuid = null;   // 이 사용자가 자막을 본다
+            String sseSubtitle = null;   // 번역된 자막 텍스트
+            if (!fanLang.equals("ko") && speaker.equals("FAN")) {
+                sseUserUuid = artistUuid;
+                sseSubtitle = openAIClientService.translateText(text, "ko");
+            } else if (!fanLang.equals("ko") && speaker.equals("ARTIST")) {
+                sseUserUuid = fanUuid;
+                sseSubtitle = openAIClientService.translateText(text, fanLang);
+            }
+
             String key = RedisKeyGenerator.generateSttKey(eventId, artistUuid, fanUuid);
             log.info("key : {}", objectMapper.writeValueAsString(msg));
             redisHandler.rightPushList(key, objectMapper.writeValueAsString(msg));
             //sse
-
+            if (sseUserUuid != null && sseSubtitle != null && !sseSubtitle.isBlank()) {
+                sseEmitterService.sendTranscriptToUser(eventId, sseUserUuid, sseSubtitle);
+            }
         } catch (Exception e) {
             log.error("[STT] worker error", e);
         }
