@@ -16,6 +16,7 @@ public class RedisKeyGenerator {
     private static final String MEETINGROOM_ENTERED_FAN_PREFIX = "meeting_room_entered_fan";
     private static final String FAN_STATUS_PREFIX = "fan_status";
     private static final String WAITINGROOM_SESSION_PREFIX = "waiting_room_session";
+    private static final String STT_PREFIX = "stt";
 
     private static final String VIDEO_RECORDING_ID_PREFIX = "video_session_recording";
 
@@ -95,6 +96,15 @@ public class RedisKeyGenerator {
         return new StringBuilder(WAITINGROOM_SESSION_PREFIX)
                 .append("-").append(eventId)
                 .append("-").append(date)
+                .toString();
+    }
+
+    //stt 키
+    public static String generateSttKey(Long eventId, String artistUuid, String fanUuid) {
+        return new StringBuilder(STT_PREFIX)
+                .append("-").append(eventId)
+                .append("-").append(artistUuid)
+                .append("-").append(fanUuid)
                 .toString();
     }
 
