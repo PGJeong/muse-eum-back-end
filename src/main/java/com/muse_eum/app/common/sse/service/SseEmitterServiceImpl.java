@@ -32,7 +32,7 @@ public class SseEmitterServiceImpl implements SseEmitterService{
 
         // 압축 방지 헤더 추가
 //        response.setHeader("Cache-Control", "no-cache");
-        response.setHeader("Connection", "keep-alive");
+        // response.setHeader("Connection", "keep-alive"); // HTTP/2에서는 금지됨
         response.setHeader("Content-Encoding", "identity"); // 압축 방지
         response.setHeader("X-Accel-Buffering", "no"); // nginx 버퍼링 방지
         response.setHeader("Cache-Control", "no-cache, no-transform");
