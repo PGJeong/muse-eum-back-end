@@ -111,13 +111,7 @@ public class RoundEngine {
                     }
                     case MOVE -> {
                         // 레인에서 다음 인덱스로 이동한 팬
-                        // 다음 세션 토큰 발급
-                        ConnectionObjectDto connection = openViduClient.createConnection(transition.toSessionId(), "PUBLISHER", transition.fanUuid(), UserType.FAN.name());
-                        String token = connection.getToken();
-                        String connectionId = connection.getConnectionId();
-
                         // 현재 팬 상태 조회
-
                         Optional<FanStatusDto> fanStatus = fanStatusService.getFanStatus(transition.fanUuid());
                         if (fanStatus.isPresent()) {
                             String previousConnectionId = fanStatus.get().getConnectionId();
@@ -125,10 +119,15 @@ public class RoundEngine {
                             if (previousConnectionId != null && !previousConnectionId.isBlank()) {
                                 // 이전 커넥션 끊어버리기
                                 openViduClient.closeConnection(previousSessionId, previousConnectionId);
+                                Thread.sleep(500);
                             }
                         } else {
                             log.warn("fanStatus 없음, 이전 연결 강제 종료 스킵 fan={}", transition.fanUuid());
                         }
+                        // 다음 세션 토큰 발급
+                        ConnectionObjectDto connection = openViduClient.createConnection(transition.toSessionId(), "PUBLISHER", transition.fanUuid(), UserType.FAN.name());
+                        String token = connection.getToken();
+                        String connectionId = connection.getConnectionId();
 
                         //현재 커넥션 아이디로 교체
                         fanStatusService.updateFanEnteredSession(transition.fanUuid(), transition.toSessionId());
