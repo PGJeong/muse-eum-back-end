@@ -1,4 +1,4 @@
-package com.muse_eum.app.auth.dto;
+package com.muse_eum.app.auth.dto.in;
 
 import lombok.Getter;
 import lombok.NoArgsConstructor;

@@ -1,4 +1,4 @@
-package com.muse_eum.app.chat.dto;
+package com.muse_eum.app.chat.dto.in;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;

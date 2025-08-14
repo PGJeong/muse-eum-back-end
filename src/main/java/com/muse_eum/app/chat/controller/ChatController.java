@@ -1,9 +1,9 @@
 package com.muse_eum.app.chat.controller;
 
-import com.muse_eum.app.chat.dto.ChatAckRequestDto;
-import com.muse_eum.app.chat.dto.ChatPayloadDto;
-import com.muse_eum.app.chat.dto.ChatSendRequestDto;
-import com.muse_eum.app.chat.redis.RedisStreamsService;
+import com.muse_eum.app.chat.dto.in.ChatAckRequestDto;
+import com.muse_eum.app.chat.dto.in.ChatSendRequestDto;
+import com.muse_eum.app.chat.dto.out.ChatPayloadDto;
+import com.muse_eum.app.chat.infra.RedisStreamsService;
 import jakarta.validation.Valid;
 import java.security.Principal;
 import java.util.UUID;
@@ -82,7 +82,7 @@ public class ChatController {
                     req.getBody());
         }
     }
-    
+
     // 클라이언트 전송: SEND destination:/pub/chat.ack 본문(JSON): { "streamId": "1723789012345-0" }
     @MessageMapping("/chat.ack")
     public void ack(@Valid ChatAckRequestDto req, Principal principal) {

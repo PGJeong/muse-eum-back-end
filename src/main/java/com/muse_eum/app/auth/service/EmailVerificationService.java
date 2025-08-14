@@ -4,7 +4,7 @@ import com.muse_eum.app.auth.utils.AuthenticationCodeGenerator;
 import com.muse_eum.app.auth.utils.HTMLTemplateReader;
 import com.muse_eum.app.common.entity.BaseResponseStatus;
 import com.muse_eum.app.common.exception.BaseException;
-import com.muse_eum.app.smtp.dto.EmailSendRequestDto;
+import com.muse_eum.app.smtp.dto.in.EmailSendRequestDto;
 import com.muse_eum.app.smtp.service.SmtpService;
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
