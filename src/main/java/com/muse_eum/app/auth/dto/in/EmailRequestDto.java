@@ -1,4 +1,4 @@
-package com.muse_eum.app.auth.dto;
+package com.muse_eum.app.auth.dto.in;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -6,18 +6,13 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.springframework.web.multipart.MultipartFile;
 
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-public class ArtistSignupRequestDto {
-    @NotBlank
-    private String name;
-
-    @NotBlank
-    @Email
+public class EmailRequestDto {
+    @NotBlank(message = "이메일은 필수입니다.")
+    @Email(message = "올바른 이메일 형식이어야 합니다.")
     private String email;
-    private MultipartFile profileImg;
 }

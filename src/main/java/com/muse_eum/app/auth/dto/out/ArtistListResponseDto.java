@@ -1,5 +1,6 @@
-package com.muse_eum.app.auth.dto;
+package com.muse_eum.app.auth.dto.out;
 
+import com.muse_eum.app.auth.dto.out.ArtistInfoDto;
 import java.util.List;
 import lombok.Builder;
 import lombok.Getter;

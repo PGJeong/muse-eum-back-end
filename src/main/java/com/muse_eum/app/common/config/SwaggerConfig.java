@@ -13,8 +13,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @OpenAPIDefinition(
-        info = @Info(title = "muse:eum API", version = "v1",
-                description = "뮤즈이음 API 입니다",
+        info = @Info(title = "MUSE:EUM API", version = "v1",
+                description = "MUSE:EUM API 입니다",
                 termsOfService = "http://swagger.io/terms/")
 
 )

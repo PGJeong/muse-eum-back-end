@@ -1,4 +1,4 @@
-package com.muse_eum.app.chat.redis;
+package com.muse_eum.app.chat.infra;
 
 import java.time.Duration;
 import java.util.HashMap;

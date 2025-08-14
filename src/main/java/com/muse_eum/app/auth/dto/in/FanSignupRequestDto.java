@@ -1,4 +1,4 @@
-package com.muse_eum.app.auth.dto;
+package com.muse_eum.app.auth.dto.in;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import java.time.LocalDate;

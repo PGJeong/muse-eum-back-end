@@ -1,7 +1,7 @@
 package com.muse_eum.app.chat.config;
 
-import com.muse_eum.app.chat.dto.ChatPayloadDto;
-import com.muse_eum.app.chat.redis.RedisStreamsService;
+import com.muse_eum.app.chat.dto.out.ChatPayloadDto;
+import com.muse_eum.app.chat.infra.RedisStreamsService;
 import java.security.Principal;
 import java.util.List;
 import java.util.Map;
