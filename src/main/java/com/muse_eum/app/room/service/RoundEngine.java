@@ -36,6 +36,7 @@ public class RoundEngine {
     private final SseEmitterService sseEmitterService;
     private final SttFinalizeService sttFinalizeService;
     private final ConversationRecordService conversationRecordService;
+    private final RecordingProcessingService recordingProcessingService;
 
     // a. 팬들 한 칸씩 이동
     public List<Transition> rotateLane(long eventId) {
@@ -131,6 +132,9 @@ public class RoundEngine {
                         } catch (Exception e) {
                             log.error("[STT Batch] 팬 {} STT 배치 처리 실패", transition.fanUuid(), e);
                         }
+
+                        // 녹화된 영상 후처리 시작
+                        recordingProcessingService.processFanRecordings(transition.fanUuid(), eventId);
                     }
                     case MOVE -> {
                         // 레인에서 다음 인덱스로 이동한 팬

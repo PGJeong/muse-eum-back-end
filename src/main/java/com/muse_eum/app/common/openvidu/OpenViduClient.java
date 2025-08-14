@@ -146,7 +146,7 @@ public class OpenViduClient {
                 .build();
 
         return openViduWebClient.post()
-                .uri("/openvidu/api/recordings/start")
+                .uri("/recordings/start")
                 .bodyValue(body)
                 .retrieve()
                 .onStatus(HttpStatusCode::is4xxClientError, resp -> resp.bodyToMono(String.class)
@@ -163,7 +163,7 @@ public class OpenViduClient {
 
     public Mono<RecordingResponseDto> stopRecording(String recordingId) {
         return openViduWebClient.post()
-                .uri("/openvidu/api/recordings/stop/{id}", recordingId)
+                .uri("/recordings/stop/{id}", recordingId)
                 .retrieve()
                 .onStatus(HttpStatusCode::is4xxClientError, resp -> resp.bodyToMono(String.class)
                         .map(msg -> new IllegalStateException("OpenVidu stop 4xx: " + resp.statusCode() + " - " + msg)))
@@ -173,6 +173,17 @@ public class OpenViduClient {
                 .retryWhen(Retry.backoff(3, Duration.ofMillis(200))  // 짧게 재시도 2~3회
                         .filter(ex -> ex instanceof WebClientResponseException.ServiceUnavailable))
                 .timeout(Duration.ofSeconds(8));
+    }
+
+
+    public Mono<RecordingResponseDto> getRecording(String recordingId) {
+        return openViduWebClient.get()
+                .uri("/recordings/{id}", recordingId)
+                .retrieve()
+                .onStatus(HttpStatusCode::is4xxClientError, resp -> resp.bodyToMono(String.class)
+                        .map(msg -> new IllegalStateException("OpenVidu get recording 4xx: " + resp.statusCode() + " - " + msg)))
+                .bodyToMono(RecordingResponseDto.class)
+                .timeout(Duration.ofSeconds(5));
     }
 
 }

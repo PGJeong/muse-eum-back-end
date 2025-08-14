@@ -30,11 +30,13 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.reactive.function.client.WebClient;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class PhotobookMediaServiceImpl implements PhotobookMediaService {
+    private final WebClient webClient;
     private final S3Uploader s3Uploader;
     private final PhotobookRepository photobookRepository;
     private final LivePhotoRepository livePhotoRepository;
@@ -226,5 +228,50 @@ public class PhotobookMediaServiceImpl implements PhotobookMediaService {
         }
 
         return recordings.stream().map(VideoRecordingResponseDto::toDto).toList();
+    }
+
+    @Override
+    public void createRecordingVideoFromServer(String fanUuid, Long eventId, String artistUuid, String videoUrl, Double duration, Long size) {
+        log.info("[S3-UPLOAD] 서버 녹화본 저장 시작: fanUuid={}, eventId={}, artistUuid={}", fanUuid, eventId, artistUuid);
+
+        // 1. Photobook 조회
+        Photobook photobook = photobookRepository.findByEventIdAndFanUuid(eventId, fanUuid)
+                .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_PHOTOBOOK));
+
+        try {
+            // 2. URL에서 영상 다운로드
+            byte[] videoBytes = webClient.get()
+                    .uri(videoUrl)
+                    .retrieve()
+                    .bodyToMono(byte[].class)
+                    .block(); // @Async 메서드 내에서는 block() 사용 가능
+
+            if (videoBytes == null) {
+                throw new IOException("영상 다운로드 실패: " + videoUrl);
+            }
+
+            // 3. S3에 업로드
+            String fileName = "recording_" + eventId + "_" + fanUuid + "_" + artistUuid + ".mp4";
+            String s3VideoUrl = s3Uploader.upload(videoBytes, fileName, "video/mp4", VIDEO_UPLOAD_DIR);
+            log.info("[S3-UPLOAD] S3 업로드 완료: {}", s3VideoUrl);
+
+            // 4. DB에 저장
+            VideoRecording videoRecording = VideoRecording.builder()
+                    .photobookId(photobook.getId())
+                    .fanUuid(fanUuid)
+                    .artistUuid(artistUuid)
+                    .eventId(eventId)
+                    .fileUrl(s3VideoUrl)
+                    .duration(duration)
+                    .size(size)
+                    .build();
+
+            videoRecordingRepository.save(videoRecording);
+            log.info("[S3-UPLOAD] DB 저장 완료: videoRecordingId={}", videoRecording.getId());
+
+        } catch (Exception e) {
+            log.error("[S3-UPLOAD] 서버 녹화본 저장 실패", e);
+            // 실패하더라도 다른 녹화 처리에 영향을 주지 않도록 여기서 예외를 처리합니다.
+        }
     }
 }
