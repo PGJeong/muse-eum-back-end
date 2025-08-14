@@ -7,6 +7,7 @@ import com.muse_eum.app.common.openvidu.dto.ConnectionObjectDto;
 import com.muse_eum.app.common.redis.dto.FanStatusDto;
 import com.muse_eum.app.common.redis.service.*;
 import com.muse_eum.app.common.sse.service.SseEmitterService;
+import com.muse_eum.app.stt.service.SttFinalizeService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -23,9 +24,12 @@ public class RoundEngine {
     private final VideoSessionIdListService videoSessionIdListService;
     private final FanRecordingListService fanRecordingListService;
     private final FanStatusService fanStatusService;
+    private final VideoSessionService videoSessionService;
+    private final FanArtistHistoryService fanArtistHistoryService;
 
     private final OpenViduClient openViduClient;
     private final SseEmitterService sseEmitterService;
+    private final SttFinalizeService sttFinalizeService;
 
     // a. 팬들 한 칸씩 이동
     public List<Transition> rotateLane(long eventId) {
@@ -94,6 +98,16 @@ public class RoundEngine {
                             log.warn("fanStatus 없음, 이전 연결 강제 종료 스킵 fan={}", transition.fanUuid());
                         }
                         sseEmitterService.sendEventEnd(eventId, transition.fanUuid());
+
+                        // STT 대화 내용 저장 및 요약 비동기 호출
+                        Set<String> artists = fanArtistHistoryService.getArtistsForFan(eventId, transition.fanUuid());
+                        if (artists != null && !artists.isEmpty()) {
+                            log.info("[STT] 팬 {}의 전체 대화 저장을 시작합니다. 대상 아티스트: {}", transition.fanUuid(), artists);
+                            for (String artistUuid : artists) {
+                                sttFinalizeService.saveAndSummarize(eventId, artistUuid, transition.fanUuid());
+                            }
+                            fanArtistHistoryService.clearFanHistory(eventId, transition.fanUuid());
+                        }
                     }
                     case MOVE -> {
                         // 레인에서 다음 인덱스로 이동한 팬
@@ -122,6 +136,11 @@ public class RoundEngine {
 
                         // 다음 아티스트 세션 토큰 전달
                         sseEmitterService.sendNextArtistToken(eventId, transition.fanUuid(), token);
+
+                        // 팬의 아티스트 대화 기록에 추가
+                        videoSessionService.getVideoSession(transition.toSessionId()).ifPresent(session -> {
+                            fanArtistHistoryService.addArtistToFanHistory(eventId, transition.fanUuid(), session.getArtistUuid());
+                        });
                     }
                     case ENTER -> {
                         // 대기실에서 레인으로 신규 투입된 팬
@@ -135,6 +154,11 @@ public class RoundEngine {
 
                         // 다음 아티스트 세션 토큰 전달
                         sseEmitterService.sendNextArtistToken(eventId, transition.fanUuid(), token);
+
+                        // 팬의 아티스트 대화 기록에 추가
+                        videoSessionService.getVideoSession(transition.toSessionId()).ifPresent(session -> {
+                            fanArtistHistoryService.addArtistToFanHistory(eventId, transition.fanUuid(), session.getArtistUuid());
+                        });
                     }
                 }
             } catch(Exception e) {
