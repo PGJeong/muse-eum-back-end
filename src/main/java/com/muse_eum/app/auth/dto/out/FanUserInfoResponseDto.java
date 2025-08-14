@@ -1,5 +1,6 @@
-package com.muse_eum.app.auth.dto;
+package com.muse_eum.app.auth.dto.out;
 
+import com.muse_eum.app.auth.dto.out.BaseUserInfoResponseDto;
 import com.muse_eum.app.common.enums.Provider;
 import com.muse_eum.app.common.enums.UserType;
 import java.time.LocalDate;

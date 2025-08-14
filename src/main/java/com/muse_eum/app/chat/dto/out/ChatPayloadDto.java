@@ -1,4 +1,4 @@
-package com.muse_eum.app.chat.dto;
+package com.muse_eum.app.chat.dto.out;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;

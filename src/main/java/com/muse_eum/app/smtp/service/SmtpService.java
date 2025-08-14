@@ -2,7 +2,7 @@ package com.muse_eum.app.smtp.service;
 
 import com.muse_eum.app.common.entity.BaseResponseStatus;
 import com.muse_eum.app.common.exception.BaseException;
-import com.muse_eum.app.smtp.dto.EmailSendRequestDto;
+import com.muse_eum.app.smtp.dto.in.EmailSendRequestDto;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;

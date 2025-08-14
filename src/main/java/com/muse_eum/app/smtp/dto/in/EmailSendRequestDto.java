@@ -1,4 +1,4 @@
-package com.muse_eum.app.smtp.dto;
+package com.muse_eum.app.smtp.dto.in;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;

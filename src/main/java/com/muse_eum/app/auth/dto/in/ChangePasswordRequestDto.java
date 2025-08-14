@@ -1,4 +1,4 @@
-package com.muse_eum.app.auth.dto;
+package com.muse_eum.app.auth.dto.in;
 
 import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
