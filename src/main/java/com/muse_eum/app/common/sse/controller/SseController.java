@@ -1,11 +1,6 @@
 package com.muse_eum.app.common.sse.controller;
 
-import com.muse_eum.app.auth.jwt.CustomUserDetails;
 import com.muse_eum.app.auth.jwt.JwtTokenProvider;
-import com.muse_eum.app.auth.repository.UserRepository;
-import com.muse_eum.app.auth.service.AuthService;
-import com.muse_eum.app.auth.service.CustomUserDetailsService;
-import com.muse_eum.app.common.domain.User;
 import com.muse_eum.app.common.entity.BaseResponseStatus;
 import com.muse_eum.app.common.enums.UserType;
 import com.muse_eum.app.common.exception.BaseException;
@@ -17,13 +12,12 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
-
-import java.io.IOException;
-import java.util.Enumeration;
 
 @RestController
 @RequiredArgsConstructor

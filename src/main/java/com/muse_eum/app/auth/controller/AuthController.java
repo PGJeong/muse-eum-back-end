@@ -1,18 +1,18 @@
 package com.muse_eum.app.auth.controller;
 
-import com.muse_eum.app.auth.dto.out.ArtistListResponseDto;
 import com.muse_eum.app.auth.dto.in.ArtistSignupRequestDto;
 import com.muse_eum.app.auth.dto.in.ChangePasswordRequestDto;
 import com.muse_eum.app.auth.dto.in.EmailRequestDto;
 import com.muse_eum.app.auth.dto.in.EmailVerificationRequestDto;
 import com.muse_eum.app.auth.dto.in.FanSignupRequestDto;
 import com.muse_eum.app.auth.dto.in.LoginRequestDto;
-import com.muse_eum.app.auth.dto.out.LoginResponseDto;
 import com.muse_eum.app.auth.dto.in.ManagerSignupRequestDto;
-import com.muse_eum.app.auth.dto.out.SignupResponseDto;
 import com.muse_eum.app.auth.dto.in.UpdateArtistAccountRequestDto;
 import com.muse_eum.app.auth.dto.in.UpdateFanAccountRequestDto;
 import com.muse_eum.app.auth.dto.in.UpdateManagerAccountRequestDto;
+import com.muse_eum.app.auth.dto.out.ArtistListResponseDto;
+import com.muse_eum.app.auth.dto.out.LoginResponseDto;
+import com.muse_eum.app.auth.dto.out.SignupResponseDto;
 import com.muse_eum.app.auth.jwt.CustomUserDetails;
 import com.muse_eum.app.auth.service.AuthService;
 import com.muse_eum.app.auth.service.EmailVerificationService;
@@ -213,7 +213,7 @@ public class AuthController {
     @Operation(summary = "아티스트 목록조회")
     @PreAuthorize("hasRole('MANAGER')")
     public BaseResponse<ArtistListResponseDto> inquiryArtists(@AuthenticationPrincipal CustomUserDetails userDetails) {
-        ArtistListResponseDto artistListResponse = authService.inquiryArtists(userDetails.getUuid());
+        ArtistListResponseDto artistListResponse = authService.inquiryArtists4manager(userDetails.getUuid());
 
         return new BaseResponse<>(artistListResponse);
     }

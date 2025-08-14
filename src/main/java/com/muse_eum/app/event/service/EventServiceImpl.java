@@ -14,9 +14,9 @@ import com.muse_eum.app.common.repository.EventArtistRepository;
 import com.muse_eum.app.common.repository.EventFansRepository;
 import com.muse_eum.app.common.utils.CursorPage;
 import com.muse_eum.app.event.dto.in.ArtistEventRequestDto;
-import com.muse_eum.app.event.dto.in.FanEventInfoRequestDto;
 import com.muse_eum.app.event.dto.in.EventRequestDto;
 import com.muse_eum.app.event.dto.in.EventUpdateRequestDto;
+import com.muse_eum.app.event.dto.in.FanEventInfoRequestDto;
 import com.muse_eum.app.event.dto.out.ArtistEventResponseDto;
 import com.muse_eum.app.event.dto.out.EventInfoResponseDto;
 import com.muse_eum.app.event.dto.out.EventResponseDto;
@@ -25,13 +25,8 @@ import com.muse_eum.app.event.repository.EventRepository;
 import com.muse_eum.app.event.repository.EventRepositoryCustom;
 import com.muse_eum.app.photobook.service.PhotobookService;
 import com.muse_eum.app.photobook.service.S3Uploader;
-
 import java.io.IOException;
 import java.time.LocalDate;
-
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
-import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
