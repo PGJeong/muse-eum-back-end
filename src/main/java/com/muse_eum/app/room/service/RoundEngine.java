@@ -85,9 +85,9 @@ public class RoundEngine {
                         if (fanStatus.isPresent()) {
                             String previousConnectionId = fanStatus.get().getConnectionId();
                             String previousSessionId = fanStatus.get().getCurrentMeetingSession();
-                            if (previousConnectionId != null && !previousConnectionId.isBlank()) {
-                                openViduClient.closeConnection(previousSessionId, previousConnectionId);
-                            }
+//                            if (previousConnectionId != null && !previousConnectionId.isBlank()) {
+//                                openViduClient.closeConnection(previousSessionId, previousConnectionId);
+//                            }
                             fanStatusService.updateFanOnlyStatus(transition.fanUuid(), "END");
 //                            try {
 //                                fanStatusService.deleteFanStatus(transition.fanUuid());
@@ -99,15 +99,8 @@ public class RoundEngine {
                         }
                         sseEmitterService.sendEventEnd(eventId, transition.fanUuid());
 
-                        // STT 대화 내용 저장 및 요약 비동기 호출
-                        Set<String> artists = fanArtistHistoryService.getArtistsForFan(eventId, transition.fanUuid());
-                        if (artists != null && !artists.isEmpty()) {
-                            log.info("[STT] 팬 {}의 전체 대화 저장을 시작합니다. 대상 아티스트: {}", transition.fanUuid(), artists);
-                            for (String artistUuid : artists) {
-                                sttFinalizeService.saveAndSummarize(eventId, artistUuid, transition.fanUuid());
-                            }
-                            fanArtistHistoryService.clearFanHistory(eventId, transition.fanUuid());
-                        }
+                        // STT 대화 내용 저장
+//
                     }
                     case MOVE -> {
                         // 레인에서 다음 인덱스로 이동한 팬
@@ -116,11 +109,11 @@ public class RoundEngine {
                         if (fanStatus.isPresent()) {
                             String previousConnectionId = fanStatus.get().getConnectionId();
                             String previousSessionId = fanStatus.get().getCurrentMeetingSession();
-                            if (previousConnectionId != null && !previousConnectionId.isBlank()) {
-                                // 이전 커넥션 끊어버리기
-                                openViduClient.closeConnection(previousSessionId, previousConnectionId);
-                                Thread.sleep(500);
-                            }
+//                            if (previousConnectionId != null && !previousConnectionId.isBlank()) {
+//                                // 이전 커넥션 끊어버리기
+//                                openViduClient.closeConnection(previousSessionId, previousConnectionId);
+//                                Thread.sleep(500);
+//                            }
                         } else {
                             log.warn("fanStatus 없음, 이전 연결 강제 종료 스킵 fan={}", transition.fanUuid());
                         }
