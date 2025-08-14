@@ -12,6 +12,7 @@ import com.muse_eum.app.common.redis.RedisKeyGenerator;
 import com.muse_eum.app.common.redis.dto.VideoSessionDto;
 import com.muse_eum.app.common.redis.service.*;
 import com.muse_eum.app.common.scheduler.VideoSessionScheduler;
+import com.muse_eum.app.stt.service.ConversationRecordService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -31,6 +32,7 @@ public class OpenviduWebhookServiceImpl implements OpenViduWebhookService{
     private final WaitingRoomQueueServiceImpl waitingRoomQueueService;
     private final FanStatusService fanStatusService;
     private final FinishedFansService finishedFansService;
+    private final ConversationRecordService conversationRecordService;
     private final ObjectMapper objectMapper;
 
     private final org.springframework.data.redis.core.StringRedisTemplate stringRedisTemplate; //
@@ -106,6 +108,7 @@ public class OpenviduWebhookServiceImpl implements OpenViduWebhookService{
         VideoSessionDto session = videoSessionService.getVideoSession(sessionId).orElse(null);
         if (session == null) return;
         Long eventId = session.getEventId();
+        String artistUuid = session.getArtistUuid();
 
         String connectionId = payload.getConnection().getConnectionId();
         Object fanObj = stringRedisTemplate.opsForHash().get("event:" + eventId + ":conn2fan", connectionId);
@@ -114,6 +117,20 @@ public class OpenviduWebhookServiceImpl implements OpenViduWebhookService{
             fanStatusService.updateFanOnlyConnection(fanUuid, null, null); // 멱등 정리
             stringRedisTemplate.opsForHash().delete("event:" + eventId + ":conn2fan", connectionId);
             log.info("[OV LEFT] cleaned conn->fan: eventId={} connId={} fan={}", eventId, connectionId, fanUuid);
+//            if (!sessionId.startsWith(VIDEO_SESSION_PREFIX)) return;
+//
+//            Long conversationId = null;
+//            try {
+//                conversationId = conversationRecordService.createConversationRecord(eventId, artistUuid, fanUuid);
+//            } catch (Exception e) {
+//                log.error("[CONV] save failed: eventId={}, artist={}, fan={}", eventId, artistUuid, fanUuid, e);
+//            }
+//            if (conversationId != null) {
+//                log.info("[CONV] saved conversationId={} -> enqueue summary", conversationId);
+//                conversationRecordService.createConversationRecordSummary(conversationId);
+//            } else {
+//                log.info("[CONV] no messages — unlock idempotency key for potential retry");
+//            }
         }
     }
 
