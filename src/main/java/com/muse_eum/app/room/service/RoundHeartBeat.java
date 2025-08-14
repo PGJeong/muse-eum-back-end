@@ -65,11 +65,13 @@ public class RoundHeartBeat {
         RLock lock = redissonClient.getLock("lock:event:" + eventId + ":clock");
         boolean locked = false;
         try {
-            locked = lock.tryLock(0, 10, TimeUnit.SECONDS); // 즉시 시도, 10초 보호
+            // Changed wait time from 0 to 1 second
+            locked = lock.tryLock(1, 10, TimeUnit.SECONDS); // Wait 1 second, lease 10 seconds
             if (!locked) {
-                log.warn("[RoundHeartBeat] Failed to acquire lock for eventId {}", eventId); // Added logging
+                log.warn("[RoundHeartBeat] Failed to acquire lock for eventId {} after 1 second wait.", eventId); // Updated logging
                 return;
             }
+            log.info("[RoundHeartBeat] Lock acquired for eventId {}", eventId); // Added logging
 
             // 재계산(경합 방지)
             long lr = Long.parseLong(def(base + "last_round", "-1"));
@@ -80,9 +82,11 @@ public class RoundHeartBeat {
             }
 
             for (long r = lr + 1; r <= nr; r++) {
-                log.info("[RoundHeartBeat] Processing round {} for eventId {}", r, eventId); // Added logging
-                var txs = roundEngine.rotateLane(eventId);   // A단계: 상태 전진 + 전이 산출
-                roundEngine.applyTransitions(eventId, txs);  // B단계: 토큰/SSE/디스커넥트
+                log.info("[RoundHeartBeat] Processing round {} for eventId {}", r, eventId); // Existing logging
+                var txs = roundEngine.rotateLane(eventId);
+                log.info("[RoundHeartBeat] EventId {} Round {} rotateLane transitions: {}", eventId, r, txs); // Added logging
+                roundEngine.applyTransitions(eventId, txs);
+                log.info("[RoundHeartBeat] EventId {} Round {} applyTransitions completed.", eventId, r); // Added logging
                 stringRedisTemplate.opsForValue().set(base + "last_round", String.valueOf(r));
             }
 
