@@ -199,6 +199,35 @@ public class SseEmitterServiceImpl implements SseEmitterService{
         }
     }
 
+    @Override
+    public void sendArtistEventEnd(Long eventId, String artistUuid) {
+        String id = generateSseEmitterId(eventId, artistUuid);
+        log.info("=== 아티스트 이벤트 종료 전송 시작 ===");
+        log.info("eventId: {}, artistUuid: {}, generatedId: {}", eventId, artistUuid, id);
+
+        EmitterWrapper wrapper = emitterRepository.findById(id);
+        if (wrapper != null) {
+            if (wrapper.getUserType() == UserType.ARTIST) {
+                EventPayload payload = EventPayload.builder()
+                        .type(SseEventType.EVENT_END)
+                        .build();
+
+                try {
+                    sendToClient(id, SseEventType.EVENT_END.name(), payload);
+                    log.info("✅ 아티스트에게 이벤트 종료 전송 성공!");
+                } catch (Exception e) {
+                    log.error("❌ 아티스트에게 이벤트 종료 전송 실패: {}", e.getMessage());
+                    emitterRepository.deleteById(id);
+                }
+            } else {
+                log.warn("요청된 UUID는 아티스트가 아닙니다: {}", artistUuid);
+            }
+        } else {
+            log.error("❌ wrapper가 null - emitter가 존재하지 않음: {}", id);
+        }
+        log.info("=== 아티스트 이벤트 종료 전송 종료 ===");
+    }
+
     /**
      * sseEmitter를 통해 클라이언트에게 이벤트 전송
      * @param id
