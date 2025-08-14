@@ -8,11 +8,15 @@ import com.muse_eum.app.common.redis.dto.FanStatusDto;
 import com.muse_eum.app.common.redis.service.*;
 import com.muse_eum.app.common.sse.service.SseEmitterService;
 import com.muse_eum.app.stt.service.SttFinalizeService;
+import com.muse_eum.app.stt.service.ConversationRecordService;
+import com.muse_eum.app.stt.service.ConversationRecordServiceImpl;
+import com.muse_eum.app.stt.dto.SessionRequestDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 @RequiredArgsConstructor
@@ -26,10 +30,12 @@ public class RoundEngine {
     private final FanStatusService fanStatusService;
     private final VideoSessionService videoSessionService;
     private final FanArtistHistoryService fanArtistHistoryService;
+    private final SttSessionCollectorService sttSessionCollectorService;
 
     private final OpenViduClient openViduClient;
     private final SseEmitterService sseEmitterService;
     private final SttFinalizeService sttFinalizeService;
+    private final ConversationRecordService conversationRecordService;
 
     // a. 팬들 한 칸씩 이동
     public List<Transition> rotateLane(long eventId) {
@@ -99,8 +105,32 @@ public class RoundEngine {
                         }
                         sseEmitterService.sendEventEnd(eventId, transition.fanUuid());
 
-                        // STT 대화 내용 저장
-//
+                        // STT 대화 내용 배치 저장 및 요약 처리
+                        try {
+                            List<SessionRequestDto> sttSessions = sttSessionCollectorService.getAllSttSessions(eventId);
+                            if (!sttSessions.isEmpty()) {
+                                // SessionRequestDto -> ConversationRecordServiceImpl.Triplet 변환
+                                List<ConversationRecordServiceImpl.Triplet> triplets = sttSessions.stream()
+                                        .map(dto -> new ConversationRecordServiceImpl.Triplet(
+                                                dto.getEventId(), 
+                                                dto.getArtistUuid(), 
+                                                dto.getFanUuid()))
+                                        .toList();
+
+                                // 배치 저장 및 요약 생성
+                                List<Long> savedIds = conversationRecordService.finalizeBatch(triplets);
+                                savedIds.stream()
+                                        .filter(Objects::nonNull)
+                                        .forEach(conversationRecordService::createConversationRecordSummary);
+                                
+                                log.info("[STT Batch] 팬 {} 완료: 저장된 대화 {}개", transition.fanUuid(), savedIds.size());
+                                
+                                // Redis에서 해당 팬의 STT 세션 데이터 정리 (선택적)
+                                // sttSessionCollectorService.clearSttSessions(eventId);
+                            }
+                        } catch (Exception e) {
+                            log.error("[STT Batch] 팬 {} STT 배치 처리 실패", transition.fanUuid(), e);
+                        }
                     }
                     case MOVE -> {
                         // 레인에서 다음 인덱스로 이동한 팬
@@ -129,9 +159,17 @@ public class RoundEngine {
                         // 다음 아티스트 세션 토큰 전달
                         sseEmitterService.sendNextArtistToken(eventId, transition.fanUuid(), token);
 
-                        // 팬의 아티스트 대화 기록에 추가
+                        // 팬의 아티스트 대화 기록에 추가 및 STT 세션 수집
                         videoSessionService.getVideoSession(transition.toSessionId()).ifPresent(session -> {
                             fanArtistHistoryService.addArtistToFanHistory(eventId, transition.fanUuid(), session.getArtistUuid());
+                            
+                            // STT 세션 정보 수집
+                            SessionRequestDto sessionRequest = SessionRequestDto.builder()
+                                    .eventId(eventId)
+                                    .artistUuid(session.getArtistUuid())
+                                    .fanUuid(transition.fanUuid())
+                                    .build();
+                            sttSessionCollectorService.addSttSession(eventId, sessionRequest);
                         });
                     }
                     case ENTER -> {
@@ -147,9 +185,17 @@ public class RoundEngine {
                         // 다음 아티스트 세션 토큰 전달
                         sseEmitterService.sendNextArtistToken(eventId, transition.fanUuid(), token);
 
-                        // 팬의 아티스트 대화 기록에 추가
+                        // 팬의 아티스트 대화 기록에 추가 및 STT 세션 수집
                         videoSessionService.getVideoSession(transition.toSessionId()).ifPresent(session -> {
                             fanArtistHistoryService.addArtistToFanHistory(eventId, transition.fanUuid(), session.getArtistUuid());
+                            
+                            // STT 세션 정보 수집
+                            SessionRequestDto sessionRequest = SessionRequestDto.builder()
+                                    .eventId(eventId)
+                                    .artistUuid(session.getArtistUuid())
+                                    .fanUuid(transition.fanUuid())
+                                    .build();
+                            sttSessionCollectorService.addSttSession(eventId, sessionRequest);
                         });
                     }
                 }
