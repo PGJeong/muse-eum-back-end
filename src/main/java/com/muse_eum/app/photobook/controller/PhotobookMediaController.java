@@ -1,45 +1,168 @@
 package com.muse_eum.app.photobook.controller;
 
-import com.fasterxml.jackson.databind.ser.Serializers.Base;
 import com.muse_eum.app.auth.jwt.CustomUserDetails;
 import com.muse_eum.app.common.entity.BaseResponse;
 import com.muse_eum.app.photobook.dto.in.LivePhotoRequestDto;
 import com.muse_eum.app.photobook.dto.in.RecordingRequestDto;
 import com.muse_eum.app.photobook.dto.in.SmileDetectionSelectRequestDto;
+import com.muse_eum.app.photobook.dto.out.LivePhotoResponseDto;
 import com.muse_eum.app.photobook.dto.out.SmileDetectionFinalResponseDto;
 import com.muse_eum.app.photobook.dto.out.SmilePhotoResponseDto;
 import com.muse_eum.app.photobook.dto.out.VideoRecordingResponseDto;
+import com.muse_eum.app.photobook.service.PhotobookMediaService;
 import com.muse_eum.app.photobook.vo.out.LivePhotoListResponseVo;
+import com.muse_eum.app.photobook.vo.out.LivePhotoResponseVo;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
-import org.springframework.stereotype.Controller;
-import software.amazon.awssdk.services.s3.endpoints.internal.Value.Bool;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
-@Controller
-public interface PhotobookMediaController {
-    BaseResponse<Void> createLivePhoto(CustomUserDetails userDetails, LivePhotoRequestDto requestDto);
+@RequiredArgsConstructor
+@RestController
+@Slf4j
+@RequestMapping("/api/v1/photobooks")
+@Tag(name = "Photobook API", description = "포토북 관련 API")
+public class PhotobookMediaController {
 
-    BaseResponse<Void> createSmilePhoto(CustomUserDetails userDetails, SmileDetectionSelectRequestDto requestDto);
+    private final PhotobookMediaService photobookMediaService;
 
-    BaseResponse<Void> createVideoRecording(CustomUserDetails userDetails, Long photobookId,
-                                            RecordingRequestDto requestDto);
 
-    BaseResponse<LivePhotoListResponseVo> getLivePhotoByArtist(
-            CustomUserDetails userDetails, Long photobookId, String artistUuid);
+    @Operation(summary = "실시간 기념촬영 저장")
+    @PostMapping(value = "/captures/live", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public BaseResponse<Void> createLivePhoto(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @ModelAttribute LivePhotoRequestDto requestDto
+    ) {
+        photobookMediaService.createLiveImages(requestDto, userDetails.getUuid());
+        return new BaseResponse<>();
+    }
 
-    BaseResponse<Void> deleteLivePhoto(Long photobookId, Long livePhotoId, CustomUserDetails userDetails);
 
-    BaseResponse<Boolean> getSmileDetectionSelected(Long photobookId, CustomUserDetails userDetails);
+    @Operation(summary = "웃음탐지 이미지 저장(8장)")
+    @PostMapping(value = "/captures/smile", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public BaseResponse<Void> createSmilePhoto(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @ModelAttribute SmileDetectionSelectRequestDto requestDto
+    ) {
+        photobookMediaService.createSmileImage(requestDto, userDetails.getUuid());
+        return new BaseResponse<>();
+    }
 
-    BaseResponse<Boolean> updateSmileDetectionSelected(Long photobookId, CustomUserDetails userDetails);
 
-    BaseResponse<SmilePhotoResponseDto> getSmileDetectionByEight(
-            Long photobookId, CustomUserDetails userDetails, String artistUuid);
+    @Operation(summary = "영상통화 녹화 저장")
+    @PostMapping(value = "/{photobookId}/recording", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public BaseResponse<Void> createVideoRecording(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long photobookId,
+            @ModelAttribute RecordingRequestDto requestDto
+    ) {
+        photobookMediaService.createRecordingVideo(userDetails.getUuid(), photobookId, requestDto);
+        return new BaseResponse<>();
+    }
 
-    BaseResponse<Void> createSmileDetectionFinal(CustomUserDetails userDetails, SmileDetectionSelectRequestDto requestDto);
+    @Operation(summary = "실시간 기념촬영 목록 조회")
+    @GetMapping("/{photobookId}/live")
+    public BaseResponse<LivePhotoListResponseVo> getLivePhotoByArtist(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long photobookId,
+            @RequestParam(value = "artistUuid", required = false) String artist
+    ) {
+        List<LivePhotoResponseVo> dtos = photobookMediaService.getLivePhotoList(userDetails.getUuid(), photobookId,
+                        artist).stream()
+                .map(LivePhotoResponseDto::toVo).toList();
 
-    BaseResponse<List<SmileDetectionFinalResponseDto>> getSmileDetectionFinal(
-            Long photobookId, String artist, CustomUserDetails userDetails);
+        return new BaseResponse<>(LivePhotoListResponseVo.of(dtos));
+    }
 
-    BaseResponse<List<VideoRecordingResponseDto>> getVideoRecording(Long photobookId, CustomUserDetails userDetails,
-                                                                    String artist);
+
+    @Operation(summary = "실시간 기념촬영 삭제")
+    @DeleteMapping("/{photobookId}/live/{livePhotoId}")
+    public BaseResponse<Void> deleteLivePhoto(
+            @PathVariable Long photobookId,
+            @PathVariable Long livePhotoId,
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        photobookMediaService.deleteLivePhoto(photobookId, livePhotoId, userDetails.getUuid());
+        return new BaseResponse<>();
+    }
+
+
+
+    @Operation(summary = "웃음탐지 이미지 선택여부 조회")
+    @GetMapping("/{photobookId}/smile/status")
+    public BaseResponse<Boolean> getSmileDetectionSelected(
+            @PathVariable Long photobookId,
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        return new BaseResponse<>(photobookMediaService.getSmileDetectionSelected(photobookId, userDetails.getUuid()));
+    }
+
+
+    @Operation(summary = "웃음탐지 이미지 선택 후 상태 변경")
+    @PutMapping("/{photobookId}/smile/status")
+    public BaseResponse<Boolean> updateSmileDetectionSelected(
+            @PathVariable Long photobookId,
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        return new BaseResponse<>(
+                photobookMediaService.updateSmileDetectionSelected(photobookId, userDetails.getUuid()));
+    }
+
+
+    @Operation(summary = "웃음탐지 이미지 아티스트별 선택 전 조회 (8장)")
+    @GetMapping("/{photobookId}/smile/candidates")
+    public BaseResponse<SmilePhotoResponseDto> getSmileDetectionByEight(
+            @PathVariable Long photobookId,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @RequestParam(value = "artistUuid") String artist
+    ) {
+        return new BaseResponse<>(
+                photobookMediaService.getSmileDetectionByEight(photobookId, userDetails.getUuid(), artist));
+
+    }
+
+
+
+    @Operation(summary = "웃음탐지 이미지 선택 후 저장 (1장)")
+    @PostMapping(value = "/smile", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public BaseResponse<Void> createSmileDetectionFinal(@AuthenticationPrincipal CustomUserDetails userDetails,
+                                                        @ModelAttribute SmileDetectionSelectRequestDto requestDto) {
+        photobookMediaService.createSmileDetectionFinal(userDetails.getUuid(), requestDto);
+        return new BaseResponse<>();
+    }
+
+
+    @Operation(summary = "웃음탐지 네컷사진 선택 후 조회 (각 멤버 당 1장)")
+    @GetMapping("/{photobookId}/smile")
+    public BaseResponse<List<SmileDetectionFinalResponseDto>> getSmileDetectionFinal(
+            @PathVariable Long photobookId,
+            @RequestParam(value = "artist", required = false) String artist,
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        return new BaseResponse<>(photobookMediaService.getSmileDetectionFinal(photobookId, artist, userDetails.getUuid()));
+    }
+
+    @Operation(summary = "영상통화 녹화본 조회")
+    @GetMapping(value = "/{photobookId}/video")
+    public BaseResponse<List<VideoRecordingResponseDto>> getVideoRecording(
+            @PathVariable Long photobookId,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @RequestParam(value = "artist", required = false) String artist
+    ) {
+
+        return new BaseResponse<>(photobookMediaService.getVideoRecording(
+                photobookId, userDetails.getUuid(), artist));
+    }
 }
