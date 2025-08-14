@@ -1,6 +1,7 @@
 package com.muse_eum.app.common.redis.service;
 import com.muse_eum.app.common.redis.RedisKeyGenerator;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j; // Added Slf4j import
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
@@ -8,6 +9,7 @@ import java.util.*;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j // Added Slf4j annotation
 public class ArtistLanesServiceImpl implements ArtistLanesService {
     private final org.springframework.data.redis.core.StringRedisTemplate redis; // ✅ 명시
 
@@ -21,6 +23,7 @@ public class ArtistLanesServiceImpl implements ArtistLanesService {
 
     public List<String> getLanes(long eventId){
         List<String> v = redis.opsForList().range(k(eventId,"lanes"), 0, -1);
+        log.info("[ArtistLanesService] getLanes for eventId {}: {}", eventId, v); // Added logging
         return v==null? List.of(): v;
     }
 
@@ -28,6 +31,7 @@ public class ArtistLanesServiceImpl implements ArtistLanesService {
         // 원자 치환: DEL + RPUSH
         String key = k(eventId,"lanes");
         redis.delete(key);
+        log.info("[ArtistLanesService] replaceLanes for eventId {}: next={}", eventId, next); // Added logging
         next.forEach(v -> redis.opsForList().rightPush(key, v==null? "": v));
     }
 

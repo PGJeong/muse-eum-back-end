@@ -19,9 +19,7 @@ import java.util.concurrent.TimeUnit;
 @Slf4j
 public class RoundHeartBeat {
 
-    // 문자열 전용: status / epoch / dur / last_round 같은 키 전용
-//    private final StringRedisTemplate stringRedisTemplate;
-    private final StringRedisTemplate stringRedisTemplate; // ✅ 명시
+    private final StringRedisTemplate stringRedisTemplate;
     private final VideoSessionIdListService videoSessionIdListService;
     private final VideoSessionService videoSessionService;
     private final WaitingRoomSessionService waitingRoomSessionService;
@@ -30,14 +28,14 @@ public class RoundHeartBeat {
 
     private final OpenViduClient openViduClient;
 
-
     private final RedissonClient redissonClient;
     private final RoundEngine roundEngine;
 
-
     @Scheduled(fixedRate = 5_000) // 5초마다 틱 체크
     public void tick() {
-        for (Long eventId : activeEvents()) {
+        List<Long> activeEventIds = activeEvents();
+        log.info("[RoundHeartBeat] tick: activeEvents={}", activeEventIds); // Added logging
+        for (Long eventId : activeEventIds) {
             try {
                 advanceEvent(eventId);
             } catch (Exception e) {
@@ -50,29 +48,45 @@ public class RoundHeartBeat {
         String base = "event:" + eventId + ":";
 
         String status = stringRedisTemplate.opsForValue().get(base + "status");
+        log.info("[RoundHeartBeat] advanceEvent for eventId {}: status={}", eventId, status); // Added logging
         if (!"RUNNING".equals(status)) return;
 
         long epoch = Long.parseLong(req(base + "epoch"));
         int durSec = Integer.parseInt(req(base + "dur"));
         long lastRound = Long.parseLong(def(base + "last_round", "-1"));
         long nowRound = (System.currentTimeMillis() - epoch) / (durSec * 1000L);
+
+        log.info("[RoundHeartBeat] advanceEvent for eventId {}: epoch={}, durSec={}, lastRound={}, nowRound={}",
+                eventId, epoch, durSec, lastRound, nowRound); // Added logging
+
         if (nowRound <= lastRound) return;
 
         // 라운드 시계 락(짧게): last_round 갱신 & 호출 동시성 제어
         RLock lock = redissonClient.getLock("lock:event:" + eventId + ":clock");
         boolean locked = false;
         try {
-            locked = lock.tryLock(0, 10, TimeUnit.SECONDS); // 즉시 시도, 10초 보호
-            if (!locked) return;
+            // Changed wait time from 0 to 1 second
+            locked = lock.tryLock(1, 10, TimeUnit.SECONDS); // Wait 1 second, lease 10 seconds
+            if (!locked) {
+                log.warn("[RoundHeartBeat] Failed to acquire lock for eventId {} after 1 second wait.", eventId); // Updated logging
+                return;
+            }
+            log.info("[RoundHeartBeat] Lock acquired for eventId {}", eventId); // Added logging
 
             // 재계산(경합 방지)
             long lr = Long.parseLong(def(base + "last_round", "-1"));
             long nr = (System.currentTimeMillis() - epoch) / (durSec * 1000L);
-            if (nr <= lr) return;
+            if (nr <= lr) {
+                log.info("[RoundHeartBeat] EventId {} already processed for round {}. Skipping.", eventId, nr); // Added logging
+                return;
+            }
 
             for (long r = lr + 1; r <= nr; r++) {
-                var txs = roundEngine.rotateLane(eventId);   // A단계: 상태 전진 + 전이 산출
-                roundEngine.applyTransitions(eventId, txs);  // B단계: 토큰/SSE/디스커넥트
+                log.info("[RoundHeartBeat] Processing round {} for eventId {}", r, eventId); // Existing logging
+                var txs = roundEngine.rotateLane(eventId);
+                log.info("[RoundHeartBeat] EventId {} Round {} rotateLane transitions: {}", eventId, r, txs); // Added logging
+                roundEngine.applyTransitions(eventId, txs);
+                log.info("[RoundHeartBeat] EventId {} Round {} applyTransitions completed.", eventId, r); // Added logging
                 stringRedisTemplate.opsForValue().set(base + "last_round", String.valueOf(r));
             }
 
@@ -80,6 +94,10 @@ public class RoundHeartBeat {
             boolean emptyLanes = artistLanesService.getLanes(eventId)
                     .stream().allMatch(s -> s == null || s.isBlank());
             Long w = waitingRoomQueueService.getWaitingRoomQueueSize(eventId);
+
+            log.info("[RoundHeartBeat] EventId {} end condition check: emptyLanes={}, waitingQueueSize={}",
+                    eventId, emptyLanes, w); // Added logging
+
             if (emptyLanes && (w == null || w == 0L)) {
                 stringRedisTemplate.opsForValue().set(base + "status", "ENDED");
                 stringRedisTemplate.opsForSet().remove("event:active", String.valueOf(eventId));
@@ -155,7 +173,8 @@ public class RoundHeartBeat {
         }
         try {
             videoSessionIdListService.deleteVideoSessionIdListAll(eventId);
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             log.debug("ignore deleteVideoSessionIdListAll error eventId={} err={}", eventId, e.toString());
         }
         // 대기열 정리
