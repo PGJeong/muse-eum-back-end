@@ -54,9 +54,9 @@ public class WebClientConfig {
                     header.set(HttpHeaders.CONTENT_TYPE, "application/json");
                 })
                 .clientConnector(new ReactorClientHttpConnector(httpClient))
-                //.exchangeStrategies(ExchangeStrategies.builder()
-                //      .codecs(c -> c.defaultCodecs().maxInMemorySize(16 * 1024 * 1024))
-                //      .build())           // ⇐ 녹화 메타데이터가 아주 클 때만 주석 해제
+                .exchangeStrategies(exchangeStrategies ->
+                        exchangeStrategies.codecs(configurer ->
+                                configurer.defaultCodecs().maxInMemorySize(100 * 1024 * 1024))) // 100MB로 상향
                 .build();
     }
 
