@@ -86,10 +86,13 @@ public class RoundEngine {
     }
 
     public void applyTransitions(Long eventId, List<Transition> transitions) {
-        for(var transition: transitions) {
+        log.info("[RoundEngine] Applying {} transitions for eventId {}", transitions.size(), eventId);
+        for (var transition : transitions) {
+            log.info("[RoundEngine] Processing transition: {}", transition);
             try {
                 switch (transition.type()) {
                     case DONE -> {
+                        log.info("[RoundEngine] Start DONE for fan {}", transition.fanUuid());
                         // 마지막 세션 연결 끊기 '명령'만 전송
                         Optional<FanStatusDto> fanStatus = fanStatusService.getFanStatus(transition.fanUuid());
                         if (fanStatus.isPresent()) {
@@ -105,14 +108,20 @@ public class RoundEngine {
 
                         // 녹화 후처리를 위한 안전장치 추가
                         waitForRecordingsAndProcess(eventId, transition.fanUuid());
+                        log.info("[RoundEngine] End DONE for fan {}", transition.fanUuid());
                     }
                     case MOVE -> {
+                        log.info("[RoundEngine] Start MOVE for fan {}", transition.fanUuid());
                         // 다음 세션 토큰 발급
                         log.info("[RoundEngine] 다음 세션으로 이동 팬: {}, toSession: {}", transition.fanUuid(), transition.toSessionId());
                         ConnectionObjectDto connection = openViduClient.createConnection(transition.toSessionId(), "PUBLISHER", transition.fanUuid(), UserType.FAN.name());
                         String token = connection.getToken();
                         String connectionId = connection.getConnectionId();
                         log.info("[RoundEngine] 다음 세션 이동 connectionId: {} / 토큰: {}", connectionId, token);
+
+// 다음 아티스트 세션 토큰 전달
+                        sseEmitterService.sendNextArtistToken(eventId, transition.fanUuid(), token);
+
 
                         // 이전 연결 끊기 '명령'만 전송
                         Optional<FanStatusDto> fanStatus = fanStatusService.getFanStatus(transition.fanUuid());
@@ -130,12 +139,9 @@ public class RoundEngine {
 //                        fanStatusService.updateFanEnteredSession(transition.fanUuid(), transition.toSessionId());
 //                        fanStatusService.updateFanOnlyConnection(transition.fanUuid(), connectionId, token);
 
-                        // 다음 아티스트 세션 토큰 전달
-                        sseEmitterService.sendNextArtistToken(eventId, transition.fanUuid(), token);
-
                         // 팬의 아티스트 대화 기록에 추가
-                        videoSessionService.getVideoSession(transition.toSessionId()).ifPresent(session -> {
-                            fanArtistHistoryService.addArtistToFanHistory(eventId, transition.fanUuid(), session.getArtistUuid());
+//                        videoSessionService.getVideoSession(transition.toSessionId()).ifPresent(session -> {
+//                            fanArtistHistoryService.addArtistToFanHistory(eventId, transition.fanUuid(), session.getArtistUuid());
 
                             // STT 세션 정보 수집
 //                            SessionRequestDto sessionRequest = SessionRequestDto.builder()
@@ -144,9 +150,11 @@ public class RoundEngine {
 //                                    .fanUuid(transition.fanUuid())
 //                                    .build();
 //                            sttSessionCollectorService.addSttSession(eventId, sessionRequest);
-                        });
+//                        });
+                        log.info("[RoundEngine] End MOVE for fan {}", transition.fanUuid());
                     }
                     case ENTER -> {
+                        log.info("[RoundEngine] Start ENTER for fan {}", transition.fanUuid());
                         // 대기실에서 레인으로 신규 투입된 팬
                         ConnectionObjectDto connection = openViduClient.createConnection(transition.toSessionId(), "PUBLISHER", transition.fanUuid(), UserType.FAN.name());
                         String token = connection.getToken();
@@ -167,10 +175,11 @@ public class RoundEngine {
 //                                    .build();
 //                            sttSessionCollectorService.addSttSession(eventId, sessionRequest);
                         });
+                        log.info("[RoundEngine] End ENTER for fan {}", transition.fanUuid());
                     }
                 }
-            } catch(Exception e) {
-                log.warn("applyTransitions 실패 type={} fan={} err={}", transition.type(), transition.fanUuid(), e.toString());
+            } catch (Exception e) {
+                log.error("applyTransitions 중 예외 발생 type={} fan={} err={}", transition.type(), transition.fanUuid(), e.toString(), e);
             }
         }
     }
