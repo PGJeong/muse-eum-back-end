@@ -1,7 +1,10 @@
 package com.muse_eum.app.room.service;
 
+import com.muse_eum.app.common.domain.EventArtist;
 import com.muse_eum.app.common.openvidu.OpenViduClient;
 import com.muse_eum.app.common.redis.service.*;
+import com.muse_eum.app.common.repository.EventArtistRepository;
+import com.muse_eum.app.common.sse.service.SseEmitterService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RLock;
@@ -30,6 +33,8 @@ public class RoundHeartBeat {
 
     private final RedissonClient redissonClient;
     private final RoundEngine roundEngine;
+    private final SseEmitterService sseEmitterService;
+    private final EventArtistRepository eventArtistRepository;
 
     @Scheduled(fixedRate = 5_000) // 5초마다 틱 체크
     public void tick() {
@@ -101,6 +106,16 @@ public class RoundHeartBeat {
             if (emptyLanes && (w == null || w == 0L)) {
                 stringRedisTemplate.opsForValue().set(base + "status", "ENDED");
                 stringRedisTemplate.opsForSet().remove("event:active", String.valueOf(eventId));
+
+                List<EventArtist> eventArtists = eventArtistRepository.findByEventId(eventId);
+                for (EventArtist eventArtist : eventArtists) {
+                    try {
+                        sseEmitterService.sendArtistEventEnd(eventId, eventArtist.getArtistUuid());
+                        log.info("Sent event end to artist {} for event {}", eventArtist.getArtistUuid(), eventId);
+                    } catch (Exception e) {
+                        log.error("Failed to send event end to artist {} for event {}", eventArtist.getArtistUuid(), eventId, e);
+                    }
+                }
 
                 removeRedisSessionInfo(eventId);
 

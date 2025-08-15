@@ -10,4 +10,5 @@ public interface SseEmitterService {
     public void sendEventEnd(Long eventId, String fanUuid); 
     public void sendNextArtistToken(Long eventId, String fanUuid, String token);
     void sendTranscriptToUser(Long eventId, String receiverUuid, String message);
+    void sendArtistEventEnd(Long eventId, String artistUuid);
 }

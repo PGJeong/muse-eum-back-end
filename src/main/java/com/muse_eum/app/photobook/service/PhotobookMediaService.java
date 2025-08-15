@@ -33,4 +33,6 @@ public interface PhotobookMediaService {
 
     List<VideoRecordingResponseDto> getVideoRecording(
             Long photobookId, String uuid, String artist);
+
+    void createRecordingVideoFromServer(String fanUuid, Long eventId, String artistUuid, String videoUrl, Double duration, Long size);
 }

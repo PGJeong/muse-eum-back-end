@@ -17,5 +17,6 @@ public enum SseEventType {
     KEEP_ALIVE,
 
     CALL_END,
-    TRANSCRIPT
+    TRANSCRIPT,
+    EVENT_END
 }
