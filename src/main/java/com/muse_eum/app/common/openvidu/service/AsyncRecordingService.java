@@ -45,7 +45,7 @@ public class AsyncRecordingService {
                                 return;
                             }
 
-                            String fanRecordingsKey = RedisKeyGenerator.generateFanRecordingsKey(eventId, fanUuid);
+                            String fanRecordingsKey = RedisKeyGenerator.generateVideoRecordingListKey(eventId, fanUuid);
                             String recordInfo = createRecordInfoJson(recording.getId(), artistUuid);
                             stringRedisTemplate.opsForList().rightPush(fanRecordingsKey, recordInfo);
                             log.info("[RECORDING-ASYNC] 팬 녹화 리스트에 추가: key={}, value={}", fanRecordingsKey, recordInfo);

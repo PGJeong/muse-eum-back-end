@@ -29,7 +29,7 @@ public class RecordingProcessingServiceImpl implements RecordingProcessingServic
     @Override
     public void processFanRecordings(String fanUuid, Long eventId) {
         log.info("[REC-PROCESS] 팬 녹화 후처리 시작: fanUuid={}, eventId={}", fanUuid, eventId);
-        String key = RedisKeyGenerator.generateFanRecordingsKey(eventId, fanUuid);
+        String key = RedisKeyGenerator.generateVideoRecordingListKey(eventId, fanUuid);
 
         List<String> recordingInfoList = stringRedisTemplate.opsForList().range(key, 0, -1);
 

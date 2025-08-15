@@ -10,7 +10,10 @@ import com.muse_eum.app.common.sse.service.SseEmitterService;
 import com.muse_eum.app.stt.service.SttFinalizeService;
 import com.muse_eum.app.stt.service.ConversationRecordService;
 import com.muse_eum.app.stt.service.ConversationRecordServiceImpl;
+import com.muse_eum.app.common.redis.RedisKeyGenerator;
 import com.muse_eum.app.stt.dto.SessionRequestDto;
+import org.springframework.data.redis.core.StringRedisTemplate;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -37,6 +40,7 @@ public class RoundEngine {
     private final SttFinalizeService sttFinalizeService;
     private final ConversationRecordService conversationRecordService;
     private final RecordingProcessingService recordingProcessingService;
+    private final StringRedisTemplate stringRedisTemplate;
 
     // a. 팬들 한 칸씩 이동
     public List<Transition> rotateLane(long eventId) {
@@ -220,9 +224,11 @@ public class RoundEngine {
             return;
         }
 
+        String fanRecordingsKey = RedisKeyGenerator.generateVideoRecordingListKey(eventId, fanUuid);
         boolean success = false;
         for (int i = 0; i < 12; i++) { // 최대 60초 대기 (5초 간격)
-            long currentSize = fanRecordingListService.getRecordingListSize(eventId, fanUuid);
+            Long currentSize = stringRedisTemplate.opsForList().size(fanRecordingsKey);
+            currentSize = (currentSize != null) ? currentSize : 0L;
             log.info("[REC-WAIT] 녹화 파일 확인 중... 팬: {}, 예상: {}, 현재: {}", fanUuid, expectedRecordings, currentSize);
 
             if (currentSize >= expectedRecordings) {
@@ -241,8 +247,10 @@ public class RoundEngine {
         }
 
         if (!success) {
+            Long finalSize = stringRedisTemplate.opsForList().size(fanRecordingsKey);
+            finalSize = (finalSize != null) ? finalSize : 0L;
             log.warn("[REC-WAIT] 시간 초과: 팬 {}의 모든 녹화 파일이 준비되지 않았습니다. 현재 {}/{}개 파일만으로 후처리를 시도합니다.",
-                    fanUuid, fanRecordingListService.getRecordingListSize(eventId, fanUuid), expectedRecordings);
+                    fanUuid, finalSize, expectedRecordings);
             // 타임아웃 시에도 일단 후처리를 시도하여, 일부라도 처리될 수 있도록 함
             recordingProcessingService.processFanRecordings(fanUuid, eventId);
         }

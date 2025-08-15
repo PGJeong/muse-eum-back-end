@@ -109,7 +109,6 @@ public class OpenviduWebhookServiceImpl implements OpenViduWebhookService{
         startVideoRecording(sessionId, connectionId);
     }
 
-    private final AsyncRecordingService asyncRecordingService;
 
     @Override
     public void handleParticipantLeft(OpenViduWebhookDto payload) {

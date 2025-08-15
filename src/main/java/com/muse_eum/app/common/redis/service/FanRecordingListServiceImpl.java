@@ -27,4 +27,11 @@ public class FanRecordingListServiceImpl implements FanRecordingListService {
         String key = RedisKeyGenerator.generateVideoRecordingListKey(eventId, fanUuid);
         redis.delete(key);
     }
+
+    @Override
+    public long getRecordingListSize(long eventId, String fanUuid) {
+        String key = RedisKeyGenerator.generateVideoRecordingListKey(eventId, fanUuid);
+        Long size = redis.opsForList().size(key);
+        return size != null ? size : 0L;
+    }
 }

@@ -29,6 +29,7 @@ import java.util.stream.Collectors;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 
@@ -50,6 +51,8 @@ public class RoomServiceImpl implements RoomService {
     private final MeetingRoomQueueService meetingRoomQueueService;
     private final VideoSessionIdListService videoSessionIdListService;
     private final FinishedFansService finishedFansService;
+    private final ArtistLanesService artistLanesService;
+    private final StringRedisTemplate stringRedisTemplate;
 
     // openvidu
     private final OpenViduClient openViduClient;
