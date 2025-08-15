@@ -277,11 +277,14 @@ public class OpenviduWebhookServiceImpl implements OpenViduWebhookService{
 
         try {
             openViduClient.startRecording(sessionId, recordingName)
-                    .filter(Objects::nonNull) // Mono.empty()일 경우 null 전파를 막음
-                    .doOnSuccess(recording -> {
+                    .flatMap(recording -> {
+                        if (recording == null || recording.getId() == null) {
+                            log.warn("[RECORDING] 녹화 시작 API는 성공했으나, 응답이 비어있습니다. sessionId={}", sessionId);
+                            return Mono.empty();
+                        }
                         log.info("[RECORDING] 녹화 시작 성공: connectionId={}, recordingId={}", connectionId, recording.getId());
-                        // Redis에 connectionId를 키로 recordingId 저장 (TTL 설정)
-                        stringRedisTemplate.opsForValue().set(recordingKey, recording.getId(), 3, TimeUnit.HOURS); // 3시간 후 자동 만료
+                        stringRedisTemplate.opsForValue().set(recordingKey, recording.getId(), 3, TimeUnit.HOURS);
+                        return Mono.just(recording);
                     })
                     .onErrorResume(WebClientResponseException.Conflict.class, ex -> {
                         log.warn("[RECORDING] 이미 녹화중으로 보임 (409 Conflict): sessionId={}, msg={}", sessionId, ex.getResponseBodyAsString());

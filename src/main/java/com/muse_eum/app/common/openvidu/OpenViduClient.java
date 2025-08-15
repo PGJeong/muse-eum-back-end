@@ -121,9 +121,9 @@ public class OpenViduClient {
 
             log.info("OpenVidu 연결 종료 완료 - Session: {}, Connection: {}", sessionId, connectionId);
         } catch (WebClientResponseException.NotFound e) {
-            log.error("종료하려는 연결이 존재하지 않음(404) - Session: {}, Connection: {}, Error: {}",
-                    sessionId, connectionId, e.getResponseBodyAsString(), e);
-            // 이미 종료된 연결이므로 예외를 다시 던지지 않음
+            log.warn("종료하려는 연결이 이미 존재하지 않음(404) - Session: {}, Connection: {}",
+                    sessionId, connectionId);
+            // 이미 종료된 연결이므로 예외를 다시 던지지 않고 정상 처리
         } catch (WebClientResponseException.Forbidden e) {
             log.error("연결 종료 권한 없음(403) - Session: {}, Connection: {}, Error: {}",
                     sessionId, connectionId, e.getResponseBodyAsString(), e);
