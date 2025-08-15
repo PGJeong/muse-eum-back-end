@@ -37,6 +37,7 @@ public class OpenviduWebhookServiceImpl implements OpenViduWebhookService{
     private final WaitingRoomQueueServiceImpl waitingRoomQueueService;
     private final FanStatusService fanStatusService;
     private final FinishedFansService finishedFansService;
+    private final AsyncRecordingService asyncRecordingService;
     private final ConversationRecordService conversationRecordService;
     private final ObjectMapper objectMapper;
 
@@ -108,6 +109,8 @@ public class OpenviduWebhookServiceImpl implements OpenViduWebhookService{
         startVideoRecording(sessionId, connectionId);
     }
 
+    private final AsyncRecordingService asyncRecordingService;
+
     @Override
     public void handleParticipantLeft(OpenViduWebhookDto payload) {
         if (payload.getSession() == null || payload.getConnection() == null) return;
@@ -119,10 +122,10 @@ public class OpenviduWebhookServiceImpl implements OpenViduWebhookService{
         // 1. Redis에서 connectionId에 해당하는 recordingId를 찾는다.
         String recordingId = stringRedisTemplate.opsForValue().get(recordingKey);
 
-        // 2. recordingId가 있으면 녹화 중지 로직을 실행한다.
+        // 2. recordingId가 있으면 녹화 중지 로직을 비동기로 실행한다.
         if (sessionId.startsWith(VIDEO_SESSION_PREFIX)) {
             if (recordingId != null && !recordingId.isBlank()) {
-                stopVideoRecording(sessionId, connectionId, recordingId);
+                asyncRecordingService.stopVideoRecording(sessionId, connectionId, recordingId);
             }
         }
 
@@ -143,56 +146,7 @@ public class OpenviduWebhookServiceImpl implements OpenViduWebhookService{
         }
     }
 
-    private void stopVideoRecording(String sessionId, String connectionId, String recordingId) {
-        try {
-            openViduClient.stopRecording(recordingId)
-                    .doOnSuccess(recording -> {
-                        log.info("[RECORDING] 녹화 중지 성공: recordingId={}", recording.getId());
-                        videoSessionService.getVideoSession(sessionId).ifPresent(session-> {
-                            String artistUuid = session.getArtistUuid();
-                            // artistUuid는 sessionId에서 파싱
-                            if (artistUuid == null) {
-                                log.error("[RECORDING] artistUuid 파싱 실패: sessionId={}", sessionId);
-                                return;
-                            }
-
-                            // eventId와 fanUuid 조회
-                            Long eventId = session.getEventId();
-                            String fanUuid = getFanUuidFromConnectionId(eventId, connectionId);
-                            if (eventId == null || fanUuid == null) {
-                                log.error("[RECORDING] eventId 또는 fanUuid 조회 실패: eventId={}, fanUuid={}", eventId, fanUuid);
-                                return;
-                            }
-
-                            // Redis의 fan-recordings 리스트에 저장
-                            String fanRecordingsKey = RedisKeyGenerator.generateFanRecordingsKey(eventId, fanUuid);
-                            String recordInfo = createRecordInfoJson(recording.getId(), artistUuid);
-                            stringRedisTemplate.opsForList().rightPush(fanRecordingsKey, recordInfo);
-                            log.info("[RECORDING] 팬 녹화 리스트에 추가: key={}, value={}", fanRecordingsKey, recordInfo);
-
-                            // 임시 녹화 키 삭제
-                            stringRedisTemplate.delete("recording:conn:" + connectionId);
-
-                        });
-                    })
-                    .doOnError(error -> log.error("[RECORDING] 녹화 중지 실패: recordingId={}, error={}", recordingId, error.getMessage()))
-                    .block();
-        } catch (Exception ex) {
-            log.error("[RECORDING] 녹화 중지 예외: recordingId={}, error={}", recordingId, ex.getMessage());
-        }
-    }
-
-    private String createRecordInfoJson(String recordingId, String artistUuid) {
-        try {
-            Map<String, String> map = new HashMap<>();
-            map.put("recordingId", recordingId);
-            map.put("artistUuid", artistUuid);
-            return objectMapper.writeValueAsString(map);
-        } catch (JsonProcessingException e) {
-            log.error("JSON 직렬화 실패", e);
-            throw new RuntimeException(e);
-        }
-    }
+    
 
 //    private String parseArtistUuidFromSessionId(String sessionId) {
 //        // sessionId가 "video_session:{eventId}:{artistUuid}" 형태라고 가정
