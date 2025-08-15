@@ -10,7 +10,10 @@ import com.muse_eum.app.common.sse.service.SseEmitterService;
 import com.muse_eum.app.stt.service.SttFinalizeService;
 import com.muse_eum.app.stt.service.ConversationRecordService;
 import com.muse_eum.app.stt.service.ConversationRecordServiceImpl;
+import com.muse_eum.app.common.redis.RedisKeyGenerator;
 import com.muse_eum.app.stt.dto.SessionRequestDto;
+import org.springframework.data.redis.core.StringRedisTemplate;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -37,6 +40,7 @@ public class RoundEngine {
     private final SttFinalizeService sttFinalizeService;
     private final ConversationRecordService conversationRecordService;
     private final RecordingProcessingService recordingProcessingService;
+    private final StringRedisTemplate stringRedisTemplate;
 
     // a. 팬들 한 칸씩 이동
     public List<Transition> rotateLane(long eventId) {
@@ -133,8 +137,8 @@ public class RoundEngine {
 //                            log.error("[STT Batch] 팬 {} STT 배치 처리 실패", transition.fanUuid(), e);
 //                        }
 
-                        // 녹화된 영상 후처리 시작
-                        recordingProcessingService.processFanRecordings(transition.fanUuid(), eventId);
+                        // 녹화 후처리를 위한 안전장치 추가
+                        waitForRecordingsAndProcess(eventId, transition.fanUuid());
                     }
                     case MOVE -> {
                         // 레인에서 다음 인덱스로 이동한 팬
@@ -209,6 +213,46 @@ public class RoundEngine {
             } catch(Exception e) {
                 log.warn("applyTransitions 실패 type={} fan={} err={}", transition.type(), transition.fanUuid(), e.toString());
             }
+        }
+    }
+
+    private void waitForRecordingsAndProcess(Long eventId, String fanUuid) {
+        // 팬이 만난 아티스트 수를 기반으로 예상 녹화 파일 개수를 계산
+        int expectedRecordings = fanArtistHistoryService.getArtistsForFan(eventId, fanUuid).size();
+        if (expectedRecordings == 0) {
+            log.info("[REC-WAIT] 팬 {}의 녹화 후처리를 건너뜁니다 (만난 아티스트 없음).", fanUuid);
+            return;
+        }
+
+        String fanRecordingsKey = RedisKeyGenerator.generateVideoRecordingListKey(eventId, fanUuid);
+        boolean success = false;
+        for (int i = 0; i < 12; i++) { // 최대 60초 대기 (5초 간격)
+            Long currentSize = stringRedisTemplate.opsForList().size(fanRecordingsKey);
+            currentSize = (currentSize != null) ? currentSize : 0L;
+            log.info("[REC-WAIT] 녹화 파일 확인 중... 팬: {}, 예상: {}, 현재: {}", fanUuid, expectedRecordings, currentSize);
+
+            if (currentSize >= expectedRecordings) {
+                log.info("[REC-WAIT] 모든 녹화 파일이 준비되었습니다. 후처리를 시작합니다.");
+                recordingProcessingService.processFanRecordings(fanUuid, eventId);
+                success = true;
+                break;
+            }
+            try {
+                Thread.sleep(5000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                log.error("[REC-WAIT] 대기 중 인터럽트 발생", e);
+                break;
+            }
+        }
+
+        if (!success) {
+            Long finalSize = stringRedisTemplate.opsForList().size(fanRecordingsKey);
+            finalSize = (finalSize != null) ? finalSize : 0L;
+            log.warn("[REC-WAIT] 시간 초과: 팬 {}의 모든 녹화 파일이 준비되지 않았습니다. 현재 {}/{}개 파일만으로 후처리를 시도합니다.",
+                    fanUuid, finalSize, expectedRecordings);
+            // 타임아웃 시에도 일단 후처리를 시도하여, 일부라도 처리될 수 있도록 함
+            recordingProcessingService.processFanRecordings(fanUuid, eventId);
         }
     }
 
