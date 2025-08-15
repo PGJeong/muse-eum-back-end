@@ -93,6 +93,7 @@ public class RoundEngine {
                 switch (transition.type()) {
                     case DONE -> {
                         log.info("[RoundEngine] Start DONE for fan {}", transition.fanUuid());
+                        sseEmitterService.sendEventEnd(eventId, transition.fanUuid());
                         // 마지막 세션 연결 끊기 '명령'만 전송
                         Optional<FanStatusDto> fanStatus = fanStatusService.getFanStatus(transition.fanUuid());
                         if (fanStatus.isPresent()) {
@@ -104,7 +105,6 @@ public class RoundEngine {
                         } else {
                             log.warn("[RoundEngine] fanStatus 없음, 이전 연결 강제 종료 스킵 fan={}", transition.fanUuid());
                         }
-                        sseEmitterService.sendEventEnd(eventId, transition.fanUuid());
 
                         // 녹화 후처리를 위한 안전장치 추가
                         waitForRecordingsAndProcess(eventId, transition.fanUuid());
@@ -119,9 +119,8 @@ public class RoundEngine {
                         String connectionId = connection.getConnectionId();
                         log.info("[RoundEngine] 다음 세션 이동 connectionId: {} / 토큰: {}", connectionId, token);
 
-// 다음 아티스트 세션 토큰 전달
+                        // 다음 아티스트 세션 토큰 전달
                         sseEmitterService.sendNextArtistToken(eventId, transition.fanUuid(), token);
-
 
                         // 이전 연결 끊기 '명령'만 전송
                         Optional<FanStatusDto> fanStatus = fanStatusService.getFanStatus(transition.fanUuid());
