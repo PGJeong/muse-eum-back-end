@@ -3,6 +3,7 @@ package com.muse_eum.app.common.openvidu.service;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.muse_eum.app.common.enums.FanStatus;
 import com.muse_eum.app.common.openvidu.OpenViduClient;
 import com.muse_eum.app.common.openvidu.dto.OpenViduWebhookDto;
 import com.muse_eum.app.common.entity.BaseResponseStatus;
@@ -141,7 +142,7 @@ public class OpenviduWebhookServiceImpl implements OpenViduWebhookService{
         // --- 팬 상태 정리 (모든 후속 처리) ---
         if (fanUuid != null) {
             // RoundEngine이 하던 상태 업데이트 로직을 웹훅으로 이동
-            fanStatusService.updateFanOnlyStatus(fanUuid, "MOVED"); // 다음으로 이동했거나 종료됨을 의미
+            fanStatusService.updateFanOnlyStatus(fanUuid, FanStatus.MOVED.name()); // 다음으로 이동했거나 종료됨을 의미
             fanStatusService.updateFanOnlyConnection(fanUuid, null, null);
             log.info("[OV LEFT] Fan status cleaned for fanUuid: {}", fanUuid);
 
