@@ -148,30 +148,32 @@ public class OpenviduWebhookServiceImpl implements OpenViduWebhookService{
             openViduClient.stopRecording(recordingId)
                     .doOnSuccess(recording -> {
                         log.info("[RECORDING] 녹화 중지 성공: recordingId={}", recording.getId());
+                        videoSessionService.getVideoSession(sessionId).ifPresent(session-> {
+                            String artistUuid = session.getArtistUuid();
+                            // artistUuid는 sessionId에서 파싱
+                            if (artistUuid == null) {
+                                log.error("[RECORDING] artistUuid 파싱 실패: sessionId={}", sessionId);
+                                return;
+                            }
 
-                        // artistUuid는 sessionId에서 파싱
-                        String artistUuid = parseArtistUuidFromSessionId(sessionId);
-                        if (artistUuid == null) {
-                            log.error("[RECORDING] artistUuid 파싱 실패: sessionId={}", sessionId);
-                            return;
-                        }
+                            // eventId와 fanUuid 조회
+                            Long eventId = session.getEventId();
+                            String fanUuid = getFanUuidFromConnectionId(eventId, connectionId);
+                            if (eventId == null || fanUuid == null) {
+                                log.error("[RECORDING] eventId 또는 fanUuid 조회 실패: eventId={}, fanUuid={}", eventId, fanUuid);
+                                return;
+                            }
 
-                        // eventId와 fanUuid 조회
-                        Long eventId = parseEventIdFromSessionId(sessionId);
-                        String fanUuid = getFanUuidFromConnectionId(eventId, connectionId);
-                        if (eventId == null || fanUuid == null) {
-                            log.error("[RECORDING] eventId 또는 fanUuid 조회 실패: eventId={}, fanUuid={}", eventId, fanUuid);
-                            return;
-                        }
+                            // Redis의 fan-recordings 리스트에 저장
+                            String fanRecordingsKey = RedisKeyGenerator.generateFanRecordingsKey(eventId, fanUuid);
+                            String recordInfo = createRecordInfoJson(recording.getId(), artistUuid);
+                            stringRedisTemplate.opsForList().rightPush(fanRecordingsKey, recordInfo);
+                            log.info("[RECORDING] 팬 녹화 리스트에 추가: key={}, value={}", fanRecordingsKey, recordInfo);
 
-                        // Redis의 fan-recordings 리스트에 저장
-                        String fanRecordingsKey = RedisKeyGenerator.generateFanRecordingsKey(eventId, fanUuid);
-                        String recordInfo = createRecordInfoJson(recording.getId(), artistUuid);
-                        stringRedisTemplate.opsForList().rightPush(fanRecordingsKey, recordInfo);
-                        log.info("[RECORDING] 팬 녹화 리스트에 추가: key={}, value={}", fanRecordingsKey, recordInfo);
+                            // 임시 녹화 키 삭제
+                            stringRedisTemplate.delete("recording:conn:" + connectionId);
 
-                        // 임시 녹화 키 삭제
-                        stringRedisTemplate.delete("recording:conn:" + connectionId);
+                        });
                     })
                     .doOnError(error -> log.error("[RECORDING] 녹화 중지 실패: recordingId={}, error={}", recordingId, error.getMessage()))
                     .subscribe();
@@ -192,26 +194,26 @@ public class OpenviduWebhookServiceImpl implements OpenViduWebhookService{
         }
     }
 
-    private String parseArtistUuidFromSessionId(String sessionId) {
-        // sessionId가 "video_session:{eventId}:{artistUuid}" 형태라고 가정
-        String[] parts = sessionId.split(":");
-        if (parts.length == 3) {
-            return parts[2];
-        }
-        return null;
-    }
+//    private String parseArtistUuidFromSessionId(String sessionId) {
+//        // sessionId가 "video_session:{eventId}:{artistUuid}" 형태라고 가정
+//        String[] parts = sessionId.split(":");
+//        if (parts.length == 3) {
+//            return parts[2];
+//        }
+//        return null;
+//    }
 
-    private Long parseEventIdFromSessionId(String sessionId) {
-        String[] parts = sessionId.split(":");
-        if (parts.length == 3) {
-            try {
-                return Long.parseLong(parts[1]);
-            } catch (NumberFormatException e) {
-                return null;
-            }
-        }
-        return null;
-    }
+//    private Long parseEventIdFromSessionId(String sessionId) {
+//        String[] parts = sessionId.split(":");
+//        if (parts.length == 3) {
+//            try {
+//                return Long.parseLong(parts[1]);
+//            } catch (NumberFormatException e) {
+//                return null;
+//            }
+//        }
+//        return null;
+//    }
 
     private String getFanUuidFromConnectionId(Long eventId, String connectionId) {
         if (eventId == null) return null;

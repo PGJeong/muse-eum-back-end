@@ -140,10 +140,11 @@ public class RoundEngine {
                         // 레인에서 다음 인덱스로 이동한 팬
                         // 현재 팬 상태 조회
                         // 다음 세션 토큰 발급
-                        log.info("다음 세션으로 이동 Move to next Session : {}", transition.toSessionId());
+                        log.info("다음 세션으로 이동 현재 팬: {} , Move to next Session : {}", transition.fanUuid(), transition.toSessionId());
                         ConnectionObjectDto connection = openViduClient.createConnection(transition.toSessionId(), "PUBLISHER", transition.fanUuid(), UserType.FAN.name());
                         String token = connection.getToken();
                         String connectionId = connection.getConnectionId();
+                        log.info("다음 세션 이동 connectionId : {} / 토큰: {}", connectionId, token);
 
                         Optional<FanStatusDto> fanStatus = fanStatusService.getFanStatus(transition.fanUuid());
                         if (fanStatus.isPresent()) {

@@ -51,6 +51,7 @@ public class FanStatusServiceImpl implements FanStatusService {
 
     @Override
     public void updateFanOnlyConnection(String fanUuid, String connectionId, String connectionToken) {
+        log.info("현재 커넥션 아이디로 교체 fanUuid: {}, connectionId{}, connectionToken {}", fanUuid, connectionId, connectionToken);
         String key = RedisKeyGenerator.generateFanStatusKey(fanUuid);
         redisHandler.putHashField(key, "connectionId", connectionId);
         redisHandler.putHashField(key, "connectionToken", connectionToken);
@@ -68,6 +69,8 @@ public class FanStatusServiceImpl implements FanStatusService {
     }
     @Override
     public void updateFanEnteredSession(String fanUuid, String currentSessionId){
+
+        log.info("현재 세션 아이디로 교체 fanUuid: {}, fancurrentSessionId{}", fanUuid, currentSessionId);
         String key = RedisKeyGenerator.generateFanStatusKey(fanUuid);
         redisHandler.putHashField(key, "currentMeetingSession", currentSessionId);
     }
