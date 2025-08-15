@@ -98,12 +98,13 @@ public class OpenviduWebhookServiceImpl implements OpenViduWebhookService{
             return;
         }
 
+        // 팬의 상태를 현재 세션 기준으로 업데이트
+        fanStatusService.updateFanEnteredSession(fanUuid, sessionId);
+        fanStatusService.updateFanOnlyConnection(fanUuid, connectionId, null); // 토큰은 SSE로 전달되므로 여기서는 null 처리
+        log.info("[OV JOIN] Fan status updated for fan {} in session {}", fanUuid, sessionId);
+
         // (4) 역인덱스 저장: connId -> fanUuid  (left 처리/디버깅용)
         stringRedisTemplate.opsForHash().put("event:" + eventId + ":conn2fan", connectionId, fanUuid);
-
-        // (선택) 멱등: 현재 연결 아이디만 덮어쓰기 (토큰은 B단계에서 이미 저장했으니 건드리지 않음)
-//         fanStatusService.setCurrentConnectionId(eventId, fanUuid, connectionId);
-
         log.info("[OV JOIN] mapped conn->fan: eventId={} connId={} fan={}", eventId, connectionId, fanUuid);
 
         startVideoRecording(sessionId, connectionId);
@@ -116,32 +117,39 @@ public class OpenviduWebhookServiceImpl implements OpenViduWebhookService{
 
         String sessionId = payload.getSession().getCustomSessionId();
         String connectionId = payload.getConnection().getConnectionId();
-        final String recordingKey = "recording:conn:" + connectionId;
 
-        // 1. Redis에서 connectionId에 해당하는 recordingId를 찾는다.
-        String recordingId = stringRedisTemplate.opsForValue().get(recordingKey);
+        // video_session이 아닌 경우 빠르게 종료
+        if (!sessionId.startsWith(VIDEO_SESSION_PREFIX)) return;
 
-        // 2. recordingId가 있으면 녹화 중지 로직을 비동기로 실행한다.
-        if (sessionId.startsWith(VIDEO_SESSION_PREFIX)) {
-            if (recordingId != null && !recordingId.isBlank()) {
-                asyncRecordingService.stopVideoRecording(sessionId, connectionId, recordingId);
-            }
-        }
-
-        // 3. 기존 팬 상태 정리 로직을 실행한다.
+        // --- 데이터 조회 (삭제 전에 미리 수행) ---
         VideoSessionDto session = videoSessionService.getVideoSession(sessionId).orElse(null);
         if (session == null) {
             log.warn("[OV LEFT] video session not found for sessionId: {}", sessionId);
             return;
         }
         Long eventId = session.getEventId();
+        String fanUuid = getFanUuidFromConnectionId(eventId, connectionId); // fanUuid 미리 조회
 
-        Object fanObj = stringRedisTemplate.opsForHash().get("event:" + eventId + ":conn2fan", connectionId);
-        if (fanObj != null) {
-            String fanUuid = fanObj.toString();
-            fanStatusService.updateFanOnlyConnection(fanUuid, null, null); // 멱등 정리
+        // --- 녹화 중지 비동기 호출 ---
+        final String recordingKey = "recording:conn:" + connectionId;
+        String recordingId = stringRedisTemplate.opsForValue().get(recordingKey);
+        if (recordingId != null && !recordingId.isBlank()) {
+            // fanUuid를 직접 전달
+            asyncRecordingService.stopVideoRecording(sessionId, connectionId, recordingId, eventId, fanUuid);
+        }
+
+        // --- 팬 상태 정리 (모든 후속 처리) ---
+        if (fanUuid != null) {
+            // RoundEngine이 하던 상태 업데이트 로직을 웹훅으로 이동
+            fanStatusService.updateFanOnlyStatus(fanUuid, "MOVED"); // 다음으로 이동했거나 종료됨을 의미
+            fanStatusService.updateFanOnlyConnection(fanUuid, null, null);
+            log.info("[OV LEFT] Fan status cleaned for fanUuid: {}", fanUuid);
+
+            // conn2fan 매핑 정보는 모든 처리가 끝난 후 마지막에 삭제
             stringRedisTemplate.opsForHash().delete("event:" + eventId + ":conn2fan", connectionId);
-            log.info("[OV LEFT] cleaned conn->fan: eventId={} connId={} fan={}", eventId, connectionId, fanUuid);
+            log.info("[OV LEFT] Cleaned conn->fan mapping: eventId={} connId={} fan={}", eventId, connectionId, fanUuid);
+        } else {
+            log.warn("[OV LEFT] fanUuid를 찾을 수 없어 팬 상태 정리를 건너뜁니다: connId={}", connectionId);
         }
     }
 

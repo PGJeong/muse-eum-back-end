@@ -25,7 +25,12 @@ public class AsyncRecordingService {
     private final VideoSessionService videoSessionService;
 
     @Async
-    public void stopVideoRecording(String sessionId, String connectionId, String recordingId) {
+    public void stopVideoRecording(String sessionId, String connectionId, String recordingId, Long eventId, String fanUuid) {
+        if (fanUuid == null) {
+            log.error("[RECORDING-ASYNC] fanUuid가 null이므로 녹화 저장을 건너뜁니다. connectionId={}", connectionId);
+            return;
+        }
+
         try {
             openViduClient.stopRecording(recordingId)
                     .doOnSuccess(recording -> {
@@ -38,13 +43,7 @@ public class AsyncRecordingService {
                                 return;
                             }
 
-                            Long eventId = session.getEventId();
-                            String fanUuid = getFanUuidFromConnectionId(eventId, connectionId);
-                            if (eventId == null || fanUuid == null) {
-                                log.error("[RECORDING-ASYNC] eventId 또는 fanUuid 조회 실패: eventId={}, fanUuid={}", eventId, fanUuid);
-                                return;
-                            }
-
+                            // fanUuid를 파라미터로 직접 사용
                             String fanRecordingsKey = RedisKeyGenerator.generateVideoRecordingListKey(eventId, fanUuid);
                             String recordInfo = createRecordInfoJson(recording.getId(), artistUuid);
                             stringRedisTemplate.opsForList().rightPush(fanRecordingsKey, recordInfo);
@@ -58,12 +57,6 @@ public class AsyncRecordingService {
         } catch (Exception ex) {
             log.error("[RECORDING-ASYNC] 녹화 중지 예외: recordingId={}, error={}", recordingId, ex.getMessage());
         }
-    }
-
-    private String getFanUuidFromConnectionId(Long eventId, String connectionId) {
-        if (eventId == null) return null;
-        Object fanObj = stringRedisTemplate.opsForHash().get("event:" + eventId + ":conn2fan", connectionId);
-        return fanObj != null ? fanObj.toString() : null;
     }
 
     private String createRecordInfoJson(String recordingId, String artistUuid) {
