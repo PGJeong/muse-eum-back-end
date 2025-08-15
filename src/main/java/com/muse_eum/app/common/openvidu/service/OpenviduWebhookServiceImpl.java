@@ -176,7 +176,7 @@ public class OpenviduWebhookServiceImpl implements OpenViduWebhookService{
                         });
                     })
                     .doOnError(error -> log.error("[RECORDING] 녹화 중지 실패: recordingId={}, error={}", recordingId, error.getMessage()))
-                    .subscribe();
+                    .block();
         } catch (Exception ex) {
             log.error("[RECORDING] 녹화 중지 예외: recordingId={}, error={}", recordingId, ex.getMessage());
         }
