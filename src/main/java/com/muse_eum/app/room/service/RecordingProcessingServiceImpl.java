@@ -25,7 +25,7 @@ public class RecordingProcessingServiceImpl implements RecordingProcessingServic
     private final OpenViduClient openViduClient;
     private final PhotobookMediaService photobookMediaService;
 
-    @Async("taskExecutor")
+    @Async()
     @Override
     public void processFanRecordings(String fanUuid, Long eventId) {
         log.info("[REC-PROCESS] 팬 녹화 후처리 시작: fanUuid={}, eventId={}", fanUuid, eventId);

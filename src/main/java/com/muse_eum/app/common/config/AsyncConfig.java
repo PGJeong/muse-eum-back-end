@@ -10,14 +10,5 @@ import java.util.concurrent.Executor;
 @Configuration
 @EnableAsync
 public class AsyncConfig {
-    @Bean(name = "summaryExecutor")
-    public Executor summaryExecutor() {
-        ThreadPoolTaskExecutor ex = new ThreadPoolTaskExecutor();
-        ex.setCorePoolSize(4);
-        ex.setMaxPoolSize(16);
-        ex.setQueueCapacity(200);
-        ex.setThreadNamePrefix("summary-");
-        ex.initialize();
-        return ex;
-    }
+
 }
