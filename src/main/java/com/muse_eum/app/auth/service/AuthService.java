@@ -14,6 +14,7 @@ import com.muse_eum.app.auth.dto.out.LoginResponseDto;
 import com.muse_eum.app.auth.dto.out.SignupResponseDto;
 import com.muse_eum.app.auth.jwt.CustomUserDetails;
 import java.util.List;
+import org.springframework.web.multipart.MultipartFile;
 
 public interface AuthService {
     // 통합 로그인
@@ -75,4 +76,7 @@ public interface AuthService {
 
     // 그룹 프로필 이미지 조회
     String inquiryGroupProfileImg(String managerUuid);
+
+    // 아티스트 프로필이미지 S3 저장 (개발용 API)
+    String saveArtistProfileImg(MultipartFile profileImg);
 }

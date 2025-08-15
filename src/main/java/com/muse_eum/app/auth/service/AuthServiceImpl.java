@@ -41,6 +41,7 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 @RequiredArgsConstructor
@@ -620,5 +621,21 @@ public class AuthServiceImpl implements AuthService {
                 .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_USER));
 
         return managerProfile.getProfileImg();
+    }
+
+    // 아티스트 프로필이미지 S3 저장 (개발용 API)
+    @Override
+    @Transactional
+    public String saveArtistProfileImg(MultipartFile profileImg) {
+        // 프로필 이미지 S3 업로드 및 URL 받기
+        String profileImgUrl;
+
+        try {
+            profileImgUrl = s3Uploader.upload(profileImg, IMAGE_UPLOAD_DIR);
+        } catch (IOException e) {
+            throw new BaseException(BaseResponseStatus.S3_UPLOAD_FAILED);
+        }
+
+        return profileImgUrl;
     }
 }

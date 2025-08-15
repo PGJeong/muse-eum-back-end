@@ -313,4 +313,14 @@ public class AuthController {
 
         return new BaseResponse<>(name);
     }
+
+    @PostMapping(value = "/temp/save-profile-image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "아티스트 프로필이미지 S3 저장 (개발용 API)")
+    public BaseResponse<String> saveArtistProfileImg(
+            @RequestPart(value = "profileImg", required = false) MultipartFile profileImg
+    ) {
+        String profileImgUrl = authService.saveArtistProfileImg(profileImg);
+
+        return new BaseResponse<>(profileImgUrl);
+    }
 }
