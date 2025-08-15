@@ -92,9 +92,9 @@ public class RoundEngine {
                         if (fanStatus.isPresent()) {
                             String previousConnectionId = fanStatus.get().getConnectionId();
                             String previousSessionId = fanStatus.get().getCurrentMeetingSession();
-//                            if (previousConnectionId != null && !previousConnectionId.isBlank()) {
-//                                openViduClient.closeConnection(previousSessionId, previousConnectionId);
-//                            }
+                            if (previousConnectionId != null && !previousConnectionId.isBlank()) {
+                                openViduClient.closeConnection(previousSessionId, previousConnectionId);
+                            }
                             fanStatusService.updateFanOnlyStatus(transition.fanUuid(), "END");
 //                            try {
 //                                fanStatusService.deleteFanStatus(transition.fanUuid());
@@ -107,31 +107,31 @@ public class RoundEngine {
                         sseEmitterService.sendEventEnd(eventId, transition.fanUuid());
 
                         // STT 대화 내용 배치 저장 및 요약 처리
-                        try {
-                            List<SessionRequestDto> sttSessions = sttSessionCollectorService.getAllSttSessions(eventId);
-                            if (!sttSessions.isEmpty()) {
-                                // SessionRequestDto -> ConversationRecordServiceImpl.Triplet 변환
-                                List<ConversationRecordServiceImpl.Triplet> triplets = sttSessions.stream()
-                                        .map(dto -> new ConversationRecordServiceImpl.Triplet(
-                                                dto.getEventId(), 
-                                                dto.getArtistUuid(), 
-                                                dto.getFanUuid()))
-                                        .toList();
-
-                                // 배치 저장 및 요약 생성
-                                List<Long> savedIds = conversationRecordService.finalizeBatch(triplets);
-                                savedIds.stream()
-                                        .filter(Objects::nonNull)
-                                        .forEach(conversationRecordService::createConversationRecordSummary);
-                                
-                                log.info("[STT Batch] 팬 {} 완료: 저장된 대화 {}개", transition.fanUuid(), savedIds.size());
-                                
-                                // Redis에서 해당 팬의 STT 세션 데이터 정리 (선택적)
-                                // sttSessionCollectorService.clearSttSessions(eventId);
-                            }
-                        } catch (Exception e) {
-                            log.error("[STT Batch] 팬 {} STT 배치 처리 실패", transition.fanUuid(), e);
-                        }
+//                        try {
+//                            List<SessionRequestDto> sttSessions = sttSessionCollectorService.getAllSttSessions(eventId);
+//                            if (!sttSessions.isEmpty()) {
+//                                // SessionRequestDto -> ConversationRecordServiceImpl.Triplet 변환
+//                                List<ConversationRecordServiceImpl.Triplet> triplets = sttSessions.stream()
+//                                        .map(dto -> new ConversationRecordServiceImpl.Triplet(
+//                                                dto.getEventId(),
+//                                                dto.getArtistUuid(),
+//                                                dto.getFanUuid()))
+//                                        .toList();
+//
+//                                // 배치 저장 및 요약 생성
+//                                List<Long> savedIds = conversationRecordService.finalizeBatch(triplets);
+//                                savedIds.stream()
+//                                        .filter(Objects::nonNull)
+//                                        .forEach(conversationRecordService::createConversationRecordSummary);
+//
+//                                log.info("[STT Batch] 팬 {} 완료: 저장된 대화 {}개", transition.fanUuid(), savedIds.size());
+//
+//                                // Redis에서 해당 팬의 STT 세션 데이터 정리 (선택적)
+//                                // sttSessionCollectorService.clearSttSessions(eventId);
+//                            }
+//                        } catch (Exception e) {
+//                            log.error("[STT Batch] 팬 {} STT 배치 처리 실패", transition.fanUuid(), e);
+//                        }
 
                         // 녹화된 영상 후처리 시작
                         recordingProcessingService.processFanRecordings(transition.fanUuid(), eventId);
@@ -139,22 +139,24 @@ public class RoundEngine {
                     case MOVE -> {
                         // 레인에서 다음 인덱스로 이동한 팬
                         // 현재 팬 상태 조회
+                        // 다음 세션 토큰 발급
+                        log.info("다음 세션으로 이동 Move to next Session : {}", transition.toSessionId());
+                        ConnectionObjectDto connection = openViduClient.createConnection(transition.toSessionId(), "PUBLISHER", transition.fanUuid(), UserType.FAN.name());
+                        String token = connection.getToken();
+                        String connectionId = connection.getConnectionId();
+
                         Optional<FanStatusDto> fanStatus = fanStatusService.getFanStatus(transition.fanUuid());
                         if (fanStatus.isPresent()) {
                             String previousConnectionId = fanStatus.get().getConnectionId();
                             String previousSessionId = fanStatus.get().getCurrentMeetingSession();
-//                            if (previousConnectionId != null && !previousConnectionId.isBlank()) {
-//                                // 이전 커넥션 끊어버리기
-//                                openViduClient.closeConnection(previousSessionId, previousConnectionId);
-//                                Thread.sleep(500);
-//                            }
+                            if (previousConnectionId != null && !previousConnectionId.isBlank()) {
+                                // 이전 커넥션 끊어버리기
+                                openViduClient.closeConnection(previousSessionId, previousConnectionId);
+//                                Thread.sleep(1500);
+                            }
                         } else {
                             log.warn("fanStatus 없음, 이전 연결 강제 종료 스킵 fan={}", transition.fanUuid());
                         }
-                        // 다음 세션 토큰 발급
-                        ConnectionObjectDto connection = openViduClient.createConnection(transition.toSessionId(), "PUBLISHER", transition.fanUuid(), UserType.FAN.name());
-                        String token = connection.getToken();
-                        String connectionId = connection.getConnectionId();
 
                         //현재 커넥션 아이디로 교체
                         fanStatusService.updateFanEnteredSession(transition.fanUuid(), transition.toSessionId());
@@ -166,7 +168,7 @@ public class RoundEngine {
                         // 팬의 아티스트 대화 기록에 추가 및 STT 세션 수집
                         videoSessionService.getVideoSession(transition.toSessionId()).ifPresent(session -> {
                             fanArtistHistoryService.addArtistToFanHistory(eventId, transition.fanUuid(), session.getArtistUuid());
-                            
+
                             // STT 세션 정보 수집
                             SessionRequestDto sessionRequest = SessionRequestDto.builder()
                                     .eventId(eventId)
@@ -192,7 +194,7 @@ public class RoundEngine {
                         // 팬의 아티스트 대화 기록에 추가 및 STT 세션 수집
                         videoSessionService.getVideoSession(transition.toSessionId()).ifPresent(session -> {
                             fanArtistHistoryService.addArtistToFanHistory(eventId, transition.fanUuid(), session.getArtistUuid());
-                            
+
                             // STT 세션 정보 수집
                             SessionRequestDto sessionRequest = SessionRequestDto.builder()
                                     .eventId(eventId)
