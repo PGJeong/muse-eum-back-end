@@ -112,27 +112,18 @@ public class OpenViduClient {
     }
 
     public void closeConnection(String sessionId, String connectionId) {
-        try {
-            openViduWebClient.delete()
-                    .uri("/sessions/{sessionId}/connection/{connectionId}", sessionId, connectionId)
-                    .retrieve()
-                    .toBodilessEntity()
-                    .block();
-
-            log.info("OpenVidu 연결 종료 완료 - Session: {}, Connection: {}", sessionId, connectionId);
-        } catch (WebClientResponseException.NotFound e) {
-            log.warn("종료하려는 연결이 이미 존재하지 않음(404) - Session: {}, Connection: {}",
-                    sessionId, connectionId);
-            // 이미 종료된 연결이므로 예외를 다시 던지지 않고 정상 처리
-        } catch (WebClientResponseException.Forbidden e) {
-            log.error("연결 종료 권한 없음(403) - Session: {}, Connection: {}, Error: {}",
-                    sessionId, connectionId, e.getResponseBodyAsString(), e);
-            throw new BaseException(BaseResponseStatus.FORBIDDEN_SESSION);
-        } catch (WebClientResponseException e) {
-            log.error("OpenVidu 연결 종료 실패 - Session: {}, Connection: {}, Error: {}",
-                    sessionId, connectionId, e.getResponseBodyAsString(), e);
-            throw new BaseException(BaseResponseStatus.OPENVIDU_API_ERROR);
-        }
+        openViduWebClient.delete()
+                .uri("/sessions/{sessionId}/connection/{connectionId}", sessionId, connectionId)
+                .retrieve()
+                .toBodilessEntity()
+                .doOnSuccess(response -> log.info("OpenVidu 연결 종료 요청 성공 - Session: {}, Connection: {}", sessionId, connectionId))
+                .doOnError(WebClientResponseException.NotFound.class, e ->
+                        log.warn("종료하려는 연결이 이미 존재하지 않음(404) - Session: {}, Connection: {}", sessionId, connectionId))
+                .doOnError(WebClientResponseException.Forbidden.class, e ->
+                        log.error("연결 종료 권한 없음(403) - Session: {}, Connection: {}, Error: {}", sessionId, connectionId, e.getResponseBodyAsString(), e))
+                .doOnError(e -> !(e instanceof WebClientResponseException), e ->
+                        log.error("OpenVidu 연결 종료 실패 - Session: {}, Connection: {}, Error: {}", sessionId, connectionId, e.getMessage(), e))
+                .subscribe();
     }
 
     public Mono<RecordingResponseDto> startRecording(String sessionId, String name) {
