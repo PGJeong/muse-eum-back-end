@@ -39,7 +39,7 @@ public class RoundHeartBeat {
     @Scheduled(fixedRate = 5_000) // 5초마다 틱 체크
     public void tick() {
         List<Long> activeEventIds = activeEvents();
-        log.info("[RoundHeartBeat] tick: activeEvents={}", activeEventIds); // Added logging
+//        log.info("[RoundHeartBeat] tick: activeEvents={}", activeEventIds); // Added logging
         for (Long eventId : activeEventIds) {
             try {
                 advanceEvent(eventId);
