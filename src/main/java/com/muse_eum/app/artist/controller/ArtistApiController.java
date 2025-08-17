@@ -23,6 +23,8 @@ public class ArtistApiController {
     public BaseResponse<?> searchNextFanInformation(
             @PathVariable String fanUuid,
             @AuthenticationPrincipal UserDetails user
+
+
     ) {
         Map<String, Object> fanInfo = Map.of(
                 "uuid", "ajoewij:2ewer:32rser",
