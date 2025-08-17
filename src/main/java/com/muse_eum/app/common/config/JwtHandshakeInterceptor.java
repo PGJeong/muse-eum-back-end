@@ -69,23 +69,23 @@ public class JwtHandshakeInterceptor implements HandshakeInterceptor {
                 return false;
             }
 
-//            Optional<VideoSessionDto> sessionOpt = videoSessionService.getVideoSession(sessionId);
-//            if (sessionOpt.isEmpty()) {
-//                return false;
-//            }
-//            VideoSessionDto sessionDto = sessionOpt.get();
-//
-//            attributes.put("sessionId", sessionId);
-//            attributes.put("eventId", sessionDto.getEventId());
-//            attributes.put("artistUuid", sessionDto.getArtistUuid());
-//            if (sessionDto.getCurrentFanUuid() != null) {
-//                attributes.put("fanUuid", sessionDto.getCurrentFanUuid());
-//            }
+            Optional<VideoSessionDto> sessionOpt = videoSessionService.getVideoSession(sessionId);
+            if (sessionOpt.isEmpty()) {
+                return false;
+            }
+            VideoSessionDto sessionDto = sessionOpt.get();
 
             attributes.put("sessionId", sessionId);
-            attributes.put("eventId", 1L);
-            attributes.put("artistUuid", "44444444-4444-4444-4444-444444444444");
-            attributes.put("fanUuid", "72d21965-a5ce-4706-8655-43a2120a4324");
+            attributes.put("eventId", sessionDto.getEventId());
+            attributes.put("artistUuid", sessionDto.getArtistUuid());
+            if (sessionDto.getCurrentFanUuid() != null) {
+                attributes.put("fanUuid", sessionDto.getCurrentFanUuid());
+            }
+
+//            attributes.put("sessionId", sessionId);
+//            attributes.put("eventId", 1L);
+//            attributes.put("artistUuid", "44444444-4444-4444-4444-444444444444");
+//            attributes.put("fanUuid", "72d21965-a5ce-4706-8655-43a2120a4324");
         }
 
         return true;

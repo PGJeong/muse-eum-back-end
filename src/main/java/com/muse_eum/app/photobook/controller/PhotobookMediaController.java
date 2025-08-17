@@ -159,7 +159,7 @@ public class PhotobookMediaController {
     public BaseResponse<List<VideoRecordingResponseDto>> getVideoRecording(
             @PathVariable Long photobookId,
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            @RequestParam(value = "artist", required = false) String artist
+            @RequestParam(value = "artistUuid") String artist
     ) {
 
         return new BaseResponse<>(photobookMediaService.getVideoRecording(
