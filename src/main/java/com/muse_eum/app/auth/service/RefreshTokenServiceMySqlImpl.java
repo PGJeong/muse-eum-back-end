@@ -7,11 +7,13 @@ import com.muse_eum.app.common.exception.BaseException;
 import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 
 @Service
+@Profile("rt-mysql")
 @RequiredArgsConstructor
-public class RefreshTokenServiceImpl implements RefreshTokenService {
+public class RefreshTokenServiceMySqlImpl implements RefreshTokenService {
 
     @Value("${jwt.refresh-expire-time}")
     private long refreshTokenValidityInMilliseconds;
