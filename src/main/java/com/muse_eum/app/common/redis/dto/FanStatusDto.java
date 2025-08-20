@@ -1,5 +1,6 @@
 package com.muse_eum.app.common.redis.dto;
 
+import com.muse_eum.app.common.enums.FanStatus;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
@@ -49,6 +50,4 @@ public class FanStatusDto {
     }
 }
 
-enum FanStatus {
-    WAITING_ROOM, IN_SESSION, MOVED_TO_NEXT_QUEUE, COMPLETED, DISCONNECTED, REJOINING
-}
+

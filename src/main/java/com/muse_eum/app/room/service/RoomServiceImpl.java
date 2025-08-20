@@ -29,6 +29,7 @@ import java.util.stream.Collectors;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 
@@ -50,6 +51,8 @@ public class RoomServiceImpl implements RoomService {
     private final MeetingRoomQueueService meetingRoomQueueService;
     private final VideoSessionIdListService videoSessionIdListService;
     private final FinishedFansService finishedFansService;
+    private final ArtistLanesService artistLanesService;
+    private final StringRedisTemplate stringRedisTemplate;
 
     // openvidu
     private final OpenViduClient openViduClient;
@@ -269,18 +272,14 @@ public class RoomServiceImpl implements RoomService {
 
     @Override
     public void CloseEventSession(Long eventId, String managerUuid) {
-        videoSessionIdListService.deleteVideoSessionIdListAll(eventId);
         boolean isValidateEvent = eventRepository.existsByIdAndManagerUuid(eventId, managerUuid);
         if(!isValidateEvent) {
             log.warn("잘못된 접근: 사용자가 생성한 이벤트가 아님: eventId: {}" , eventId);
             throw new BaseException(BaseResponseStatus.FORBIDDEN_EVENT);
         }
 
-        List<EventArtist> eventArtists = eventArtistRepository.findByEventIdOrderByArtistOrderAsc(eventId);
-        for(EventArtist artist: eventArtists) {
-            closeSession(eventId, artist.getArtistUuid());
-        }
-        log.info("행사에 참여한 각 아티스트 세션 종료 완료 eventId: {}", eventId);
+        cleanupEventRedisData(eventId);
+        log.info("이벤트의 모든 세션 및 Redis 데이터 정리 완료: eventId={}", eventId);
     }
 
     @Override
@@ -290,22 +289,8 @@ public class RoomServiceImpl implements RoomService {
             log.warn("잘못된 접근: 사용자가 생성한 이벤트가 아님: eventId: {}" , eventId);
             throw new BaseException(BaseResponseStatus.FORBIDDEN_EVENT);
         }
-        // REDIS에 해당 대기실 세션이 있는 경우
-//        WaitingRoomSessionDto waitingRoomSession = waitingRoomSessionService.getWaitingRoomSession(eventId)
-//                .orElseThrow(() -> {
-//                    log.warn("대기실 세션 종료 중, 해당 대기실 세션이 존재하지 않습니다. eventId: {}, managerUuid: {}", eventId, managerUuid);
-//                    throw new BaseException(BaseResponseStatus.NO_EXIST_SESSION);
-//                });
-        try {
-            String sessionId = RedisKeyGenerator.generateWaitingRoomSessionKey(eventId);
-            openViduClient.closeSession(sessionId);
-        } catch(RuntimeException e) {
-            log.error("Internal Server error: {}", e.getMessage(), e);
-            throw e;
-        } finally {
-            waitingRoomSessionService.deleteWaitingRoomSession(eventId);
-            waitingRoomQueueService.deleteWaitingRoomQueue(eventId);
-        }
+        cleanupEventRedisData(eventId);
+        log.info("이벤트의 모든 세션 및 Redis 데이터 정리 완료 (대기실 종료 요청으로부터): eventId={}", eventId);
     }
 
     private boolean isSessionExistsInOpenVidu(String sessionId) {
@@ -404,5 +389,68 @@ public class RoomServiceImpl implements RoomService {
         } else {
             log.info("[RoomServiceImpl ] 행사 시작: 첫 팬 {} 을 {} : {} 큐로 이동 완료", fedFan, session.getArtistName(), session.getArtistUuid());
         }
+    }
+
+    private void cleanupEventRedisData(Long eventId) {
+        String base = "event:" + eventId + ":";
+
+        // 1) per-event 키 삭제 (epoch/dur/last_round/status 등)
+        stringRedisTemplate.delete(List.of(
+                base + "epoch",
+                base + "dur",
+                base + "last_round",
+                base + "status"
+        ));
+
+        // 2) OpenVidu 세션 닫고, 우리 쪽 세션 메타 삭제
+        List<String> sessions = videoSessionIdListService.getVideoSessionIdList(eventId);
+        if (sessions != null) {
+            for (String sessionId : sessions) {
+                try {
+                    videoSessionService.getVideoSession(sessionId).ifPresent(session -> {
+                        try {
+                            openViduClient.closeConnection(sessionId, session.getArtistConnectionId());
+                        } catch (Exception e) {
+                            log.debug("ignore close Artist Connection error sessionId={} err={}", sessionId, e.toString());
+                        }
+                    });
+                    openViduClient.closeSession(sessionId); // 이미 닫혔으면 예외 무시
+                } catch (Exception e) {
+                    log.debug("ignore closeSession error sessionId={} err={}", sessionId, e.toString());
+                }
+                try {
+                    videoSessionService.deleteVideoSession(sessionId);
+                } catch (Exception e) {
+                    log.debug("ignore deleteVideoSession error sessionId={} err={}", sessionId, e.toString());
+                }
+            }
+        }
+
+        // 3) 레인/세션ID 리스트 정리
+        try {
+            artistLanesService.deleteLanes(eventId);
+        } catch (Exception e) {
+            log.debug("ignore deleteLanes error eventId={} err={}", eventId, e.toString());
+        }
+        try {
+            videoSessionIdListService.deleteVideoSessionIdListAll(eventId);
+        } catch (Exception e) {
+            log.debug("ignore deleteVideoSessionIdListAll error eventId={} err={}", eventId, e.toString());
+        }
+
+        // 4) 대기열 관련 정보 정리
+        try {
+            String waitingRoomSessionId = RedisKeyGenerator.generateWaitingRoomSessionKey(eventId);
+            openViduClient.closeSession(waitingRoomSessionId);
+        } catch (Exception e) {
+            log.debug("ignore close WaitingRoomSession error eventId={} err={}", eventId, e.toString());
+        }
+        try {
+            waitingRoomSessionService.deleteWaitingRoomSession(eventId);
+            waitingRoomQueueService.deleteWaitingRoomQueue(eventId);
+        } catch (Exception ignored) {}
+
+        // 5) Finished Fans 목록 정리
+        finishedFansService.clearAllFinished(eventId);
     }
 }

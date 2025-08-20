@@ -43,6 +43,22 @@ public class S3Uploader {
         return getFileUrl(fileName);
     }
 
+    public String upload(byte[] fileBytes, String originalName, String contentType, String dirName) throws IOException {
+        String uuid = UUID.randomUUID().toString();
+        String uniqueFileName = uuid + "_" + originalName.replaceAll("\\s", "_");
+
+        String fileName = dirName + "/" + uniqueFileName;
+
+        PutObjectRequest putObjectRequest = PutObjectRequest.builder()
+                .bucket(bucket)
+                .key(fileName)
+                .contentType(contentType)
+                .build();
+
+        s3Client.putObject(putObjectRequest, RequestBody.fromBytes(fileBytes));
+        return getFileUrl(fileName);
+    }
+
     public void delete(String fileUrl) {
         log.info("delete {}", fileUrl);
         String fileName = extractFileNameFromUrl(fileUrl);
