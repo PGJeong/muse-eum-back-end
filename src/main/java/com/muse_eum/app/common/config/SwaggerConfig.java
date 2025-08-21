@@ -99,4 +99,12 @@ public class SwaggerConfig {
                 .pathsToMatch("/api/v1/rooms/**")         // photobook 관련 API 경로 지정
                 .build();
     }
+
+    @Bean
+    public GroupedOpenApi performanceTestApi() {
+        return GroupedOpenApi.builder()
+                .group("performance test API")
+                .pathsToMatch("/api/v1/performance-test/**")
+                .build();
+    }
 }
