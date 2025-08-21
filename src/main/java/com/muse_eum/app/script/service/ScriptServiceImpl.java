@@ -79,7 +79,7 @@ public class ScriptServiceImpl implements ScriptService {
                 .orElseThrow(() -> new BaseException(BaseResponseStatus.NO_EXIST_EVENT));
         List<EventArtist> eventArtists = eventArtistRepository.findByEventId(eventId);
         List<String> artistUuids = eventArtists.stream().map(EventArtist::getArtistUuid).toList();
-        return authService.inquiryArtist(artistUuids);
+        return authService.inquiryArtists4event(artistUuids);
     }
 
     @Override
